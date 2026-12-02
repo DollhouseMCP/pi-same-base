@@ -1,0 +1,257 @@
+# Result: the same-base theorem for π is proved in Lean
+
+Run on 2 December 2026 by the local Claude Code session. This is the Phase 9 report asked
+for in `HANDOFF.md`, covering Phases 5 to 8 and the state of the whole project.
+
+All Lean work is on the `same-base` branch of [`mickdarling/math`](https://github.com/mickdarling/math/tree/same-base) (4 commits over `openai/math@3344da599`).
+
+## What is proved
+
+Lean accepts a complete proof of the following statement, with no `sorry`, depending only
+on the axioms `propext`, `Classical.choice` and `Quot.sound`.
+
+```lean
+theorem OAI.PiExponent.SameBase.main :
+  (∀ g : ℕ, 2 ≤ g → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
+    ((g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / (g : ℝ) ^ n|) ∧
+  (∀ g : ℕ, 2 ≤ g → ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
+    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊Real.pi * (g : ℝ) ^ k⌋₊ % g ≠ 0) ∧
+    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊Real.pi * (g : ℝ) ^ k⌋₊ % g ≠ g - 1))
+```
+
+In words:
+
+1. **Theorem A.** For every base g ≥ 2 and every exponent ν > 1, every fraction p/gⁿ with
+   n large enough is further from π than g^(−νn).
+2. **Corollary B.** For every base g ≥ 2 and every ε > 0, for all large n, the base-g
+   digits of π in positions n+1 to n+⌈εn⌉ are not all 0 and not all g−1.
+
+The statement uses Mathlib definitions only. It is textually identical to the statement
+in `ComparatorChallenges/PiSameBase.lean`.
+
+Also proved: the exponent 1 cannot be reached for any real number
+(`not_eventually_inv_pow_lt`), so the hypothesis ν > 1 is the best possible.
+
+For comparison, OpenAI's theorem gives conclusion 1 only for ν > 2
+(`pi_power_base_lower_bound_of_two_lt`).
+
+## What this rests on
+
+| Layer | Status |
+|---|---|
+| Lean 4.34.1 kernel and the three standard axioms | trusted |
+| Mathlib at the revision OpenAI pinned | taken from Mathlib's prebuilt cache during the work; recompiled from source here in the final rebuild (8,530 modules) |
+| OpenAI's 869-file proof that the irrationality exponent of π is 2 | compiled here; five files modified as listed below |
+| 11 new files under `SameBase/` (1,711 lines) + `ComparatorChallenges/PiSameBase.lean` (30 lines) = 12 new `.lean` files (1,741 lines) + `PiSameBase.json` (14 lines) | compiled here |
+
+The theorem is a statement in Lean about `Real.pi`. Its truth as mathematics depends on
+Lean's kernel being sound and on the statement meaning what it appears to mean. It does
+not depend on the unrefereed text of OpenAI's preprint, and it does not depend on the
+hand derivations in `HANDOFF.md`.
+
+## What has not been done
+
+- **No independent replay.** Nobody else has built this branch. OpenAI's Comparator check
+  has been run and accepts the result, but by the same author, in a Linux container on the
+  same Mac. See "Comparator check" at the end.
+- **No human review.** No mathematician has read the statement or the proof. A Lean
+  statement can be correct and still say something subtly different from what was meant;
+  the statement above is short enough to check by eye, and that check should be done by
+  someone qualified.
+- **Novelty is not confirmed.** A web search by a separate agent on 2 December 2026 found
+  no prior statement of this result. That is not a specialist's confirmation.
+- **The result is ineffective.** It gives no value for N.
+
+## How the proof goes
+
+OpenAI's proof assumes infinitely many very good approximations, builds a matrix from
+several of them, and bounds one nonzero determinant from below (arithmetic) and from
+above (analysis). The new work changes only the arithmetic side.
+
+| Step | File under `SameBase/` | Content |
+|---|---|---|
+| Lemma C, abstract | `DetDivisibility.lean` | A determinant whose rows are sums of `g^e × (Gaussian integer) × (pure row)` is `g^E` times a Gaussian integer |
+| Lemma C, expansion | `EntryExpansion.lean` | Each cleared matrix entry is such a sum, with pure rows labelled `(j, σ, β + k)` |
+| Lemma C, counting | `LabelCounting.lean` | Distinct labels, few of low weight, have large total weight |
+| Lemma C, finite form | `ArithmeticBound.lean` | The improved lower bound for one degree `H` |
+| Counting limit | `CountingLimit.lean` | `lowLabelCount / rows → (m+1)·v0·A^m / (w0·θ^m)` |
+| Parameters (Lemma E) | `SameBaseParameters.lean` | Base parameters for every ν > 1, with `tau = B − γ/2` |
+| Selection | `RestrictedSelection.lean` | OpenAI's selection lemmas with a predicate on denominators; one more dimension condition |
+| Theorem A | `Main.lean` | The comparison and the contradiction |
+| Corollary B | `Digits.lean` | Digit runs, for any real x ≥ 0 |
+
+OpenAI's interpolation theorem and analytic bound are used exactly as OpenAI proved them.
+
+## What was changed in OpenAI's files
+
+Five files, 76 lines added and 29 removed. `Main.lean`, `Statement.lean` and OpenAI's
+challenge file are untouched, and `OAI.PiExponent.main` has the same statement and axioms.
+
+| File under `Approximation/` | Change |
+|---|---|
+| `Parameters.lean` | New real field `tau`; the two gap conditions use `1 − tau`. OpenAI's case is `tau = theta`. |
+| `AdmissibleParameters.lean` | Gap lemmas use `tau`. The existence proof is generalized to any base parameters, any positive exponent, a predicate on the chosen denominators, and one extra dimension margin. OpenAI's statement is a corollary. |
+| `DeterminantContradiction.lean` | The two intermediate statements are quantified over ν > 1 instead of ν > 2. OpenAI's final contradiction takes `tau = theta` as a hypothesis. |
+| `AdmissibleMatrixInterpolation.lean`, `AdmissibleMatrixGeometry.lean` | One hypothesis each: `2 < ν` became `1 < ν`. |
+
+## What the brief got wrong or left out
+
+The mathematics in `HANDOFF.md` held up. The differences are in route and in estimates.
+
+1. **Cauchy–Binet was not needed.** The Lean proof expands the determinant row by row
+   with OpenAI's own `det_dependent_row_sum`. This also removes the bijection argument.
+2. **Build time** was about 32 minutes, not hours.
+3. **Testing base 10** at small sizes is uninformative (see `PHASE1.md`).
+4. **The margins** are organized differently: the Lean proof takes `tau = B − γ/2` and
+   requires `1/wstar ≤ γ/8` and the label ratio below `γ/8`, instead of the brief's
+   ε₀/4 splits. The smallness of `1/wstar` is obtained by asking the chosen denominators
+   to be large, through the same predicate that makes them powers of g.
+5. **My own estimates** were too pessimistic twice: Phase 4 and Phases 5 to 8 each took
+   one working session, not several.
+
+## Checks run
+
+| Check | Outcome |
+|---|---|
+| `lake build OAI.NumberTheory.PiExponent.SameBase.Main` | Succeeded |
+| `#print axioms` on `SameBase.main`, `pi_power_base_lower_bound`, `pi_digit_run_bound` | `propext`, `Classical.choice`, `Quot.sound` |
+| `#print axioms OAI.PiExponent.main` | Same three; statement unchanged |
+| Search of the whole `PiExponent` tree for `sorry`, `admit`, `native_decide`, new axioms | None |
+| Challenge statement against solution statement | Textually identical; also type-checks as an `example` |
+| Special case: base 10, exponent 1.01 | Type-checks |
+| From-scratch rebuild after `lake clean`, with Mathlib compiled from source | Succeeded: 9,811 jobs, no errors; all checks above repeated with the same outcome |
+| Comparator on `PiSameBase.json`, Linux container, fresh clone plus patch | Accepted |
+| Comparator on OpenAI's own `PiExponent.json`, same checkout (control) | Accepted |
+| Comparator on an altered statement, `1 ≤ ν` (negative control) | Rejected: statements do not match |
+
+Check file: `checks/FinalChecks.lean`. Logs: `logs/final-checks.log`,
+`logs/final-clean-rebuild.log`, `logs/comparator-run.log`.
+
+## Commits on `same-base`
+
+- `81a6bb1cf` Add same-base target statements for the pi exponent (candidate, unproved)
+- `8a52961ea` Generalize the pi-exponent parameter layer to exponents above 1
+- `3e69b9352` Prove the same-base arithmetic lower bound (Lemma C, finite form)
+- `62252c6d5` Prove the same-base lower bound for pi (Theorem A) and the digit corollary
+
+## For a reviewer
+
+- `same-base.patch` holds the four commits (115,209 bytes, SHA-256
+  `b6ce2bdee1c66933d082f8da73e0b9216a5b754eac0c3caf45871ef1696608bc`). Applied with
+  `git apply` to OpenAI's commit `3344da599`, it reproduces the branch exactly (same tree
+  hash, checked). The file carries the committer's git name and noreply email.
+- Independent verification and specialist literature/formalization reviews are included under
+  [`audits/GEMINI_AUDIT.md`](audits/GEMINI_AUDIT.md),
+  [`audits/REFEREE_AUDIT.md`](audits/REFEREE_AUDIT.md), and
+  [`audits/PRIOR_WORK_AUDIT.md`](audits/PRIOR_WORK_AUDIT.md).
+
+## From-scratch rebuild
+
+**Passed.** After the last commit, `lake clean` was run and everything was rebuilt from
+nothing, followed by `checks/FinalChecks.lean`. `lake clean` also removed Mathlib's
+prebuilt files, which was not intended, so this run compiled Mathlib from source as well.
+
+| Item | Value |
+|---|---|
+| Started / finished | 11:43 / 13:00 EST, 2 December 2026 |
+| Build time | 76 minutes (4,564 s) |
+| Jobs | 9,811, all built here; none replayed from a cache; no errors |
+| Modules compiled | Mathlib 8,530; OpenAI proof plus new files 881; Batteries 192; Aesop 132; other libraries 54 |
+| Build exit code / check exit code | 0 / 0 |
+| Axioms of `SameBase.main`, `pi_power_base_lower_bound`, `pi_digit_run_bound`, `OAI.PiExponent.main` | `propext`, `Classical.choice`, `Quot.sound` |
+| Branch after the run | unchanged: commit `62252c6d5`, tree `95822deb9…`, no uncommitted files |
+
+What this adds: the result no longer depends on Mathlib's downloaded compiled files being
+honest. What it does not add: it is the same machine, the same Lean 4.34.1 toolchain
+(whose own core library ships prebuilt) and the same person running it. It is not an
+independent replay.
+
+Note for later sessions: in `openai-math/lean`, `lake clean` wipes Mathlib's build too.
+`lake exe cache get` restores it in minutes; without that, the rebuild takes 76 minutes.
+
+Log: `logs/final-clean-rebuild.log`.
+
+## Comparator check
+
+**Accepted.** Comparator is the checker OpenAI's repository names for its challenge files.
+It was run on 2 December 2026 in a Linux container on the same Mac.
+
+| Run | Verdict | Time |
+|---|---|---|
+| OpenAI's `PiExponent.json` against the patched code (control) | Accepted, exit 0 | 14.5 min |
+| `PiSameBase.json` | Accepted, exit 0 | 8 min |
+| Negative control: the challenge with `1 < ν` weakened to `1 ≤ ν` | Rejected, exit 1: "Challenge and solution theorem statement do not match" | 1.6 min |
+
+"Accepted" means three things, checked by Comparator and not by me:
+
+1. The solution's theorem has the same statement as the challenge file's, compared as
+   kernel terms, including every definition the statement uses.
+2. The proof uses no axioms beyond `propext`, `Quot.sound` and `Classical.choice`.
+3. Lean's kernel accepts the solution when it is exported and replayed from scratch.
+
+The control shows the five edits to OpenAI's files did not change what OpenAI's theorem
+proves. The negative control shows the tool does compare statements.
+
+### How it was run
+
+| Item | Value |
+|---|---|
+| Checkout | fresh clone of `github.com/openai/math`, commit `3344da599`, plus `same-base.patch` (SHA-256 as above); resulting tree `95822deb9…`, identical to the branch; unchanged after the runs |
+| System | Docker Desktop on the Mac, Linux kernel 7.0.14, arm64, Ubuntu 24.04, unprivileged user |
+| Lean | 4.34.1 |
+| Comparator | tag `v4.34.0` (commit `d03acab15`), compiled with Lean 4.34.1 |
+| lean4export | commit `076e8e577`, as Comparator's manifest pins it |
+| landrun | built from its main branch, commit `573aa723a` |
+| Mathlib | prebuilt cache (`lake exe cache get`), not compiled |
+| Compiled inside the sandbox | OpenAI's 869 files and the 10 new files the theorem depends on |
+| Network | off for the whole Comparator run |
+
+Recipe: `comparator/Dockerfile`, `comparator/prepare.sh`, `comparator/run.sh`,
+`comparator/negative-control.sh`. Logs: `logs/comparator-image-build.log`,
+`logs/comparator-sandbox-test.log`, `logs/comparator-prepare.log`,
+`logs/comparator-run.log`.
+
+### Where this run falls short of Comparator's instructions
+
+- **Default Lean C++ kernel (`enable_nanoda: false`).** Matching OpenAI's `PiExponent.json`,
+  `PiSameBase.json` sets `"enable_nanoda": false`, so Comparator verified the `lean4export`
+  output with Lean 4.34.1's default C++ kernel rather than the independent Rust `nanoda`
+  checker.
+- **No `systemd-run` guard.** Comparator's README wraps the run in
+  `systemd-run --property=RestrictAddressFamilies=~AF_UNIX`, to cover a gap in the sandbox
+  that Linux 7.1 closes. A container has no `systemd`, and this kernel is 7.0. The run had
+  networking off instead, which is not the same guard. The gap matters when the solution
+  might be hostile to the checker; here the same author wrote both.
+- **`lake update` was not run.** OpenAI's README lists it. The manifest already pins every
+  dependency, and the project brief says not to run it.
+- **Two new files were not compiled by Comparator**: `Baseline.lean` and
+  `ParametersNonempty.lean`. The theorem does not import them. They compile in the macOS
+  builds.
+- **The sandbox was tested separately**, because Comparator calls it in a mode that runs
+  unsandboxed without complaint if the kernel lacks support. In this container a write
+  outside the allowed folder was refused and one inside it succeeded.
+
+### What it does and does not add
+
+It adds a second operating system and an independent tool that checks the statement
+match, the axioms and the kernel replay. It does not add a second person or a second
+machine: the challenge file, the solution and the run all come from the same author. It
+says nothing about whether the statement is the right one or whether the result is new.
+
+The Docker image, its build layers and the work volume (about 30 GB together) were removed
+after the run, on 2 December 2026. The logs and the recipe remain. To run it again, from
+this folder:
+
+```sh
+docker build -t pi-same-base-comparator comparator/
+docker volume create pi-same-base-comparator-work
+docker run --rm -v pi-same-base-comparator-work:/work \
+  -v "$PWD/same-base.patch:/in/same-base.patch:ro" -v "$PWD/comparator:/scripts:ro" \
+  pi-same-base-comparator bash /scripts/prepare.sh
+docker run --rm --network none -v pi-same-base-comparator-work:/work \
+  -v "$PWD/comparator:/scripts:ro" pi-same-base-comparator \
+  bash -c 'bash /scripts/run.sh PiExponent PiSameBase; bash /scripts/negative-control.sh'
+```
+
+That takes about 40 minutes: 2 to build the image, 13 to clone and fetch the cache, 25 to
+run Comparator.

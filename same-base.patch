@@ -1,0 +1,2332 @@
+From 81a6bb1cf0eb78f12d4f7d3f60df7256ea438495 Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 10:40:53 -0500
+Subject: [PATCH 1/4] Add same-base target statements for the pi exponent
+ (candidate, unproved)
+
+Phase 2 of the same-base strengthening. Adds, on a local branch:
+- SameBase/Statement.lean: PowerBaseLowerBound (Theorem A) and DigitRunBound
+  (Corollary B) as Prop definitions in Mathlib terms, plus a proved sanity
+  lemma that the exponent 1 cannot be beaten.
+- SameBase/Baseline.lean: the case of exponents above 2, proved from
+  OpenAI's pi_eventual_lower_bound.
+- ComparatorChallenges/PiSameBase.{lean,json}: challenge file in the
+  directory's usual format. Its solution module does not exist yet.
+
+Nothing here proves the candidate statements.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ lean/ComparatorChallenges/PiSameBase.json     | 14 ++++
+ lean/ComparatorChallenges/PiSameBase.lean     | 29 ++++++++
+ .../PiExponent/SameBase/Baseline.lean         | 37 ++++++++++
+ .../PiExponent/SameBase/Statement.lean        | 73 +++++++++++++++++++
+ 4 files changed, 153 insertions(+)
+ create mode 100644 lean/ComparatorChallenges/PiSameBase.json
+ create mode 100644 lean/ComparatorChallenges/PiSameBase.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/Baseline.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/Statement.lean
+
+diff --git a/lean/ComparatorChallenges/PiSameBase.json b/lean/ComparatorChallenges/PiSameBase.json
+new file mode 100644
+index 000000000..9dafe764d
+--- /dev/null
++++ b/lean/ComparatorChallenges/PiSameBase.json
+@@ -0,0 +1,14 @@
++{
++  "challenge_module": "ComparatorChallenges.PiSameBase",
++  "solution_module": "OAI.NumberTheory.PiExponent.SameBase.Main",
++  "theorem_names": [
++    "OAI.PiExponent.SameBase.main"
++  ],
++  "definition_names": [],
++  "permitted_axioms": [
++    "propext",
++    "Quot.sound",
++    "Classical.choice"
++  ],
++  "enable_nanoda": false
++}
+diff --git a/lean/ComparatorChallenges/PiSameBase.lean b/lean/ComparatorChallenges/PiSameBase.lean
+new file mode 100644
+index 000000000..2c76c9193
+--- /dev/null
++++ b/lean/ComparatorChallenges/PiSameBase.lean
+@@ -0,0 +1,29 @@
++import Mathlib
++
++/-!
++Comparator challenge for the same-base strengthening of the π-exponent theorem.
++
++Candidate statement added on a local branch; it is not part of OpenAI's release. The `sorry`
++below is the challenge format used throughout this directory: the solution module named in
++`PiSameBase.json` must prove the same statement. That module does not exist yet.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++theorem main :
++  (∀ g : ℕ, 2 ≤ g → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++    ((g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / (g : ℝ) ^ n|) ∧
++  (∀ g : ℕ, 2 ≤ g → ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
++    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊Real.pi * (g : ℝ) ^ k⌋₊ % g ≠ 0) ∧
++    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊Real.pi * (g : ℝ) ^ k⌋₊ % g ≠ g - 1)) := by
++  sorry
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/Baseline.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/Baseline.lean
+new file mode 100644
+index 000000000..cbf2335f8
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/Baseline.lean
+@@ -0,0 +1,37 @@
++import OAI.NumberTheory.PiExponent.Main
++import OAI.NumberTheory.PiExponent.SameBase.Statement
++
++/-!
++# What OpenAI's theorem already gives for denominators `g ^ n`
++
++Specializing `OAI.PiExponent.pi_eventual_lower_bound` to `q = g ^ n` gives the conclusion of
++`SameBase.PowerBaseLowerBound Real.pi` for exponents `ν > 2` (with `≤` in place of `<`).
++This is the proved baseline. The candidate result asks for the same conclusion for every `ν > 1`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- The proved baseline: exponents above `2`, from OpenAI's theorem. -/
++theorem pi_power_base_lower_bound_of_two_lt (g : ℕ) (hg : 2 ≤ g) (ν : ℝ) (hν : 2 < ν) :
++    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++      ((g : ℝ) ^ n) ^ (-ν) ≤ |Real.pi - (p : ℝ) / (g : ℝ) ^ n| := by
++  obtain ⟨Q, _, hQ⟩ := pi_eventual_lower_bound ν hν
++  refine ⟨Q, fun n hn p => ?_⟩
++  have hpow : Q ≤ g ^ n :=
++    calc Q ≤ n := hn
++      _ ≤ 2 ^ n := Nat.lt_two_pow_self.le
++      _ ≤ g ^ n := Nat.pow_le_pow_left hg n
++  have h := hQ p (g ^ n) hpow
++  simpa using h
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/Statement.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/Statement.lean
+new file mode 100644
+index 000000000..7db3a9e70
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/Statement.lean
+@@ -0,0 +1,73 @@
++import Mathlib
++
++/-!
++# Same-base strengthening of the π-exponent theorem: target statements
++
++**Status: candidate statements. Nothing in this file proves them.**
++
++OpenAI's theorem (`OAI.PiExponent.main`) says that for every `ν > 2` the inequality
++`|π - p / q| ≥ q ^ (-ν)` holds for all large `q`. The candidate result stated here restricts the
++denominators to powers of one integer base `g` and lowers the exponent threshold from `2` to `1`.
++
++* `PowerBaseLowerBound x` is Theorem A of `HANDOFF.md`, for a real number `x`.
++* `DigitRunBound x` is Corollary B: long runs of the digit `0` or of the digit `g - 1` in the
++  base-`g` expansion of `x` are eventually impossible.
++
++Both are stated with Mathlib definitions only. The file also proves one sanity fact,
++`exists_within_inv_pow`: the exponent `1` itself can never be beaten, so `1 < ν` is the best
++possible hypothesis in `PowerBaseLowerBound`.
++
++This file is an addition to OpenAI's library made on a local branch. It is not part of
++OpenAI's release.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- Theorem A (candidate). For every base `g ≥ 2` and exponent `ν > 1`, all fractions `p / g ^ n`
++with `n` large are further from `x` than `(g ^ n) ^ (-ν)`. -/
++def PowerBaseLowerBound (x : ℝ) : Prop :=
++  ∀ g : ℕ, 2 ≤ g → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++    ((g : ℝ) ^ n) ^ (-ν) < |x - (p : ℝ) / (g : ℝ) ^ n|
++
++/-- Corollary B (candidate). For a nonnegative real `x`, the `k`-th base-`g` digit after the point
++is `⌊x * g ^ k⌋₊ % g`. The statement: for every `ε > 0` and all large `n`, the digits in positions
++`n + 1, …, n + ⌈ε * n⌉₊` are not all `0` and not all `g - 1`. -/
++def DigitRunBound (x : ℝ) : Prop :=
++  ∀ g : ℕ, 2 ≤ g → ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
++    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊x * (g : ℝ) ^ k⌋₊ % g ≠ 0) ∧
++    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊x * (g : ℝ) ^ k⌋₊ % g ≠ g - 1)
++
++/-- Sanity check on the shape of `PowerBaseLowerBound`: rounding `x * g ^ n` down gives a
++fraction within `(g ^ n) ^ (-1)` of `x`, for every `n`. So the conclusion of
++`PowerBaseLowerBound` fails at `ν = 1` for every real number. -/
++theorem exists_within_inv_pow (x : ℝ) (g : ℕ) (hg : 2 ≤ g) (n : ℕ) :
++    ∃ p : ℤ, |x - (p : ℝ) / (g : ℝ) ^ n| ≤ ((g : ℝ) ^ n) ^ (-(1 : ℝ)) := by
++  have hg0 : (0 : ℝ) < g := by exact_mod_cast (by omega : 0 < g)
++  have hpos : (0 : ℝ) < (g : ℝ) ^ n := pow_pos hg0 n
++  refine ⟨⌊x * (g : ℝ) ^ n⌋, ?_⟩
++  have h1 := Int.floor_le (x * (g : ℝ) ^ n)
++  have h2 := Int.lt_floor_add_one (x * (g : ℝ) ^ n)
++  have hrew : x - (⌊x * (g : ℝ) ^ n⌋ : ℝ) / (g : ℝ) ^ n =
++      (x * (g : ℝ) ^ n - ⌊x * (g : ℝ) ^ n⌋) / (g : ℝ) ^ n := by
++    field_simp
++  rw [Real.rpow_neg_one, hrew, abs_of_nonneg (div_nonneg (by linarith) hpos.le),
++    inv_eq_one_div]
++  exact div_le_div_of_nonneg_right (by linarith) hpos.le
++
++/-- `PowerBaseLowerBound` cannot be extended to the exponent `1`. -/
++theorem not_eventually_inv_pow_lt (x : ℝ) (g : ℕ) (hg : 2 ≤ g) :
++    ¬ ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++      ((g : ℝ) ^ n) ^ (-(1 : ℝ)) < |x - (p : ℝ) / (g : ℝ) ^ n| := by
++  rintro ⟨N, hN⟩
++  obtain ⟨p, hp⟩ := exists_within_inv_pow x g hg N
++  exact absurd (hN N le_rfl p) (not_lt.mpr hp)
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 8a52961ea53f84c1e18fb2a4bf1d0a57d8ec75f9 Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 10:51:44 -0500
+Subject: [PATCH 2/4] Generalize the pi-exponent parameter layer to exponents
+ above 1
+
+Phase 3 of the same-base strengthening, on a local branch.
+
+- Parameters: new real field tau; approximation_gap and gap_pos are now
+  measured against 1 - tau. OpenAI's original is the case tau = theta,
+  recorded by exists_parameters_tau_eq_theta.
+- AdmissibleParameters: epsilon_lt_gap and the derived gap lemmas use tau.
+  exists_admissible_parameters_of_base builds admissible data on any base
+  parameters for any positive exponent; exists_admissible_parameters keeps
+  OpenAI's case and now also returns tau = theta.
+- GlobalInterpolationStatement and AnalyticAggregateStatement are quantified
+  over 1 < nu instead of 2 < nu. Their proofs needed no change beyond the
+  hypothesis in two intermediate lemmas.
+- no_fixed_data_of_interpolation_and_analytic_aggregate takes tau = theta
+  as a hypothesis, so OpenAI's argument is unchanged.
+- SameBase/ParametersNonempty.lean: Parameters nu is nonempty for every
+  positive nu, so the generalized statements are not vacuous below 2.
+
+OAI.PiExponent.main is unchanged and still depends only on propext,
+Classical.choice and Quot.sound.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../AdmissibleMatrixGeometry.lean             |  2 +-
+ .../AdmissibleMatrixInterpolation.lean        |  2 +-
+ .../Approximation/AdmissibleParameters.lean   | 31 +++++++++----
+ .../DeterminantContradiction.lean             | 21 ++++++---
+ .../PiExponent/Approximation/Parameters.lean  | 20 ++++++--
+ .../SameBase/ParametersNonempty.lean          | 46 +++++++++++++++++++
+ 6 files changed, 99 insertions(+), 23 deletions(-)
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/ParametersNonempty.lean
+
+diff --git a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixGeometry.lean b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixGeometry.lean
+index a684b7075..4ae9c1166 100644
+--- a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixGeometry.lean
++++ b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixGeometry.lean
+@@ -30,7 +30,7 @@ theorem eventual_packets_of_eventual_jetRestriction
+   · exact formalPackets_surjective_of_jetRestriction d n e hn
+ 
+ theorem globalInterpolation_of_eventual_jetRestriction
+-    (hjet : ∀ ν : ℝ, 2 < ν → ∀ d : FixedData ν,
++    (hjet : ∀ ν : ℝ, 1 < ν → ∀ d : FixedData ν,
+       ∀ᶠ n : ℕ in atTop, Function.Surjective
+         (BlowupJetSurjectivity.jetRestriction (centerIdeal d) (hyperplane d) n)) :
+     GlobalInterpolationStatement := by
+diff --git a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixInterpolation.lean b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixInterpolation.lean
+index 4020f7dd2..069543953 100644
+--- a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixInterpolation.lean
++++ b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleMatrixInterpolation.lean
+@@ -138,7 +138,7 @@ theorem cofinal_actualMatrix_of_eventual_packets
+     actualMatrix_surjective_of_packetMap d n (hN n (le_max_left _ _))⟩
+ 
+ theorem globalInterpolation_of_eventual_packets
+-    (hpacket : ∀ ν : ℝ, 2 < ν → ∀ d : FixedData ν,
++    (hpacket : ∀ ν : ℝ, 1 < ν → ∀ d : FixedData ν,
+       ∀ᶠ n : ℕ in atTop, Function.Surjective (packetMap d n)) :
+     GlobalInterpolationStatement := by
+   intro ν hν d L
+diff --git a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean
+index aed8970ac..03b73a30f 100644
+--- a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean
++++ b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean
+@@ -62,7 +62,7 @@ structure AdmissibleParameters (nu Lambda c : ℝ) where
+   wstar : ℝ
+   epsilon_pos : 0 < epsilon
+   epsilon_lt_gap : epsilon <
+-    nu * ((base.A : ℝ) * (1 - base.eta) - base.theta) - (1 - base.theta)
++    nu * ((base.A : ℝ) * (1 - base.eta) - base.theta) - (1 - base.tau)
+   epsilon_le_half : epsilon ≤ 1 / 2
+   F0_pos : 0 < F0
+   F0_large : 2 / (base.theta : ℝ) < F0
+@@ -102,14 +102,15 @@ structure AdmissibleParameters (nu Lambda c : ℝ) where
+   weight_margin : Lambda * (∑ i : Fin m, 1 / x (i.val + 1)) +
+     weightErrorCoefficient nu base.theta K / wstar < epsilon / 3
+ 
+-theorem exists_admissible_parameters
+-    (nu Lambda c : ℝ) (hnu : 2 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
++/-- Admissible data built on any given base parameters, for any positive exponent. (Generalized
++on the same-base branch: the original statement fixed OpenAI's base parameters and `2 < nu`.) -/
++theorem exists_admissible_parameters_of_base
++    (nu Lambda c : ℝ) (P : Parameters nu) (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
+     (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
+       Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
+-    Nonempty (AdmissibleParameters nu Lambda c) := by
++    ∃ d : AdmissibleParameters nu Lambda c, d.base = P := by
+   classical
+-  obtain ⟨P⟩ := exists_parameters nu hnu
+-  let g : ℝ := nu * ((P.A : ℝ) * (1 - P.eta) - P.theta) - (1 - P.theta)
++  let g : ℝ := nu * ((P.A : ℝ) * (1 - P.eta) - P.theta) - (1 - P.tau)
+   have hg : 0 < g := P.gap_pos
+   let epsilon : ℝ := min (g / 2) (1 / 2)
+   have hepsilon : 0 < epsilon := lt_min (by positivity) (by norm_num)
+@@ -156,7 +157,6 @@ theorem exists_admissible_parameters
+   obtain ⟨sigma, hsigma, hsigmaVol, hsigmaK, hsigmaTheta⟩ :=
+     exists_small_rational_sigma m (1 / 2)
+       ((K : ℝ) * (P.theta : ℝ) ^ m) P.theta (by norm_num) hvolume1 P.theta_lt_one
+-  have hnupos : 0 < nu := by linarith
+   have hS : 0 ≤ weightErrorCoefficient nu P.theta K :=
+     weightErrorCoefficient_nonneg nu P.theta K hnupos P.theta_pos hK
+   obtain ⟨X, hX, hXmargin⟩ := exists_uniform_weight_error_margin m Lambda
+@@ -213,12 +213,23 @@ theorem exists_admissible_parameters
+     wstar_attained := hwstarAttained
+     weight_margin := hXmargin wstar (fun i : Fin m => x (i.val + 1))
+       hwstarX hwstarLower
+-  }⟩
++  }, rfl⟩
+   · rw [hv0eq, hw0eq]
+     exact hdim
+   · rw [hvolume]
+     exact hsigmaVol
+ 
++/-- OpenAI's original admissible data: exponents above `2`, with `tau = theta`. -/
++theorem exists_admissible_parameters
++    (nu Lambda c : ℝ) (hnu : 2 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
++    (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
++      Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
++    ∃ d : AdmissibleParameters nu Lambda c, d.base.tau = d.base.theta := by
++  obtain ⟨P, hP⟩ := exists_parameters_tau_eq_theta nu hnu
++  obtain ⟨d, hd⟩ := exists_admissible_parameters_of_base nu Lambda c P (by linarith)
++    hLambda hc hbad
++  exact ⟨d, by rw [hd]; exact hP⟩
++
+ namespace AdmissibleParameters
+ 
+ variable {nu Lambda c : ℝ} (d : AdmissibleParameters nu Lambda c)
+@@ -270,7 +281,7 @@ theorem total_error_lt_gap :
+       (Lambda * (∑ i : Fin d.m, 1 / d.x (i.val + 1)) +
+         weightErrorCoefficient nu d.base.theta d.K / d.wstar) <
+       nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
+-        (1 - d.base.theta) := by
++        (1 - d.base.tau) := by
+   have h1 := d.initial_margin
+   have h2 := d.dimension_margin
+   have h3 := d.weight_margin
+@@ -317,7 +328,7 @@ theorem error_sum_eq : d.arithmeticError + d.analyticError =
+ 
+ theorem error_sum_lt_gap : d.arithmeticError + d.analyticError <
+     nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
+-      (1 - d.base.theta) := by
++      (1 - d.base.tau) := by
+   rw [d.error_sum_eq]
+   exact d.total_error_lt_gap
+ 
+diff --git a/lean/OAI/NumberTheory/PiExponent/Approximation/DeterminantContradiction.lean b/lean/OAI/NumberTheory/PiExponent/Approximation/DeterminantContradiction.lean
+index 3b46a6c80..887759f90 100644
+--- a/lean/OAI/NumberTheory/PiExponent/Approximation/DeterminantContradiction.lean
++++ b/lean/OAI/NumberTheory/PiExponent/Approximation/DeterminantContradiction.lean
+@@ -91,12 +91,15 @@ theorem actualMean_bounds {nu : ℝ} (d : FixedData nu) (H : ℝ) (hH : 0 < H) :
+       (finiteDenominators_two_le d) (Nat.zero_lt_of_lt d.K_pos)
+       d.v0_pos d.base.theta_pos hH⟩
+ 
++/- Same-base branch: the two statements below were quantified over `2 < nu` in OpenAI's release.
++They now cover every `1 < nu`. Since `Parameters.tau` is free, `FixedData nu` is inhabited for
++such `nu`, so this is a real generalization and not a vacuous one. -/
+ def GlobalInterpolationStatement : Prop :=
+-  ∀ nu : ℝ, 2 < nu → ∀ d : FixedData nu,
++  ∀ nu : ℝ, 1 < nu → ∀ d : FixedData nu,
+     ∀ L : ℝ, ∃ H : ℝ, L ≤ H ∧ Function.Surjective (actualMatrix d H).mulVecLin
+ 
+ def AnalyticAggregateStatement : Prop :=
+-  ∀ nu : ℝ, 2 < nu → ∀ d : FixedData nu,
++  ∀ nu : ℝ, 1 < nu → ∀ d : FixedData nu,
+     ∃ error : ℝ → ℝ, Tendsto error atTop (𝓝 0) ∧
+       ∀ᶠ H : ℝ in atTop, ∀ selection : Row d H → Column d H,
+         (actualMinor d H selection).det ≠ 0 →
+@@ -124,8 +127,13 @@ theorem tendsto_collisionRate {nu : ℝ} (d : FixedData nu) :
+ 
+ theorem no_fixed_data_of_interpolation_and_analytic_aggregate
+     (hgeometry : GlobalInterpolationStatement) (hanalytic : AnalyticAggregateStatement)
+-    (nu : ℝ) (hnu : 2 < nu) (d : FixedData nu) : False := by
++    (nu : ℝ) (hnu : 1 < nu) (d : FixedData nu) (htau : d.base.tau = d.base.theta) : False := by
+   classical
++  have hgap : d.arithmeticError + d.analyticError <
++      nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) - (1 - d.base.theta) := by
++    have h := d.error_sum_lt_gap
++    rw [htau] at h
++    exact h
+   obtain ⟨error, herror, hupper⟩ := hanalytic nu hnu d
+   have hsum : Tendsto (fun H : ℝ => d.arithmeticError + d.analyticError + error H)
+       atTop (𝓝 (d.arithmeticError + d.analyticError + 0)) :=
+@@ -134,7 +142,7 @@ theorem no_fixed_data_of_interpolation_and_analytic_aggregate
+       d.arithmeticError + d.analyticError + error H <
+         nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
+           (1 - d.base.theta) :=
+-    hsum.eventually (Iio_mem_nhds (by simpa using d.error_sum_lt_gap))
++    hsum.eventually (Iio_mem_nhds (by simpa using hgap))
+   have hdiff : Tendsto (fun H : ℝ =>
+       collisionRate d H - (1 + d.arithmeticError + d.analyticError + error H))
+       atTop (𝓝 (collisionLimit d - (1 + d.arithmeticError + d.analyticError + 0))) :=
+@@ -175,9 +183,10 @@ theorem piEventualLowerBound_of_interpolation_and_analytic_aggregate
+     intro Q
+     obtain ⟨p, q, hq, herr⟩ := h (max Q 2) (le_max_right _ _)
+     exact ⟨p, q, (le_max_left _ _).trans hq, herr.le⟩
+-  obtain ⟨d⟩ := exists_admissible_parameters nu Arithmetic.lcmConstant collisionConstant
++  obtain ⟨d, htau⟩ := exists_admissible_parameters nu Arithmetic.lcmConstant collisionConstant
+     hnu Arithmetic.lcmConstant_pos collisionConstant_pos hbad
+-  exact no_fixed_data_of_interpolation_and_analytic_aggregate hgeometry hanalytic nu hnu d
++  exact no_fixed_data_of_interpolation_and_analytic_aggregate hgeometry hanalytic nu
++    (by linarith) d htau
+ 
+ end PiExponent.DeterminantContradiction
+ 
+diff --git a/lean/OAI/NumberTheory/PiExponent/Approximation/Parameters.lean b/lean/OAI/NumberTheory/PiExponent/Approximation/Parameters.lean
+index 9d024fd8b..fc33ce2ce 100644
+--- a/lean/OAI/NumberTheory/PiExponent/Approximation/Parameters.lean
++++ b/lean/OAI/NumberTheory/PiExponent/Approximation/Parameters.lean
+@@ -96,26 +96,36 @@ structure Parameters (ν : ℝ) where
+   B : ℚ
+   C : ℚ
+   eta : ℝ
++  /-- Main term `-(1 - tau)` of the arithmetic lower bound that the gap conditions are measured
++  against. OpenAI's original argument is the case `tau = theta`. (Added on the same-base branch;
++  the original structure had `theta` in place of `tau` in `approximation_gap` and `gap_pos`.) -/
++  tau : ℝ
+   theta_pos : 0 < (theta : ℝ)
+   theta_lt_A : (theta : ℝ) < A
+   A_lt_B : (A : ℝ) < B
+   B_lt_one : (B : ℝ) < 1
+-  approximation_gap : 1 - (theta : ℝ) < ν * ((A : ℝ) - theta)
++  approximation_gap : 1 - tau < ν * ((A : ℝ) - theta)
+   one_lt_C : 1 < (C : ℝ)
+   B_lt_inv_C : (B : ℝ) < 1 / C
+   B_lt_C_theta : (B : ℝ) < (C : ℝ) * theta
+   C_theta_lt_one : (C : ℝ) * theta < 1
+   eta_pos : 0 < eta
+   eta_lt_one : eta < 1
+-  gap_pos : 0 < ν * ((A : ℝ) * (1 - eta) - theta) - (1 - theta)
++  gap_pos : 0 < ν * ((A : ℝ) * (1 - eta) - theta) - (1 - tau)
+ 
+-theorem exists_parameters (ν : ℝ) (hν : 2 < ν) : Nonempty (Parameters ν) := by
++/-- OpenAI's original parameters: exponents above `2`, with `tau = theta`. -/
++theorem exists_parameters_tau_eq_theta (ν : ℝ) (hν : 2 < ν) :
++    ∃ p : Parameters ν, p.tau = p.theta := by
+   obtain ⟨theta, A, B, C, htheta, hthetaA, hAB, hB, hgap, hC, hBinv, hBC, hCtheta⟩ :=
+     exists_rational_parameters ν hν
+   obtain ⟨eta, heta, heta1, hgapeta⟩ := exists_eta_preserving_exponent_gap
+     ν theta A hν (lt_trans htheta hthetaA) hgap
+-  exact ⟨⟨theta, A, B, C, eta, htheta, hthetaA, hAB, hB, hgap, hC,
+-    hBinv, hBC, hCtheta, heta, heta1, hgapeta⟩⟩
++  exact ⟨⟨theta, A, B, C, eta, theta, htheta, hthetaA, hAB, hB, hgap, hC,
++    hBinv, hBC, hCtheta, heta, heta1, hgapeta⟩, rfl⟩
++
++theorem exists_parameters (ν : ℝ) (hν : 2 < ν) : Nonempty (Parameters ν) := by
++  obtain ⟨p, _⟩ := exists_parameters_tau_eq_theta ν hν
++  exact ⟨p⟩
+ 
+ namespace Parameters
+ 
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/ParametersNonempty.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/ParametersNonempty.lean
+new file mode 100644
+index 000000000..c28147151
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/ParametersNonempty.lean
+@@ -0,0 +1,46 @@
++import OAI.NumberTheory.PiExponent.Approximation.Parameters
++
++/-!
++# Base parameters exist for every positive exponent
++
++On the same-base branch `Parameters ν` carries a free real field `tau`, and the gap conditions are
++measured against `1 - tau` instead of `1 - theta`. OpenAI's original structure (the case
++`tau = theta`) is empty for `ν ≤ 2`. This file checks that the generalized structure is not:
++taking `tau = 1` makes the gap conditions easy for every `ν > 0`.
++
++Consequently the statements `GlobalInterpolationStatement` and `AnalyticAggregateStatement`,
++which now quantify over `1 < ν`, are not vacuous for `1 < ν ≤ 2` on account of `Parameters`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++theorem nonempty_parameters_of_pos (ν : ℝ) (hν : 0 < ν) : Nonempty (Parameters ν) := by
++  obtain ⟨theta, A, B, C, htheta, hthetaA, hAB, hB, -, hC, hBinv, hBC, hCtheta⟩ :=
++    exists_rational_parameters 3 (by norm_num)
++  have hA : (0 : ℝ) < A := lt_trans htheta hthetaA
++  have hdiff : (0 : ℝ) < (A : ℝ) - theta := sub_pos.mpr hthetaA
++  have hkey : (A : ℝ) * (1 - ((A : ℝ) - theta) / (2 * A)) - theta = ((A : ℝ) - theta) / 2 := by
++    field_simp
++    ring
++  refine ⟨⟨theta, A, B, C, ((A : ℝ) - theta) / (2 * A), 1, htheta, hthetaA, hAB, hB, ?_, hC,
++    hBinv, hBC, hCtheta, ?_, ?_, ?_⟩⟩
++  · have : 0 < ν * ((A : ℝ) - theta) := mul_pos hν hdiff
++    linarith
++  · exact div_pos hdiff (by positivity)
++  · rw [div_lt_one (by positivity)]
++    linarith
++  · rw [hkey]
++    have : 0 < ν * (((A : ℝ) - theta) / 2) := mul_pos hν (by linarith)
++    linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 3e69b93523627bbc658d0cede7b23e881a26abed Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 11:18:41 -0500
+Subject: [PATCH 3/4] Prove the same-base arithmetic lower bound (Lemma C,
+ finite form)
+
+Phase 4 of the same-base strengthening, on a local branch.
+
+When every denominator q i is a power of one integer g, the cleared
+determinant of a nonzero full-row minor is divisible by a large power of
+g, which improves OpenAI's arithmetic lower bound.
+
+- SameBase/DetDivisibility.lean: abstract step. If each entry of a matrix
+  is a sum of g^e * (Gaussian integer) * (entry of a Gaussian-integer pure
+  row), the determinant is g^E times a Gaussian integer, where E bounds
+  the total exponent of every choice of pure rows with nonzero determinant.
+- SameBase/EntryExpansion.lean: the cleared entry in row (j, s, beta) and
+  column (h, alpha) is a sum over sigma <= s and shifts k of
+  (prod q^k) * (integer scalar) * pureEntry with label (j, sigma, beta+k).
+- SameBase/LabelCounting.lean: pigeonhole count for distinct labels.
+- SameBase/ArithmeticBound.lean: selectedMinor_sameBase_arithmetic_lower_bound,
+  the analogue of MatrixArithmetic.selectedMinor_arithmetic_lower_bound with
+  main term -(1 - A' * (1 - lowLabelCount / M)) and one extra 1 / wmin.
+
+The proof expands the determinant row by row, following OpenAI's own
+MatrixTranslation.det_dependent_row_sum, so no Cauchy-Binet is needed.
+No sorry; axioms are propext, Classical.choice and Quot.sound.
+
+This is one lemma for one fixed degree H. The candidate theorem is not
+proved: the limit in H, the parameter choice and the assembly remain.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../PiExponent/SameBase/ArithmeticBound.lean  | 396 ++++++++++++++++++
+ .../PiExponent/SameBase/DetDivisibility.lean  | 136 ++++++
+ .../PiExponent/SameBase/EntryExpansion.lean   | 223 ++++++++++
+ .../PiExponent/SameBase/LabelCounting.lean    |  54 +++
+ 4 files changed, 809 insertions(+)
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/ArithmeticBound.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/DetDivisibility.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/EntryExpansion.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/LabelCounting.lean
+
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/ArithmeticBound.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/ArithmeticBound.lean
+new file mode 100644
+index 000000000..5da54be48
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/ArithmeticBound.lean
+@@ -0,0 +1,396 @@
++import OAI.NumberTheory.PiExponent.SameBase.DetDivisibility
++import OAI.NumberTheory.PiExponent.SameBase.EntryExpansion
++import OAI.NumberTheory.PiExponent.SameBase.LabelCounting
++
++/-!
++# Lemma C: the same-base arithmetic lower bound (finite form)
++
++OpenAI's arithmetic lemma (`MatrixArithmetic.selectedMinor_arithmetic_lower_bound`) bounds a
++nonzero full-row minor of the interpolation matrix from below using only "a nonzero Gaussian
++integer has norm at least one". This file proves the stronger bound that holds when every
++denominator `q i` is a power of one integer `g`:
++
++  `-(1 - A' * (1 - lowLabelCount / M)) - (arithmetic error) - 1 / wmin ≤ log ‖det‖ / (M * H)`
++
++for every cutoff `A' ≥ 0`, where `M` is the number of rows. In OpenAI's bound the main term is
++`-(1 - meanRowWeight)`, and `meanRowWeight ≤ θ`.
++
++The statement is for one fixed degree `H`; no limit is taken here.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open scoped BigOperators
++open MatrixArithmetic
++
++section Abstract
++
++variable {ι : Type*} [Fintype ι] [DecidableEq ι] {δ : ι → Type*} [∀ i, Fintype (δ i)]
++
++/-- Clearing bound with the extra common power: the analogue of
++`Arithmetic.cleared_det_log_bound_of_entries` when the cleared matrix has a row expansion whose
++admissible terms all carry at least `B / log g` powers of `g`. -/
++theorem cleared_det_log_bound_with_power (A : Matrix ι ι ℂ) (r c : ι → ℝ)
++    (hr : ∀ i, 0 < r i) (hc : ∀ i, 0 < c i) (hA : A.det ≠ 0)
++    (g : ℕ) (hg : 1 ≤ g) (B : ℝ)
++    (e : ∀ i, δ i → ℕ) (z : ∀ i, δ i → GaussianInt) (C : ∀ i, δ i → ι → GaussianInt)
++    (hN : ∀ i j, (r i : ℂ) * ((c j : ℂ) * A i j) =
++      ∑ t, ((g : ℂ) ^ e i t * (z i t : ℂ)) * (C i t j : ℂ))
++    (hB : ∀ f : (∀ i, δ i), Matrix.det (fun i j => C i (f i) j) ≠ 0 →
++      B ≤ ((∑ i, e i (f i) : ℕ) : ℝ) * Real.log g) :
++    B - (∑ i, Real.log (r i)) - ∑ j, Real.log (c j) ≤ Real.log ‖A.det‖ := by
++  let N : Matrix ι ι ℂ := fun i j => (r i : ℂ) * ((c j : ℂ) * A i j)
++  have hd : N.det = (∏ i, (r i : ℂ)) * (∏ j, (c j : ℂ)) * A.det :=
++    Arithmetic.det_row_column_scale A _ _
++  have hr' : (∏ i, (r i : ℂ)) ≠ 0 :=
++    Finset.prod_ne_zero_iff.mpr (fun i _ => by exact_mod_cast (hr i).ne')
++  have hc' : (∏ j, (c j : ℂ)) ≠ 0 :=
++    Finset.prod_ne_zero_iff.mpr (fun j _ => by exact_mod_cast (hc j).ne')
++  have hNdet : N.det ≠ 0 := by
++    rw [hd]
++    exact mul_ne_zero (mul_ne_zero hr' hc') hA
++  have h := le_log_norm_det_of_row_expansion N g hg B e z C hN hB hNdet
++  have hrp : 0 < ∏ i, r i := Finset.prod_pos (fun i _ => hr i)
++  have hcp : 0 < ∏ i, c i := Finset.prod_pos (fun i _ => hc i)
++  have hn : 0 < ‖A.det‖ := norm_pos_iff.mpr hA
++  have hnorm : ‖N.det‖ = (∏ i, r i) * (∏ j, c j) * ‖A.det‖ := by
++    rw [hd, norm_mul, norm_mul, norm_prod, norm_prod]
++    simp only [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (hr _), abs_of_pos (hc _)]
++  rw [hnorm, Real.log_mul (mul_pos hrp hcp).ne' hn.ne', Real.log_mul hrp.ne' hcp.ne',
++    Real.log_prod (fun i _ => (hr i).ne'), Real.log_prod (fun i _ => (hc i).ne')] at h
++  linarith
++
++end Abstract
++
++variable {m : ℕ}
++
++/-- A nonzero pure functional forces `σ ≤ h` and `b ≤ α`. -/
++theorem pureEntry_ne_zero_imp (p : Fin m → ℤ) (j σ : ℕ) (b : Fin m → ℕ) (h : ℕ)
++    (α : Fin m → ℕ) (hne : pureEntry p j σ b h α ≠ 0) : σ ≤ h ∧ ∀ i, b i ≤ α i := by
++  unfold pureEntry at hne
++  have h1 : (h.choose σ : GaussianInt) ≠ 0 := by
++    intro h0
++    apply hne
++    rw [h0, zero_mul, zero_mul]
++  have h2 : (∏ i, ((α i).choose (b i) : GaussianInt)) ≠ 0 := by
++    intro h0
++    apply hne
++    rw [h0, mul_zero, zero_mul]
++  constructor
++  · by_contra hlt
++    push Not at hlt
++    apply h1
++    rw [Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero]
++  · intro i
++    by_contra hlt
++    push Not at hlt
++    apply h2
++    apply Finset.prod_eq_zero (Finset.mem_univ i)
++    rw [Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero]
++
++/-- The expansion scalar as a Gaussian integer. -/
++noncomputable def expansionScalarInt (T e : Fin m → ℕ) (s : ℕ) (β : Fin m → ℕ) (σ : ℕ)
++    (k : ∀ i, Fin (e i + 1)) : GaussianInt :=
++  (RingHom.mem_range.mp (expansionScalar_mem T e s β σ (fun i => (k i : ℕ))
++    (fun i => Nat.lt_succ_iff.mp (k i).isLt))).choose
++
++theorem expansionScalarInt_cast (T e : Fin m → ℕ) (s : ℕ) (β : Fin m → ℕ) (σ : ℕ)
++    (k : ∀ i, Fin (e i + 1)) :
++    ((expansionScalarInt T e s β σ k : GaussianInt) : ℂ) =
++      expansionScalar T e s β σ (fun i => (k i : ℕ)) :=
++  (RingHom.mem_range.mp (expansionScalar_mem T e s β σ (fun i => (k i : ℕ))
++    (fun i => Nat.lt_succ_iff.mp (k i).isLt))).choose_spec
++
++/-- The exponent attached to a shift `k` is at least the shifted weight, up to rounding.
++This is Step 6 of Lemma C for a single row. -/
++theorem shift_log_cost_lower (q : Fin m → ℕ) (g : ℕ) (n : Fin m → ℕ)
++    (hqg : ∀ i, q i = g ^ n i) (hq : ∀ i, 2 ≤ q i) (β k : Fin m → ℕ) {wmin H : ℝ}
++    (hmin : 0 < wmin) (hwmin : ∀ i, wmin ≤ logWeights q i)
++    (hbudget : ∑ i, logWeights q i * ((β i + k i : ℕ) : ℝ) ≤ H) :
++    (∑ i, logWeights q i * ((β i + k i : ℕ) : ℝ)) - (∑ i, (β i : ℝ) * logWeights q i) -
++        H / wmin ≤ ((∑ i, n i * k i : ℕ) : ℝ) * Real.log g := by
++  have hlogq : ∀ i, Real.log (q i) = (n i : ℝ) * Real.log g := by
++    intro i
++    rw [hqg i, Nat.cast_pow, Real.log_pow]
++  have hceil : ∀ i, logWeights q i - 1 ≤ Real.log (q i) := by
++    intro i
++    have hq1 : (1 : ℝ) ≤ q i := by
++      exact_mod_cast (by have := hq i; omega : 1 ≤ q i)
++    have hlt := Nat.ceil_lt_add_one (Real.log_nonneg hq1)
++    unfold logWeights
++    linarith
++  have hk : (∑ i, (k i : ℝ)) ≤ H / wmin := by
++    have h1 := Arithmetic.sum_exponents_le_weight_div Finset.univ (fun i => β i + k i)
++      (logWeights q) wmin hmin (fun i _ => hwmin i)
++    have h2 : (∑ i, ((β i + k i : ℕ) : ℝ) * logWeights q i) / wmin ≤ H / wmin := by
++      apply div_le_div_of_nonneg_right _ hmin.le
++      simpa only [mul_comm] using hbudget
++    have h3 : (∑ i, (k i : ℝ)) ≤ ∑ i, ((β i + k i : ℕ) : ℝ) := by
++      apply Finset.sum_le_sum
++      intro i _
++      push_cast
++      linarith [Nat.cast_nonneg (α := ℝ) (β i)]
++    linarith
++  have hmain : (∑ i, (k i : ℝ) * (logWeights q i - 1)) ≤
++      ((∑ i, n i * k i : ℕ) : ℝ) * Real.log g := by
++    rw [Nat.cast_sum, Finset.sum_mul]
++    apply Finset.sum_le_sum
++    intro i _
++    rw [Nat.cast_mul, mul_comm (n i : ℝ), mul_assoc, ← hlogq i]
++    exact mul_le_mul_of_nonneg_left (hceil i) (Nat.cast_nonneg _)
++  have hsplit : (∑ i, (k i : ℝ) * (logWeights q i - 1)) =
++      (∑ i, logWeights q i * ((β i + k i : ℕ) : ℝ)) - (∑ i, (β i : ℝ) * logWeights q i) -
++        ∑ i, (k i : ℝ) := by
++    rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
++    apply Finset.sum_congr rfl
++    intro i _
++    push_cast
++    ring
++  linarith
++
++variable {K : ℕ} {w0 v0 θ F H : ℝ}
++
++/-- Number of labels `(j, σ, b)` with `j < K`, `σ ≤ ⌊H / w0⌋` and `b` of weight at most `A' * H`.
++This is `C_{A'}(H)` in `HANDOFF.md`. -/
++noncomputable def lowLabelCount (K : ℕ) (w0 : ℝ) (q : Fin m → ℕ) (A' H : ℝ) : ℕ :=
++  K * (⌊H / w0⌋₊ + 1) * (realWeightedSimplex (logWeights q) (A' * H)).card
++
++/-- Row expansion of the cleared selected minor, with the denominators written as powers of the
++common base `g`. -/
++theorem cleared_selectedMinor_expansion (p : Fin m → ℤ) (q : Fin m → ℕ) (g : ℕ)
++    (n : Fin m → ℕ) (hqg : ∀ i, q i = g ^ n i) (hq : ∀ i, 2 ≤ q i) (hw0 : 0 < w0)
++    (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
++      InterpolationMatrix.Column w0 (logWeights q) H)
++    (ρ σ : InterpolationMatrix.Row K v0 θ (logWeights q) H) :
++    (denominator q (truncationOrders q F v0) H : ℂ) *
++      (rowScale q (fun i => ρ.2.1 i.succ) : ℂ) *
++        ((columnScale q (fun i => (selection σ).1 i.succ) : ℂ) *
++          selectedMinor K w0 v0 θ F H p q selection ρ σ) =
++    ∑ t : Fin (ρ.2.1 0 + 1) × (∀ i : Fin m, Fin (⌊H / logWeights q i⌋₊ + 1)),
++      ((g : ℂ) ^ (∑ i, n i * (t.2 i : ℕ)) *
++        ((expansionScalarInt (truncationOrders q F v0) (fun i => ⌊H / logWeights q i⌋₊)
++          (ρ.2.1 0) (fun i => ρ.2.1 i.succ) t.1 t.2 : GaussianInt) : ℂ)) *
++        ((pureEntry p ρ.1.val t.1 (fun i => ρ.2.1 i.succ + (t.2 i : ℕ))
++          ((selection σ).1 0) (fun i => (selection σ).1 i.succ) : GaussianInt) : ℂ) := by
++  have hw : ∀ i, 0 < logWeights q i := fun i => ceil_log_weight_pos (hq i)
++  have he := cleared_entry_expansion (truncationOrders q F v0) q
++    (fun i => ⌊H / logWeights q i⌋₊) p (fun i => by have := hq i; omega) ρ.1.val (ρ.2.1 0)
++    ((selection σ).1 0) (fun i => ρ.2.1 i.succ) (fun i => (selection σ).1 i.succ)
++    (column_coordinate_le_floor hw0 hw (selection σ))
++  have hL : (denominator q (truncationOrders q F v0) H : ℂ) *
++      (rowScale q (fun i => ρ.2.1 i.succ) : ℂ) *
++        ((columnScale q (fun i => (selection σ).1 i.succ) : ℂ) *
++          selectedMinor K w0 v0 θ F H p q selection ρ σ) =
++      (∏ i, (Nat.lcmUpto (truncationOrders q F v0 i) : ℂ) ^ ⌊H / logWeights q i⌋₊) *
++        (∏ i, (q i : ℂ) ^ (selection σ).1 i.succ) / (∏ i, (q i : ℂ) ^ ρ.2.1 i.succ) *
++        InterpolationMatrix.entry (fun i => 2 * Complex.I * (p i : ℂ) / (q i : ℂ))
++          (fun i => InterpolationMatrix.truncatedLog (truncationOrders q F v0 i))
++          ρ.1.val (ρ.2.1 0) (fun i => ρ.2.1 i.succ) ((selection σ).1 0)
++          (fun i => (selection σ).1 i.succ) := by
++    simp only [denominator, rowScale, columnScale, selectedMinor,
++      InterpolationMatrix.truncatedLogMatrix, InterpolationMatrix.matrix,
++      Matrix.submatrix_apply, id_eq,
++      Complex.ofReal_prod, Complex.ofReal_pow, Complex.ofReal_natCast,
++      Complex.ofReal_inv]
++    have hcenters : rationalCenters p q =
++        (fun i => 2 * Complex.I * (p i : ℂ) / (q i : ℂ)) := rfl
++    rw [hcenters]
++    ring
++  rw [hL, he, Fintype.sum_prod_type]
++  apply Finset.sum_congr rfl
++  intro σ' _
++  apply Finset.sum_congr rfl
++  intro k _
++  have hpow : (∏ i, (q i : ℂ) ^ (k i : ℕ)) = (g : ℂ) ^ (∑ i, n i * (k i : ℕ)) := by
++    rw [← Finset.prod_pow_eq_pow_sum]
++    apply Finset.prod_congr rfl
++    intro i _
++    rw [hqg i, Nat.cast_pow, ← pow_mul]
++  rw [hpow, expansionScalarInt_cast]
++
++/-- **Lemma C, clearing form.** With all denominators powers of one base, the clearing bound of
++`MatrixArithmetic.selectedMinor_clearing_bound` improves by the counting term. -/
++theorem selectedMinor_sameBase_clearing_bound (p : Fin m → ℤ) (q : Fin m → ℕ) (g : ℕ)
++    (hg : 1 ≤ g) (n : Fin m → ℕ) (hqg : ∀ i, q i = g ^ n i) (hq : ∀ i, 2 ≤ q i)
++    (hw0 : 0 < w0) (hH : 0 < H) {wmin A' : ℝ} (hmin : 0 < wmin)
++    (hwmin : ∀ i, wmin ≤ logWeights q i) (hA' : 0 ≤ A')
++    (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
++      InterpolationMatrix.Column w0 (logWeights q) H)
++    (hdet : (selectedMinor K w0 v0 θ F H p q selection).det ≠ 0) :
++    (A' * H * ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++        lowLabelCount K w0 q A' H) - rowWeightedSum K v0 θ q H -
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H / wmin)) -
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) *
++        Real.log (denominator q (truncationOrders q F v0) H) -
++      columnCost q selection + rowCost K v0 θ q H ≤
++      Real.log ‖(selectedMinor K w0 v0 θ F H p q selection).det‖ := by
++  classical
++  have hqpos : ∀ i, 0 < q i := fun i => lt_of_lt_of_le (by decide) (hq i)
++  have hw : ∀ i, 0 < logWeights q i := fun i => ceil_log_weight_pos (hq i)
++  have hD : 0 < denominator q (truncationOrders q F v0) H := denominator_pos _ _ _
++  have hc := cleared_det_log_bound_with_power
++    (selectedMinor K w0 v0 θ F H p q selection)
++    (fun ρ => denominator q (truncationOrders q F v0) H * rowScale q (fun i => ρ.2.1 i.succ))
++    (fun σ => columnScale q (fun i => (selection σ).1 i.succ))
++    (fun ρ => mul_pos hD (rowScale_pos hqpos _)) (fun σ => columnScale_pos hqpos _) hdet
++    g hg
++    (A' * H * ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++        lowLabelCount K w0 q A' H) - rowWeightedSum K v0 θ q H -
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H / wmin))
++    (fun ρ (t : Fin (ρ.2.1 0 + 1) × (∀ i : Fin m, Fin (⌊H / logWeights q i⌋₊ + 1))) =>
++      ∑ i, n i * (t.2 i : ℕ))
++    (fun ρ t => expansionScalarInt (truncationOrders q F v0) (fun i => ⌊H / logWeights q i⌋₊)
++      (ρ.2.1 0) (fun i => ρ.2.1 i.succ) t.1 t.2)
++    (fun ρ t σ => pureEntry p ρ.1.val t.1 (fun i => ρ.2.1 i.succ + (t.2 i : ℕ))
++      ((selection σ).1 0) (fun i => (selection σ).1 i.succ))
++    (fun ρ σ => by
++      rw [Complex.ofReal_mul]
++      exact cleared_selectedMinor_expansion p q g n hqg hq hw0 selection ρ σ)
++    ?_
++  · simp_rw [Real.log_mul hD.ne' (rowScale_pos hqpos _).ne'] at hc
++    rw [Finset.sum_add_distrib, Finset.sum_const] at hc
++    simp only [Finset.card_univ, nsmul_eq_mul, log_rowScale hqpos, log_columnScale hqpos,
++      Finset.sum_neg_distrib] at hc
++    dsimp [columnCost, rowCost]
++    linarith
++  · intro f hf
++    let b : InterpolationMatrix.Row K v0 θ (logWeights q) H → Fin m → ℕ :=
++      fun ρ i => ρ.2.1 i.succ + ((f ρ).2 i : ℕ)
++    let label : InterpolationMatrix.Row K v0 θ (logWeights q) H → ℕ × ℕ × (Fin m → ℕ) :=
++      fun ρ => (ρ.1.val, ((f ρ).1 : ℕ), b ρ)
++    have hinj : Function.Injective label := by
++      intro ρ ρ' hρ
++      by_contra hne
++      apply hf
++      apply Matrix.det_zero_of_row_eq hne
++      funext σ
++      have h1 : ρ.1.val = ρ'.1.val := congrArg Prod.fst hρ
++      have h2 : ((f ρ).1 : ℕ) = ((f ρ').1 : ℕ) := congrArg (fun x => x.2.1) hρ
++      have h3 : b ρ = b ρ' := congrArg (fun x => x.2.2) hρ
++      show pureEntry p ρ.1.val ((f ρ).1 : ℕ) (b ρ) _ _ =
++        pureEntry p ρ'.1.val ((f ρ').1 : ℕ) (b ρ') _ _
++      rw [h1, h2, h3]
++    have hrow : ∀ ρ, ((f ρ).1 : ℕ) ≤ ⌊H / w0⌋₊ ∧
++        ∑ i, logWeights q i * (b ρ i : ℝ) ≤ H := by
++      intro ρ
++      have hex : ∃ σ, pureEntry p ρ.1.val ((f ρ).1 : ℕ) (b ρ) ((selection σ).1 0)
++          (fun i => (selection σ).1 i.succ) ≠ 0 := by
++        by_contra hall
++        push Not at hall
++        exact hf (Matrix.det_eq_zero_of_row_eq_zero ρ (fun σ => hall σ))
++      obtain ⟨σ, hσ⟩ := hex
++      obtain ⟨hσh, hbα⟩ := pureEntry_ne_zero_imp p _ _ _ _ _ hσ
++      have hcol := InterpolationMatrix.column_weight_le hw0 hw (selection σ)
++      have hsum : ∑ i, logWeights q i * (b ρ i : ℝ) ≤
++          ∑ i, logWeights q i * ((selection σ).1 i.succ : ℝ) := by
++        apply Finset.sum_le_sum
++        intro i _
++        exact mul_le_mul_of_nonneg_left (by exact_mod_cast hbα i) (hw i).le
++      have hsum0 : 0 ≤ ∑ i, logWeights q i * ((selection σ).1 i.succ : ℝ) :=
++        Finset.sum_nonneg (fun i _ => mul_nonneg (hw i).le (Nat.cast_nonneg _))
++      have hh0 : 0 ≤ w0 * ((selection σ).1 0 : ℝ) := mul_nonneg hw0.le (Nat.cast_nonneg _)
++      constructor
++      · apply Nat.le_floor
++        rw [le_div_iff₀ hw0]
++        have hcast : (((f ρ).1 : ℕ) : ℝ) ≤ ((selection σ).1 0 : ℝ) := by exact_mod_cast hσh
++        nlinarith
++      · linarith
++    let W : ℕ × ℕ × (Fin m → ℕ) → ℝ := fun x => ∑ i, logWeights q i * (x.2.2 i : ℝ)
++    let S : Finset (ℕ × ℕ × (Fin m → ℕ)) :=
++      Finset.range K ×ˢ (Finset.range (⌊H / w0⌋₊ + 1) ×ˢ
++        realWeightedSimplex (logWeights q) (A' * H))
++    have hScard : S.card = lowLabelCount K w0 q A' H := by
++      simp only [S, Finset.card_product, Finset.card_range, lowLabelCount, Nat.mul_assoc]
++    have hcount := sum_weight_ge_of_injective_labels label hinj W
++      (fun ρ => Finset.sum_nonneg (fun i _ => mul_nonneg (hw i).le (Nat.cast_nonneg _)))
++      (A' * H) (mul_nonneg hA' hH.le) S
++      (fun ρ hle => Finset.mem_product.mpr ⟨Finset.mem_range.mpr ρ.1.isLt,
++        Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hrow ρ).1),
++          (mem_realWeightedSimplex hw).mpr hle⟩⟩)
++    rw [hScard] at hcount
++    have hper : ∀ ρ : InterpolationMatrix.Row K v0 θ (logWeights q) H,
++        W (label ρ) - (∑ i, (ρ.2.1 i.succ : ℝ) * logWeights q i) - H / wmin ≤
++          ((∑ i, n i * ((f ρ).2 i : ℕ) : ℕ) : ℝ) * Real.log g := fun ρ =>
++      shift_log_cost_lower q g n hqg hq (fun i => ρ.2.1 i.succ) (fun i => ((f ρ).2 i : ℕ))
++        hmin hwmin (hrow ρ).2
++    have hsum := Finset.sum_le_sum (s := Finset.univ) (fun ρ _ => hper ρ)
++    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
++      at hsum
++    rw [Nat.cast_sum, Finset.sum_mul]
++    unfold rowWeightedSum
++    linarith
++
++/-- **Lemma C, finite form.** The same-base arithmetic lower bound for one degree `H`:
++OpenAI's main term `-(1 - meanRowWeight)` is replaced by `-(1 - A' * (1 - lowLabelCount / M))`,
++at the cost of one extra `1 / wmin` in the error. -/
++theorem selectedMinor_sameBase_arithmetic_lower_bound {wmin A' : ℝ}
++    (p : Fin m → ℤ) (q : Fin m → ℕ) (g : ℕ) (hg : 1 ≤ g) (n : Fin m → ℕ)
++    (hqg : ∀ i, q i = g ^ n i) (hq : ∀ i, 2 ≤ q i)
++    (hK : 0 < K) (hw0 : 0 < w0) (hv0 : 0 < v0) (hθ : 0 < θ)
++    (hF : 0 ≤ F) (hH : 0 < H) (hmin : 0 < wmin)
++    (hwmin : ∀ i, wmin ≤ logWeights q i) (hA' : 0 ≤ A')
++    (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
++      InterpolationMatrix.Column w0 (logWeights q) H)
++    (hdet : (selectedMinor K w0 v0 θ F H p q selection).det ≠ 0) :
++    -(1 - A' * (1 - (lowLabelCount K w0 q A' H : ℝ) /
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ))) -
++      (Arithmetic.lcmConstant * F * m / v0 +
++        Arithmetic.lcmConstant * ∑ i, 1 / logWeights q i + (θ / wmin + 1 / wmin)) ≤
++      Real.log ‖(selectedMinor K w0 v0 θ F H p q selection).det‖ /
++        ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H) := by
++  have hw : ∀ i, 0 < logWeights q i := fun i => ceil_log_weight_pos (hq i)
++  have hM : 0 < (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) := by
++    exact_mod_cast actual_row_card_pos hK hv0 hθ hH hw
++  have hclear := selectedMinor_sameBase_clearing_bound p q g hg n hqg hq hw0 hH hmin hwmin
++    hA' selection hdet
++  have hrow (ρ : InterpolationMatrix.Row K v0 θ (logWeights q) H) :=
++    Arithmetic.row_log_cost_lower Finset.univ (fun i => ρ.2.1 i.succ) q
++      wmin (H * θ) hmin (fun i _ => hwmin i) (row_weighted_cost_le hv0 hθ hw ρ)
++  have hr := Finset.sum_le_sum (s := Finset.univ) (fun ρ _ => hrow ρ)
++  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hr
++  have hrow' : rowWeightedSum K v0 θ q H -
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H * θ / wmin) ≤
++      rowCost K v0 θ q H := by
++    simpa only [rowWeightedSum, rowCost, logWeights] using hr
++  have hfinal := Arithmetic.normalized_arithmetic_bound
++    (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) H
++    (A' * (1 - (lowLabelCount K w0 q A' H : ℝ) /
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ)))
++    (Arithmetic.lcmConstant * F * m / v0 + Arithmetic.lcmConstant * ∑ i, 1 / logWeights q i)
++    (θ / wmin + 1 / wmin)
++    (Real.log (denominator q (truncationOrders q F v0) H))
++    (columnCost q selection)
++    (rowCost K v0 θ q H + (A' * H *
++      ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++        lowLabelCount K w0 q A' H) - rowWeightedSum K v0 θ q H -
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H / wmin)))
++    (Real.log ‖(selectedMinor K w0 v0 θ F H p q selection).det‖)
++    hM hH (by linarith) (log_denominator_le F v0 H hF hv0 hH hw)
++    (selected_column_log_cost_le q hq hw0 selection) ?_
++  · linarith
++  · have hid : (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H *
++        (A' * (1 - (lowLabelCount K w0 q A' H : ℝ) /
++          (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ))) =
++        A' * H * ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++          lowLabelCount K w0 q A' H) := by
++      field_simp
++    have hid2 : (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H *
++        (θ / wmin + 1 / wmin) =
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) *
++          (H * θ / wmin) +
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H / wmin) := by
++      ring
++    rw [hid, hid2]
++    linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/DetDivisibility.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/DetDivisibility.lean
+new file mode 100644
+index 000000000..df006e3bf
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/DetDivisibility.lean
+@@ -0,0 +1,136 @@
++import OAI.NumberTheory.PiExponent.Approximation.Arithmetic
++import OAI.NumberTheory.PiExponent.Approximation.MatrixTranslation
++
++/-!
++# Determinants whose rows carry a common base: the abstract divisibility step
++
++This file is the abstract core of Lemma C in `HANDOFF.md` (same-base arithmetic bound).
++
++Suppose every entry of a square complex matrix `N` is a sum, over choices `t` available to its
++row, of `g ^ (exponent) * (Gaussian integer) * (entry of a Gaussian-integer "pure" row)`.
++Expanding the determinant row by row writes it as a sum over choice functions `f`. If every `f`
++whose pure rows have nonzero determinant carries total exponent at least `E`, then
++`det N = g ^ E * (Gaussian integer)`, so a nonzero determinant has norm at least `g ^ E`.
++
++OpenAI's argument is the case `E = 0`: a nonzero Gaussian integer has norm at least `1`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open scoped BigOperators
++
++variable {ι : Type*} [Fintype ι] [DecidableEq ι] {δ : ι → Type*} [∀ i, Fintype (δ i)]
++
++/-- Row-by-row expansion of the determinant, with the powers of `g` collected. -/
++theorem det_row_expansion (N : Matrix ι ι ℂ) (g : ℕ)
++    (e : ∀ i, δ i → ℕ) (z : ∀ i, δ i → GaussianInt) (C : ∀ i, δ i → ι → GaussianInt)
++    (hN : ∀ i j, N i j = ∑ t, ((g : ℂ) ^ e i t * (z i t : ℂ)) * (C i t j : ℂ)) :
++    N.det = ∑ f : (∀ i, δ i), (g : ℂ) ^ (∑ i, e i (f i)) *
++      ((∏ i, z i (f i) : GaussianInt) : ℂ) *
++      ((Matrix.det (fun i j => C i (f i) j) : GaussianInt) : ℂ) := by
++  classical
++  have hNfun : N = fun i j => ∑ t, ((g : ℂ) ^ e i t * (z i t : ℂ)) * (C i t j : ℂ) := by
++    funext i j
++    exact hN i j
++  rw [hNfun, MatrixTranslation.det_dependent_row_sum
++    (fun i t => (g : ℂ) ^ e i t * (z i t : ℂ)) (fun i t j => (C i t j : ℂ))]
++  apply Finset.sum_congr rfl
++  intro f _
++  have hdetC : Matrix.det (fun i j => (C i (f i) j : ℂ)) =
++      ((Matrix.det (fun i j => C i (f i) j) : GaussianInt) : ℂ) :=
++    (RingHom.map_det GaussianInt.toComplex (Matrix.of fun i j => C i (f i) j)).symm
++  rw [hdetC, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, map_prod]
++
++/-- If no choice of pure rows has a nonzero determinant, the determinant vanishes. -/
++theorem det_eq_zero_of_pure_det_eq_zero (N : Matrix ι ι ℂ) (g : ℕ)
++    (e : ∀ i, δ i → ℕ) (z : ∀ i, δ i → GaussianInt) (C : ∀ i, δ i → ι → GaussianInt)
++    (hN : ∀ i j, N i j = ∑ t, ((g : ℂ) ^ e i t * (z i t : ℂ)) * (C i t j : ℂ))
++    (hC : ∀ f : (∀ i, δ i), Matrix.det (fun i j => C i (f i) j) = 0) :
++    N.det = 0 := by
++  rw [det_row_expansion N g e z C hN]
++  apply Finset.sum_eq_zero
++  intro f _
++  rw [hC f, map_zero, mul_zero]
++
++/-- The divisibility statement: `det N` is `g ^ E` times a Gaussian integer. -/
++theorem det_eq_pow_mul_gaussian (N : Matrix ι ι ℂ) (g E : ℕ)
++    (e : ∀ i, δ i → ℕ) (z : ∀ i, δ i → GaussianInt) (C : ∀ i, δ i → ι → GaussianInt)
++    (hN : ∀ i j, N i j = ∑ t, ((g : ℂ) ^ e i t * (z i t : ℂ)) * (C i t j : ℂ))
++    (hE : ∀ f : (∀ i, δ i), Matrix.det (fun i j => C i (f i) j) ≠ 0 → E ≤ ∑ i, e i (f i)) :
++    ∃ W : GaussianInt, N.det = (g : ℂ) ^ E * (W : ℂ) := by
++  classical
++  refine ⟨∑ f : (∀ i, δ i),
++    if Matrix.det (fun i j => C i (f i) j) = 0 then 0
++    else (g : GaussianInt) ^ (∑ i, e i (f i) - E) * (∏ i, z i (f i)) *
++      Matrix.det (fun i j => C i (f i) j), ?_⟩
++  rw [det_row_expansion N g e z C hN, map_sum, Finset.mul_sum]
++  apply Finset.sum_congr rfl
++  intro f _
++  by_cases h0 : Matrix.det (fun i j => C i (f i) j) = 0
++  · simp only [h0, ↓reduceIte, map_zero, mul_zero]
++  · simp only [h0, ↓reduceIte]
++    have hle := hE f h0
++    have hpow : (g : ℂ) ^ (∑ i, e i (f i)) =
++        (g : ℂ) ^ E * (g : ℂ) ^ (∑ i, e i (f i) - E) := by
++      rw [← pow_add, Nat.add_sub_cancel' hle]
++    rw [hpow, map_mul, map_mul, map_pow, map_natCast]
++    ring
++
++/-- A nonzero determinant of this shape has norm at least `g ^ E`. -/
++theorem pow_le_norm_det_of_row_expansion (N : Matrix ι ι ℂ) (g E : ℕ)
++    (e : ∀ i, δ i → ℕ) (z : ∀ i, δ i → GaussianInt) (C : ∀ i, δ i → ι → GaussianInt)
++    (hN : ∀ i j, N i j = ∑ t, ((g : ℂ) ^ e i t * (z i t : ℂ)) * (C i t j : ℂ))
++    (hE : ∀ f : (∀ i, δ i), Matrix.det (fun i j => C i (f i) j) ≠ 0 → E ≤ ∑ i, e i (f i))
++    (hdet : N.det ≠ 0) :
++    (g : ℝ) ^ E ≤ ‖N.det‖ := by
++  obtain ⟨W, hW⟩ := det_eq_pow_mul_gaussian N g E e z C hN hE
++  have hW0 : W ≠ 0 := by
++    rintro rfl
++    apply hdet
++    rw [hW, map_zero, mul_zero]
++  have h1 := Arithmetic.gaussian_norm_one_le W hW0
++  rw [hW, norm_mul, norm_pow, Complex.norm_natCast]
++  exact le_mul_of_one_le_right (by positivity) h1
++
++/-- Logarithmic form with a real lower bound `B` for the exponent of every admissible choice.
++The power `E` is taken to be the smallest total exponent among the admissible choices. -/
++theorem le_log_norm_det_of_row_expansion (N : Matrix ι ι ℂ) (g : ℕ) (hg : 1 ≤ g) (B : ℝ)
++    (e : ∀ i, δ i → ℕ) (z : ∀ i, δ i → GaussianInt) (C : ∀ i, δ i → ι → GaussianInt)
++    (hN : ∀ i j, N i j = ∑ t, ((g : ℂ) ^ e i t * (z i t : ℂ)) * (C i t j : ℂ))
++    (hB : ∀ f : (∀ i, δ i), Matrix.det (fun i j => C i (f i) j) ≠ 0 →
++      B ≤ ((∑ i, e i (f i) : ℕ) : ℝ) * Real.log g)
++    (hdet : N.det ≠ 0) :
++    B ≤ Real.log ‖N.det‖ := by
++  classical
++  have hex : ∃ f : (∀ i, δ i), Matrix.det (fun i j => C i (f i) j) ≠ 0 := by
++    by_contra hne
++    push Not at hne
++    exact hdet (det_eq_zero_of_pure_det_eq_zero N g e z C hN hne)
++  let S : Finset (∀ i, δ i) :=
++    Finset.univ.filter fun f => Matrix.det (fun i j => C i (f i) j) ≠ 0
++  have hS : S.Nonempty := by
++    obtain ⟨f, hf⟩ := hex
++    exact ⟨f, by simp [S, hf]⟩
++  obtain ⟨f0, hf0, hmin⟩ := S.exists_min_image (fun f => ∑ i, e i (f i)) hS
++  have hf0' : Matrix.det (fun i j => C i (f0 i) j) ≠ 0 := by
++    simpa [S] using hf0
++  have hE : ∀ f : (∀ i, δ i), Matrix.det (fun i j => C i (f i) j) ≠ 0 →
++      ∑ i, e i (f0 i) ≤ ∑ i, e i (f i) := fun f hf => hmin f (by simp [S, hf])
++  have hpow := pow_le_norm_det_of_row_expansion N g _ e z C hN hE hdet
++  have hgpos : (0 : ℝ) < g := by exact_mod_cast hg
++  have hlog : ((∑ i, e i (f0 i) : ℕ) : ℝ) * Real.log g ≤ Real.log ‖N.det‖ := by
++    rw [← Real.log_pow]
++    exact Real.log_le_log (pow_pos hgpos _) hpow
++  exact (hB f0 hf0').trans hlog
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/EntryExpansion.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/EntryExpansion.lean
+new file mode 100644
+index 000000000..699a5c318
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/EntryExpansion.lean
+@@ -0,0 +1,223 @@
++import OAI.NumberTheory.PiExponent.Approximation.MatrixArithmetic
++
++/-!
++# Row expansion of a cleared matrix entry into pure functionals
++
++This file is Steps 1 to 3 of Lemma C in `HANDOFF.md`.
++
++After clearing denominators, an entry of OpenAI's interpolation matrix in row `(j, s, β)` and
++column `(h, α)` is a sum over `σ ≤ s` and index shifts `k` of
++
++  `(∏ i, q i ^ k i) * (integer scalar depending only on the row and (σ, k)) *
++     pureEntry p j σ (β + k) h α`,
++
++where the pure functional `pureEntry` depends on the row only through the label `(j, σ, β + k)`.
++The power of the denominators `q i` attached to each term is what Lemma C exploits.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open scoped BigOperators
++open Polynomial
++
++/-- Binomial expansion of `(a + c * G) ^ d`, with the summation range extended to any `e ≥ d`. -/
++theorem shifted_pow_expansion (a c : ℂ) (G : ℂ[X]) (d e : ℕ) (hde : d ≤ e) :
++    (C a + C c * G) ^ d =
++      ∑ k : Fin (e + 1), C ((d.choose k : ℂ) * a ^ (d - k) * c ^ (k : ℕ)) * G ^ (k : ℕ) := by
++  rw [Fin.sum_univ_eq_sum_range
++    (fun k => C ((d.choose k : ℂ) * a ^ (d - k) * c ^ k) * G ^ k) (e + 1), add_comm, add_pow]
++  have hsub : Finset.range (d + 1) ⊆ Finset.range (e + 1) :=
++    Finset.range_subset_range.mpr (by omega)
++  refine Eq.trans ?_ (Finset.sum_subset hsub ?_)
++  · apply Finset.sum_congr rfl
++    intro k _
++    simp only [mul_pow, map_mul, map_pow, map_natCast]
++    ring
++  · intro k _ hk
++    have hlt : d < k := by
++      simpa [Finset.mem_range] using hk
++    simp [Nat.choose_eq_zero_of_lt hlt]
++
++/-- Coefficients of `(1 + X) ^ h * P`. -/
++theorem coeff_one_add_X_pow_mul (h s : ℕ) (P : ℂ[X]) :
++    ((1 + X) ^ h * P).coeff s = ∑ σ : Fin (s + 1), (h.choose σ : ℂ) * P.coeff (s - σ) := by
++  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
++    Fin.sum_univ_eq_sum_range (fun σ => (h.choose σ : ℂ) * P.coeff (s - σ)) (s + 1)]
++  apply Finset.sum_congr rfl
++  intro σ _
++  rw [coeff_one_add_X_pow]
++
++/-- The binomial identity behind the change of index `β ↦ β + k`. -/
++theorem choose_mul_choose_sub (α β k : ℕ) :
++    α.choose β * (α - β).choose k = α.choose (β + k) * (β + k).choose k := by
++  have h := Nat.choose_mul (n := α) (k := β + k) (s := β) (Nat.le_add_right β k)
++  rw [Nat.add_sub_cancel_left, Nat.choose_symm_add] at h
++  exact h.symm
++
++variable {m : ℕ}
++
++/-- The pure functional with label `(j, σ, b)`, evaluated at the column `(h, α)`. It is a
++Gaussian integer and depends on the approximations only through the numerators `p`. -/
++noncomputable def pureEntry (p : Fin m → ℤ) (j σ : ℕ) (b : Fin m → ℕ)
++    (h : ℕ) (α : Fin m → ℕ) : GaussianInt :=
++  (h.choose σ : GaussianInt) * (∏ i, ((α i).choose (b i) : GaussianInt)) *
++    ∏ i, (⟨0, 2 * (j : ℤ) * p i⟩ : GaussianInt) ^ (α i - b i)
++
++theorem pureEntry_cast (p : Fin m → ℤ) (j σ : ℕ) (b : Fin m → ℕ) (h : ℕ) (α : Fin m → ℕ) :
++    ((pureEntry p j σ b h α : GaussianInt) : ℂ) =
++      (h.choose σ : ℂ) * (∏ i, ((α i).choose (b i) : ℂ)) *
++        ∏ i, ((j : ℂ) * (2 * Complex.I * (p i : ℂ))) ^ (α i - b i) := by
++  simp only [pureEntry, map_mul, map_prod, map_pow, map_natCast,
++    InterpolationMatrix.gaussian_center_cast]
++
++/-- The scalar attached to the choice `(σ, k)` in row `(s, β)`: clearing factor times binomials
++times a coefficient of a product of truncated logarithms. -/
++noncomputable def expansionScalar (T e : Fin m → ℕ) (s : ℕ) (β : Fin m → ℕ)
++    (σ : ℕ) (k : Fin m → ℕ) : ℂ :=
++  (∏ i, (Nat.lcmUpto (T i) : ℂ) ^ e i) * (∏ i, ((β i + k i).choose (k i) : ℂ)) *
++    (∏ i, InterpolationMatrix.truncatedLog (T i) ^ k i).coeff (s - σ)
++
++/-- The scalar is a Gaussian integer (in fact a rational integer) once `k ≤ e`. -/
++theorem expansionScalar_mem (T e : Fin m → ℕ) (s : ℕ) (β : Fin m → ℕ) (σ : ℕ)
++    (k : Fin m → ℕ) (hk : ∀ i, k i ≤ e i) :
++    expansionScalar T e s β σ k ∈ GaussianInt.toComplex.range := by
++  have hcoeff := Arithmetic.common_denominator_coeff_gaussian Finset.univ
++    (fun i => Nat.lcmUpto (T i)) e k (fun i => InterpolationMatrix.truncatedLog (T i)) 1
++    (fun i _ => hk i) (fun i _ => Arithmetic.cleared_log_trunc_mem (T i)) (s - σ)
++  rw [Polynomial.map_one, one_mul] at hcoeff
++  have hchoose : (∏ i, ((β i + k i).choose (k i) : ℂ)) ∈ GaussianInt.toComplex.range := by
++    apply GaussianInt.toComplex.range.prod_mem
++    intro i _
++    exact ⟨((β i + k i).choose (k i) : GaussianInt), by simp⟩
++  have hmul := GaussianInt.toComplex.range.mul_mem hchoose hcoeff
++  convert hmul using 1
++  unfold expansionScalar
++  ring
++
++/-- Expansion of a coefficient of `(1 + X) ^ h * ∏ i, (a i + c i * G i) ^ d i` over `σ ≤ s` and
++index shifts `k ≤ e`, for any `e ≥ d`. -/
++theorem coeff_product_expansion (a c : Fin m → ℂ) (G : Fin m → ℂ[X]) (d e : Fin m → ℕ)
++    (hde : ∀ i, d i ≤ e i) (h s : ℕ) :
++    ((1 + X) ^ h * ∏ i, (C (a i) + C (c i) * G i) ^ d i).coeff s =
++      ∑ σ : Fin (s + 1), ∑ k : (∀ i, Fin (e i + 1)),
++        (∏ i, (((d i).choose (k i) : ℂ) * a i ^ (d i - k i) * c i ^ (k i : ℕ))) *
++          ((h.choose σ : ℂ) * (∏ i, G i ^ (k i : ℕ)).coeff (s - σ)) := by
++  classical
++  have hprod : ∏ i, (C (a i) + C (c i) * G i) ^ d i =
++      ∑ k : (∀ i, Fin (e i + 1)),
++        C (∏ i, (((d i).choose (k i) : ℂ) * a i ^ (d i - k i) * c i ^ (k i : ℕ))) *
++          ∏ i, G i ^ (k i : ℕ) := by
++    simp_rw [fun i => shifted_pow_expansion (a i) (c i) (G i) (d i) (e i) (hde i)]
++    rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
++    apply Finset.sum_congr rfl
++    intro k _
++    rw [Finset.prod_mul_distrib, map_prod]
++  rw [hprod, Finset.mul_sum, finsetSum_coeff, Finset.sum_comm]
++  apply Finset.sum_congr rfl
++  intro k _
++  rw [mul_left_comm, coeff_C_mul, coeff_one_add_X_pow_mul, Finset.mul_sum]
++
++/-- Before expanding: the cleared entry as one polynomial coefficient with Gaussian centres. -/
++theorem cleared_entry_eq_coeff (T q e : Fin m → ℕ) (p : Fin m → ℤ) (hq : ∀ i, q i ≠ 0)
++    (j s h : ℕ) (β α : Fin m → ℕ) (hβα : ∀ i, β i ≤ α i) :
++    (∏ i, (Nat.lcmUpto (T i) : ℂ) ^ e i) *
++      (∏ i, (q i : ℂ) ^ α i) / (∏ i, (q i : ℂ) ^ β i) *
++      InterpolationMatrix.entry (fun i => 2 * Complex.I * (p i : ℂ) / (q i : ℂ))
++        (fun i => InterpolationMatrix.truncatedLog (T i)) j s β h α =
++    (∏ i, (Nat.lcmUpto (T i) : ℂ) ^ e i) * (∏ i, ((α i).choose (β i) : ℂ)) *
++      ((1 + X) ^ h * ∏ i, (C ((j : ℂ) * (2 * Complex.I * (p i : ℂ))) +
++        C (q i : ℂ) * InterpolationMatrix.truncatedLog (T i)) ^ (α i - β i)).coeff s := by
++  have hqC : ∀ i, (q i : ℂ) ≠ 0 := fun i => by exact_mod_cast hq i
++  have hratio : (∏ i, (q i : ℂ) ^ α i) / (∏ i, (q i : ℂ) ^ β i) =
++      ∏ i, (q i : ℂ) ^ (α i - β i) := by
++    rw [← Finset.prod_div_distrib]
++    apply Finset.prod_congr rfl
++    intro i _
++    simpa only [div_eq_mul_inv] using (pow_sub₀ (q i : ℂ) (hqC i) (hβα i)).symm
++  have hz (i : Fin m) : C (q i : ℂ) *
++      (C ((j : ℂ) * (2 * Complex.I * (p i : ℂ) / (q i : ℂ))) +
++        InterpolationMatrix.truncatedLog (T i)) =
++      C ((j : ℂ) * (2 * Complex.I * (p i : ℂ))) +
++        C (q i : ℂ) * InterpolationMatrix.truncatedLog (T i) := by
++    rw [mul_add, ← map_mul]
++    congr 2
++    field_simp [hqC i]
++  have hscalar := InterpolationMatrix.scalar_product_mul_coeff (fun i => (q i : ℂ))
++    (fun i => α i - β i) ((1 + X) ^ h)
++    (fun i => C ((j : ℂ) * (2 * Complex.I * (p i : ℂ) / (q i : ℂ))) +
++      InterpolationMatrix.truncatedLog (T i)) s
++  simp_rw [hz] at hscalar
++  rw [mul_div_assoc, hratio, InterpolationMatrix.entry_eq_binomial_product, ← hscalar]
++  ring
++
++/-- **Row expansion.** The cleared entry in row `(j, s, β)` and column `(h, α)` is a sum over
++`σ ≤ s` and shifts `k ≤ e` of `(∏ i, q i ^ k i) * expansionScalar * pureEntry`, where the pure
++functional has label `(j, σ, β + k)`. -/
++theorem cleared_entry_expansion (T q e : Fin m → ℕ) (p : Fin m → ℤ) (hq : ∀ i, q i ≠ 0)
++    (j s h : ℕ) (β α : Fin m → ℕ) (hα : ∀ i, α i ≤ e i) :
++    (∏ i, (Nat.lcmUpto (T i) : ℂ) ^ e i) *
++      (∏ i, (q i : ℂ) ^ α i) / (∏ i, (q i : ℂ) ^ β i) *
++      InterpolationMatrix.entry (fun i => 2 * Complex.I * (p i : ℂ) / (q i : ℂ))
++        (fun i => InterpolationMatrix.truncatedLog (T i)) j s β h α =
++    ∑ σ : Fin (s + 1), ∑ k : (∀ i, Fin (e i + 1)),
++      (∏ i, (q i : ℂ) ^ (k i : ℕ)) * expansionScalar T e s β σ (fun i => (k i : ℕ)) *
++        ((pureEntry p j σ (fun i => β i + k i) h α : GaussianInt) : ℂ) := by
++  classical
++  by_cases hβα : ∀ i, β i ≤ α i
++  swap
++  · rw [InterpolationMatrix.entry_eq_zero_of_not_le _ _ _ _ _ _ _ hβα, mul_zero]
++    push Not at hβα
++    obtain ⟨i0, hi0⟩ := hβα
++    symm
++    apply Finset.sum_eq_zero
++    intro σ _
++    apply Finset.sum_eq_zero
++    intro k _
++    have hzero : (∏ i, ((α i).choose (β i + k i) : ℂ)) = 0 := by
++      apply Finset.prod_eq_zero (Finset.mem_univ i0)
++      have hlt : α i0 < β i0 + k i0 := by omega
++      simp [Nat.choose_eq_zero_of_lt hlt]
++    rw [pureEntry_cast, hzero]
++    ring
++  rw [cleared_entry_eq_coeff T q e p hq j s h β α hβα,
++    coeff_product_expansion (fun i => (j : ℂ) * (2 * Complex.I * (p i : ℂ)))
++      (fun i => (q i : ℂ)) (fun i => InterpolationMatrix.truncatedLog (T i))
++      (fun i => α i - β i) e (fun i => (Nat.sub_le _ _).trans (hα i)) h s,
++    Finset.mul_sum]
++  apply Finset.sum_congr rfl
++  intro σ _
++  rw [Finset.mul_sum]
++  apply Finset.sum_congr rfl
++  intro k _
++  have hkey : (∏ i, ((α i).choose (β i) : ℂ)) *
++      (∏ i, (((α i - β i).choose (k i) : ℂ) *
++        ((j : ℂ) * (2 * Complex.I * (p i : ℂ))) ^ (α i - β i - k i) * (q i : ℂ) ^ (k i : ℕ))) =
++      (∏ i, (q i : ℂ) ^ (k i : ℕ)) * (∏ i, ((β i + k i).choose (k i) : ℂ)) *
++        (∏ i, ((α i).choose (β i + k i) : ℂ)) *
++        ∏ i, ((j : ℂ) * (2 * Complex.I * (p i : ℂ))) ^ (α i - (β i + k i)) := by
++    simp only [← Finset.prod_mul_distrib]
++    apply Finset.prod_congr rfl
++    intro i _
++    have hc : ((α i).choose (β i) : ℂ) * ((α i - β i).choose (k i) : ℂ) =
++        ((α i).choose (β i + k i) : ℂ) * ((β i + k i).choose (k i) : ℂ) := by
++      exact_mod_cast choose_mul_choose_sub (α i) (β i) (k i)
++    rw [Nat.sub_sub]
++    linear_combination
++      (((j : ℂ) * (2 * Complex.I * (p i : ℂ))) ^ (α i - (β i + k i)) * (q i : ℂ) ^ (k i : ℕ)) * hc
++  rw [pureEntry_cast]
++  unfold expansionScalar
++  linear_combination
++    ((∏ i, (Nat.lcmUpto (T i) : ℂ) ^ e i) * (h.choose σ : ℂ) *
++      (∏ i, InterpolationMatrix.truncatedLog (T i) ^ (k i : ℕ)).coeff (s - σ)) * hkey
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/LabelCounting.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/LabelCounting.lean
+new file mode 100644
+index 000000000..85ba1513b
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/LabelCounting.lean
+@@ -0,0 +1,54 @@
++import Mathlib
++
++/-!
++# The pigeonhole count behind Lemma C
++
++If the rows of a determinant carry pairwise distinct labels, and only the labels in a finite set
++`S` can have weight at most `τ`, then all but `S.card` of the rows have weight above `τ`. So the
++total weight is at least `τ * (number of rows - S.card)`.
++
++This is Step 5 of Lemma C in `HANDOFF.md`, stated abstractly.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open scoped BigOperators
++
++theorem sum_weight_ge_of_injective_labels {ι Λ : Type*} [Fintype ι]
++    (label : ι → Λ) (hinj : Function.Injective label) (W : Λ → ℝ)
++    (hW : ∀ i, 0 ≤ W (label i)) (τ : ℝ) (hτ : 0 ≤ τ) (S : Finset Λ)
++    (hS : ∀ i, W (label i) ≤ τ → label i ∈ S) :
++    τ * ((Fintype.card ι : ℝ) - S.card) ≤ ∑ i, W (label i) := by
++  classical
++  let low : Finset ι := Finset.univ.filter fun i => W (label i) ≤ τ
++  have hlow : low.card ≤ S.card := by
++    apply Finset.card_le_card_of_injOn label
++    · intro i hi
++      exact hS i (by simpa [low] using hi)
++    · exact hinj.injOn
++  have hhigh : ∑ i ∈ lowᶜ, τ ≤ ∑ i, W (label i) :=
++    calc ∑ i ∈ lowᶜ, τ ≤ ∑ i ∈ lowᶜ, W (label i) := by
++          apply Finset.sum_le_sum
++          intro i hi
++          have hi' : ¬ W (label i) ≤ τ := by simpa [low] using hi
++          exact (not_le.mp hi').le
++      _ ≤ ∑ i, W (label i) :=
++          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun i _ _ => hW i)
++  have hcard : (lowᶜ.card : ℝ) = (Fintype.card ι : ℝ) - low.card := by
++    rw [Finset.card_compl, Nat.cast_sub (Finset.card_le_univ _)]
++  rw [Finset.sum_const, nsmul_eq_mul, hcard] at hhigh
++  have hlowR : (low.card : ℝ) ≤ S.card := by exact_mod_cast hlow
++  have hmul := mul_le_mul_of_nonneg_left hlowR hτ
++  linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 62252c6d51594ee23edd5665c7f1c5ba0762b440 Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 11:43:16 -0500
+Subject: [PATCH 4/4] Prove the same-base lower bound for pi (Theorem A) and
+ the digit corollary
+
+Phases 5 to 8 of the same-base strengthening, on a local branch.
+
+OAI.PiExponent.SameBase.main: for every base g >= 2 and exponent nu > 1,
+all fractions p / g^n with n large satisfy |pi - p / g^n| > (g^n)^(-nu);
+and for every eps > 0 the base-g digits of pi in positions
+n+1 .. n+ceil(eps*n) are, for all large n, neither all 0 nor all g-1.
+The statement is identical to ComparatorChallenges/PiSameBase.lean.
+No sorry; axioms are propext, Classical.choice and Quot.sound.
+
+- SameBase/CountingLimit.lean: lowLabelCount / rows tends to
+  (m+1) v0 A^m / (w0 theta^m), from OpenAI's two simplex counts.
+- SameBase/RestrictedSelection.lean: OpenAI's selection lemmas with a
+  predicate on the denominators carried along, and exists_dimension_margin
+  with one more eventual condition.
+- Approximation/AdmissibleParameters.lean: the existence proof is
+  generalized to exists_admissible_parameters_of_base_of_pred; the earlier
+  statements are corollaries.
+- SameBase/SameBaseParameters.lean: base parameters for every nu > 1
+  (Lemma E), with tau = B - gamma/2.
+- SameBase/Main.lean: the comparison with the same-base lower bound, the
+  eventual form of Lemma C, Theorem A, and the Comparator-format statement.
+- SameBase/Digits.lean: Corollary B from Theorem A for any real x >= 0.
+
+OpenAI's interpolation statement and analytic bound are used as proved.
+OAI.PiExponent.main is unchanged.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ lean/ComparatorChallenges/PiSameBase.lean     |   7 +-
+ .../Approximation/AdmissibleParameters.lean   |  41 ++-
+ .../PiExponent/SameBase/CountingLimit.lean    |  65 +++++
+ .../PiExponent/SameBase/Digits.lean           | 159 ++++++++++++
+ .../PiExponent/SameBase/Main.lean             | 234 ++++++++++++++++++
+ .../SameBase/RestrictedSelection.lean         | 189 ++++++++++++++
+ .../SameBase/SameBaseParameters.lean          |  99 ++++++++
+ 7 files changed, 779 insertions(+), 15 deletions(-)
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/CountingLimit.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/Digits.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/Main.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/RestrictedSelection.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/SameBaseParameters.lean
+
+diff --git a/lean/ComparatorChallenges/PiSameBase.lean b/lean/ComparatorChallenges/PiSameBase.lean
+index 2c76c9193..ff0fd7e1f 100644
+--- a/lean/ComparatorChallenges/PiSameBase.lean
++++ b/lean/ComparatorChallenges/PiSameBase.lean
+@@ -3,9 +3,10 @@ import Mathlib
+ /-!
+ Comparator challenge for the same-base strengthening of the π-exponent theorem.
+ 
+-Candidate statement added on a local branch; it is not part of OpenAI's release. The `sorry`
+-below is the challenge format used throughout this directory: the solution module named in
+-`PiSameBase.json` must prove the same statement. That module does not exist yet.
++Statement added on a local branch; it is not part of OpenAI's release. The `sorry` below is the
++challenge format used throughout this directory: the solution module named in
++`PiSameBase.json`, `OAI.NumberTheory.PiExponent.SameBase.Main`, proves the same statement as
++`OAI.PiExponent.SameBase.main`.
+ -/
+ 
+ namespace OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean
+index 03b73a30f..2721769db 100644
+--- a/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean
++++ b/lean/OAI/NumberTheory/PiExponent/Approximation/AdmissibleParameters.lean
+@@ -6,6 +6,7 @@ import OAI.NumberTheory.PiExponent.Approximation.WeightErrorMargin
+ import OAI.NumberTheory.PiExponent.Approximation.WeightSeparation
+ import OAI.NumberTheory.PiExponent.Approximation.WeightSeparationConstant
+ import OAI.NumberTheory.PiExponent.LocalAlgebra.Dimension
++import OAI.NumberTheory.PiExponent.SameBase.RestrictedSelection
+ 
+ namespace OAI
+ 
+@@ -102,13 +103,17 @@ structure AdmissibleParameters (nu Lambda c : ℝ) where
+   weight_margin : Lambda * (∑ i : Fin m, 1 / x (i.val + 1)) +
+     weightErrorCoefficient nu base.theta K / wstar < epsilon / 3
+ 
+-/-- Admissible data built on any given base parameters, for any positive exponent. (Generalized
+-on the same-base branch: the original statement fixed OpenAI's base parameters and `2 < nu`.) -/
+-theorem exists_admissible_parameters_of_base
+-    (nu Lambda c : ℝ) (P : Parameters nu) (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
++/-- Admissible data built on any given base parameters, for any positive exponent, with every
++chosen denominator satisfying a predicate `Good` and with the limiting label ratio
++`2 * (m + 1) * K * B ^ m` below a given `δ`. (Generalized on the same-base branch: the original
++statement fixed OpenAI's base parameters and `2 < nu`, and had no predicate and no `δ`.) -/
++theorem exists_admissible_parameters_of_base_of_pred
++    (nu Lambda c : ℝ) (P : Parameters nu) (Good : ℕ → Prop) (δ : ℝ) (hδ : 0 < δ)
++    (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
+     (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
+-      Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
+-    ∃ d : AdmissibleParameters nu Lambda c, d.base = P := by
++      Q ≤ q ∧ Good q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
++    ∃ d : AdmissibleParameters nu Lambda c, d.base = P ∧ (∀ n, Good (d.q n)) ∧
++      2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (P.B : ℝ) ^ d.m < δ := by
+   classical
+   let g : ℝ := nu * ((P.A : ℝ) * (1 - P.eta) - P.theta) - (1 - P.tau)
+   have hg : 0 < g := P.gap_pos
+@@ -120,11 +125,11 @@ theorem exists_admissible_parameters_of_base
+   obtain ⟨F0, hF0, hFtheta, hFmargin⟩ :=
+     exists_initial_scale nu P.theta epsilon P.theta_pos hepsilon
+   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+-  obtain ⟨m, hm, hdim, hcollision⟩ := exists_dimension_margin
++  obtain ⟨m, hm, hdim, hcollision, hlabel⟩ := exists_dimension_margin_with_label_ratio
+     P.theta P.A P.B P.C P.eta (Lambda * F0) (2 * Real.log 2)
+-    (epsilon / 3) (2 / c) P.theta_pos P.B_pos P.one_lt_C
++    (epsilon / 3) (2 / c) δ P.theta_pos P.B_pos P.one_lt_C
+     P.CB_lt_one P.one_lt_C_theta_div_B P.one_lt_B_div_A P.eta_pos
+-    (mul_pos hLambda hF0).le (by positivity) heps3
++    (mul_pos hLambda hF0).le (by positivity) heps3 hδ
+   let K : ℕ := dimensionK P.C m
+   let w0 : ℚ := (P.B ^ m)⁻¹
+   let v0 : ℚ := 2 * (K : ℚ) * P.theta ^ m * w0
+@@ -161,8 +166,8 @@ theorem exists_admissible_parameters_of_base
+     weightErrorCoefficient_nonneg nu P.theta K hnupos P.theta_pos hK
+   obtain ⟨X, hX, hXmargin⟩ := exists_uniform_weight_error_margin m Lambda
+     (weightErrorCoefficient nu P.theta K) (epsilon / 3) hLambda hS heps3
+-  obtain ⟨p, q, x, hx0, hxlog, happ, hx1, hgrowth⟩ :=
+-    exists_normalized_successive_approximations nu X
++  obtain ⟨p, q, x, hx0, hxlog, happ, hx1, hgrowth, hGood⟩ :=
++    exists_normalized_successive_approximations_of_pred Good nu X
+       (PiExponentApprox.weightSeparationFactor m
+         (interpolationSeparationConstant m sigma) w0 v0 P.theta) hnupos hbad
+   obtain ⟨wstar, hwstarX, hwstarLower, hwstarAttained⟩ :=
+@@ -213,12 +218,24 @@ theorem exists_admissible_parameters_of_base
+     wstar_attained := hwstarAttained
+     weight_margin := hXmargin wstar (fun i : Fin m => x (i.val + 1))
+       hwstarX hwstarLower
+-  }, rfl⟩
++  }, rfl, hGood, hlabel⟩
+   · rw [hv0eq, hw0eq]
+     exact hdim
+   · rw [hvolume]
+     exact hsigmaVol
+ 
++/-- Admissible data built on any given base parameters, for any positive exponent. -/
++theorem exists_admissible_parameters_of_base
++    (nu Lambda c : ℝ) (P : Parameters nu) (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
++    (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
++      Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
++    ∃ d : AdmissibleParameters nu Lambda c, d.base = P := by
++  obtain ⟨d, hd, -, -⟩ := exists_admissible_parameters_of_base_of_pred nu Lambda c P
++    (fun _ => True) 1 one_pos hnupos hLambda hc (fun Q => by
++      obtain ⟨p, q, hq, h⟩ := hbad Q
++      exact ⟨p, q, hq, trivial, h⟩)
++  exact ⟨d, hd⟩
++
+ /-- OpenAI's original admissible data: exponents above `2`, with `tau = theta`. -/
+ theorem exists_admissible_parameters
+     (nu Lambda c : ℝ) (hnu : 2 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/CountingLimit.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/CountingLimit.lean
+new file mode 100644
+index 000000000..0ba5b6b31
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/CountingLimit.lean
+@@ -0,0 +1,65 @@
++import OAI.NumberTheory.PiExponent.Approximation.MatrixCounting
++import OAI.NumberTheory.PiExponent.SameBase.ArithmeticBound
++
++/-!
++# The counting limit for Lemma C
++
++`lowLabelCount / (number of rows)` tends to `(m + 1) * v0 * A ^ m / (w0 * θ ^ m)` as the degree
++`H` tends to infinity. This is the limit `η'_H → η'` of Lemma C in `HANDOFF.md` (Step 8). It
++follows from OpenAI's two simplex counts in `MatrixCounting.lean`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open scoped BigOperators
++open Filter Topology
++
++theorem tendsto_lowLabel_ratio {m : ℕ} (K : ℕ) (w0 v0 θ A : ℚ) (q : Fin m → ℕ)
++    (hK : 0 < K) (hw0 : 0 < w0) (hv0 : 0 < v0) (hθ : 0 < θ) (hA : 0 < A)
++    (hq : ∀ i, 2 ≤ q i) :
++    Tendsto (fun H : ℝ => (lowLabelCount K (w0 : ℝ) q (A : ℝ) H : ℝ) /
++        MatrixCounting.rowCount K v0 θ q H) atTop
++      (𝓝 (((m : ℝ) + 1) * (v0 : ℝ) * (A : ℝ) ^ m / ((w0 : ℝ) * (θ : ℝ) ^ m))) := by
++  have hw0R : (0 : ℝ) < w0 := by exact_mod_cast hw0
++  have hvR : (0 : ℝ) < v0 := by exact_mod_cast hv0
++  have hθR : (0 : ℝ) < θ := by exact_mod_cast hθ
++  have hAR : (0 : ℝ) < A := by exact_mod_cast hA
++  have hKR : (0 : ℝ) < K := by exact_mod_cast hK
++  have hfloor : Tendsto (fun H : ℝ => ((⌊H / (w0 : ℝ)⌋₊ : ℝ) + 1) / H) atTop
++      (𝓝 (1 / (w0 : ℝ))) := by
++    have h1 := tendsto_nat_floor_mul_div_atTop (R := ℝ) (a := 1 / (w0 : ℝ)) (by positivity)
++    have h2 : Tendsto (fun H : ℝ => 1 / H) atTop (𝓝 0) := by
++      simpa using tendsto_inv_atTop_zero (𝕜 := ℝ)
++    have h3 := h1.add h2
++    rw [add_zero] at h3
++    apply h3.congr'
++    filter_upwards with H
++    rw [one_div_mul_eq_div, add_div]
++  have hρ := MatrixCounting.tendsto_row_lowIndex_ratio K v0 θ A q hv0 hθ hA hq
++  have hρne : (K : ℝ) * (θ : ℝ) ^ m / (((m : ℝ) + 1) * (v0 : ℝ) * (A : ℝ) ^ m) ≠ 0 := by
++    positivity
++  have hprod := ((hfloor.mul (hρ.inv₀ hρne)).const_mul (K : ℝ))
++  have hlim : (K : ℝ) * (1 / (w0 : ℝ) *
++      ((K : ℝ) * (θ : ℝ) ^ m / (((m : ℝ) + 1) * (v0 : ℝ) * (A : ℝ) ^ m))⁻¹) =
++      ((m : ℝ) + 1) * (v0 : ℝ) * (A : ℝ) ^ m / ((w0 : ℝ) * (θ : ℝ) ^ m) := by
++    field_simp
++  rw [hlim] at hprod
++  apply hprod.congr'
++  filter_upwards [eventually_gt_atTop (0 : ℝ)] with H hH
++  simp only [lowLabelCount, MatrixCounting.lowIndexCount, Nat.cast_mul, Nat.cast_add,
++    Nat.cast_one, inv_div]
++  by_cases hrow : MatrixCounting.rowCount K v0 θ q H = 0
++  · simp [hrow]
++  · field_simp
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/Digits.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/Digits.lean
+new file mode 100644
+index 000000000..c1dbcc031
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/Digits.lean
+@@ -0,0 +1,159 @@
++import OAI.NumberTheory.PiExponent.SameBase.Statement
++
++/-!
++# Corollary B: digit runs
++
++For a nonnegative real `x`, the lower bound `PowerBaseLowerBound x` implies `DigitRunBound x`:
++in every base `g ≥ 2` and for every `ε > 0`, the digits of `x` in positions
++`n + 1, …, n + ⌈ε * n⌉₊` are, for all large `n`, neither all `0` nor all `g - 1`.
++
++If those digits were all `0`, then `⌊x * g ^ (n + L)⌋₊ = g ^ L * ⌊x * g ^ n⌋₊`, so
++`p = ⌊x * g ^ n⌋₊` gives `0 ≤ x - p / g ^ n < (g ^ (n + L))⁻¹`, which contradicts the lower
++bound at the exponent `1 + ε`. The case of digits `g - 1` is the same with `p + 1`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- One step of the base-`g` expansion: the next floor is `g` times the current one plus the
++next digit. -/
++theorem floor_mul_pow_succ (x : ℝ) (g : ℕ) (hg : 0 < g) (k : ℕ) :
++    ⌊x * (g : ℝ) ^ (k + 1)⌋₊ =
++      g * ⌊x * (g : ℝ) ^ k⌋₊ + ⌊x * (g : ℝ) ^ (k + 1)⌋₊ % g := by
++  have hg0 : (g : ℝ) ≠ 0 := by exact_mod_cast hg.ne'
++  have hdiv : ⌊x * (g : ℝ) ^ (k + 1)⌋₊ / g = ⌊x * (g : ℝ) ^ k⌋₊ := by
++    rw [← Nat.floor_div_natCast]
++    congr 1
++    field_simp
++    ring
++  rw [← hdiv]
++  exact (Nat.div_add_mod _ _).symm
++
++theorem floor_mul_pow_add_of_digits_zero (x : ℝ) (g : ℕ) (hg : 0 < g) (n L : ℕ)
++    (hz : ∀ k, n < k → k ≤ n + L → ⌊x * (g : ℝ) ^ k⌋₊ % g = 0) :
++    ⌊x * (g : ℝ) ^ (n + L)⌋₊ = g ^ L * ⌊x * (g : ℝ) ^ n⌋₊ := by
++  induction L with
++  | zero => simp
++  | succ L ih =>
++    have ih' := ih (fun k hk hk' => hz k hk (by omega))
++    rw [← Nat.add_assoc, floor_mul_pow_succ x g hg (n + L), ih',
++      hz (n + L + 1) (by omega) (by omega)]
++    ring
++
++theorem floor_mul_pow_add_of_digits_top (x : ℝ) (g : ℕ) (hg : 0 < g) (n L : ℕ)
++    (hz : ∀ k, n < k → k ≤ n + L → ⌊x * (g : ℝ) ^ k⌋₊ % g = g - 1) :
++    ⌊x * (g : ℝ) ^ (n + L)⌋₊ + 1 = g ^ L * (⌊x * (g : ℝ) ^ n⌋₊ + 1) := by
++  induction L with
++  | zero => simp
++  | succ L ih =>
++    have ih' := ih (fun k hk hk' => hz k hk (by omega))
++    rw [← Nat.add_assoc, floor_mul_pow_succ x g hg (n + L),
++      hz (n + L + 1) (by omega) (by omega)]
++    have hstep : g * ⌊x * (g : ℝ) ^ (n + L)⌋₊ + (g - 1) + 1 =
++        g * (⌊x * (g : ℝ) ^ (n + L)⌋₊ + 1) := by
++      rw [Nat.mul_add, Nat.mul_one]
++      omega
++    rw [hstep, ih', pow_succ]
++    ring
++
++/-- Comparison of the two exponents: `(g ^ (n + L))⁻¹ ≤ (g ^ n) ^ (-(1 + ε))` when `ε * n ≤ L`. -/
++theorem inv_pow_add_le_rpow (g : ℕ) (hg : 2 ≤ g) (n L : ℕ) (ε : ℝ) (hL : ε * n ≤ L) :
++    ((g : ℝ) ^ (n + L))⁻¹ ≤ ((g : ℝ) ^ n) ^ (-(1 + ε)) := by
++  have hg0 : (0 : ℝ) ≤ g := Nat.cast_nonneg g
++  have hg1 : (1 : ℝ) ≤ g := by exact_mod_cast (by omega : 1 ≤ g)
++  have e1 : ((g : ℝ) ^ n) ^ (-(1 + ε)) = (g : ℝ) ^ ((n : ℝ) * (-(1 + ε))) := by
++    rw [← Real.rpow_natCast, ← Real.rpow_mul hg0]
++  have e2 : ((g : ℝ) ^ (n + L))⁻¹ = (g : ℝ) ^ (-((n + L : ℕ) : ℝ)) := by
++    rw [Real.rpow_neg hg0, Real.rpow_natCast]
++  rw [e1, e2]
++  apply Real.rpow_le_rpow_of_exponent_le hg1
++  push_cast
++  nlinarith
++
++/-- **Corollary B.** The lower bound for fractions `p / g ^ n` implies the digit-run bound. -/
++theorem digitRunBound_of_powerBaseLowerBound (x : ℝ) (hx : 0 ≤ x)
++    (h : PowerBaseLowerBound x) : DigitRunBound x := by
++  intro g hg ε hε
++  obtain ⟨N, hN⟩ := h g hg (1 + ε) (by linarith)
++  have hg0 : 0 < g := by omega
++  have hgR : (0 : ℝ) < g := by exact_mod_cast hg0
++  refine ⟨N, fun n hn => ⟨?_, ?_⟩⟩
++  · by_contra hcon
++    push Not at hcon
++    have hfl := floor_mul_pow_add_of_digits_zero x g hg0 n ⌈ε * n⌉₊ hcon
++    have hGn : (0 : ℝ) < (g : ℝ) ^ n := pow_pos hgR n
++    have hGL : (0 : ℝ) < (g : ℝ) ^ ⌈ε * n⌉₊ := pow_pos hgR _
++    have hlo : (⌊x * (g : ℝ) ^ n⌋₊ : ℝ) ≤ x * (g : ℝ) ^ n :=
++      Nat.floor_le (mul_nonneg hx hGn.le)
++    have hhi : x * (g : ℝ) ^ (n + ⌈ε * n⌉₊) <
++        (g : ℝ) ^ ⌈ε * n⌉₊ * (⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1 := by
++      have := Nat.lt_floor_add_one (x * (g : ℝ) ^ (n + ⌈ε * n⌉₊))
++      rw [hfl] at this
++      push_cast at this
++      exact this
++    rw [pow_add] at hhi
++    have hnonneg : 0 ≤ x - (⌊x * (g : ℝ) ^ n⌋₊ : ℝ) / (g : ℝ) ^ n := by
++      rw [sub_nonneg, div_le_iff₀ hGn]
++      exact hlo
++    have hlt : x - (⌊x * (g : ℝ) ^ n⌋₊ : ℝ) / (g : ℝ) ^ n <
++        ((g : ℝ) ^ (n + ⌈ε * n⌉₊))⁻¹ := by
++      rw [pow_add, inv_eq_one_div, lt_div_iff₀ (mul_pos hGn hGL)]
++      have hmul : (x - (⌊x * (g : ℝ) ^ n⌋₊ : ℝ) / (g : ℝ) ^ n) *
++          ((g : ℝ) ^ n * (g : ℝ) ^ ⌈ε * n⌉₊) =
++          x * ((g : ℝ) ^ n * (g : ℝ) ^ ⌈ε * n⌉₊) -
++            (g : ℝ) ^ ⌈ε * n⌉₊ * (⌊x * (g : ℝ) ^ n⌋₊ : ℝ) := by
++        field_simp
++      rw [hmul]
++      linarith
++    have hA := hN n hn (⌊x * (g : ℝ) ^ n⌋₊ : ℤ)
++    rw [Int.cast_natCast, abs_of_nonneg hnonneg] at hA
++    have hexp := inv_pow_add_le_rpow g hg n ⌈ε * n⌉₊ ε (Nat.le_ceil _)
++    linarith
++  · by_contra hcon
++    push Not at hcon
++    have hfl := floor_mul_pow_add_of_digits_top x g hg0 n ⌈ε * n⌉₊ hcon
++    have hGn : (0 : ℝ) < (g : ℝ) ^ n := pow_pos hgR n
++    have hGL : (0 : ℝ) < (g : ℝ) ^ ⌈ε * n⌉₊ := pow_pos hgR _
++    have hnn : 0 ≤ x * (g : ℝ) ^ (n + ⌈ε * n⌉₊) := mul_nonneg hx (pow_pos hgR _).le
++    have hflR : (⌊x * (g : ℝ) ^ (n + ⌈ε * n⌉₊)⌋₊ : ℝ) + 1 =
++        (g : ℝ) ^ ⌈ε * n⌉₊ * ((⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1) := by
++      exact_mod_cast hfl
++    have hhi : x * (g : ℝ) ^ (n + ⌈ε * n⌉₊) <
++        (g : ℝ) ^ ⌈ε * n⌉₊ * ((⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1) := by
++      rw [← hflR]
++      exact Nat.lt_floor_add_one _
++    have hlo : (g : ℝ) ^ ⌈ε * n⌉₊ * ((⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1) - 1 ≤
++        x * (g : ℝ) ^ (n + ⌈ε * n⌉₊) := by
++      rw [← hflR]
++      have := Nat.floor_le hnn
++      linarith
++    rw [pow_add] at hhi hlo
++    have hpos : 0 ≤ ((⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1) / (g : ℝ) ^ n - x := by
++      rw [sub_nonneg, le_div_iff₀ hGn]
++      nlinarith
++    have hle : ((⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1) / (g : ℝ) ^ n - x ≤
++        ((g : ℝ) ^ (n + ⌈ε * n⌉₊))⁻¹ := by
++      rw [pow_add, inv_eq_one_div, le_div_iff₀ (mul_pos hGn hGL)]
++      have hmul : (((⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1) / (g : ℝ) ^ n - x) *
++          ((g : ℝ) ^ n * (g : ℝ) ^ ⌈ε * n⌉₊) =
++          (g : ℝ) ^ ⌈ε * n⌉₊ * ((⌊x * (g : ℝ) ^ n⌋₊ : ℝ) + 1) -
++            x * ((g : ℝ) ^ n * (g : ℝ) ^ ⌈ε * n⌉₊) := by
++        field_simp
++      rw [hmul]
++      linarith
++    have hA := hN n hn ((⌊x * (g : ℝ) ^ n⌋₊ + 1 : ℕ) : ℤ)
++    rw [Int.cast_natCast, Nat.cast_add, Nat.cast_one, abs_sub_comm,
++      abs_of_nonneg hpos] at hA
++    have hexp := inv_pow_add_le_rpow g hg n ⌈ε * n⌉₊ ε (Nat.le_ceil _)
++    linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/Main.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/Main.lean
+new file mode 100644
+index 000000000..7cea99e54
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/Main.lean
+@@ -0,0 +1,234 @@
++import OAI.NumberTheory.PiExponent.Approximation.AdmissibleMatrixGeometry
++import OAI.NumberTheory.PiExponent.Approximation.InterpolationConsequence
++import OAI.NumberTheory.PiExponent.SameBase.CountingLimit
++import OAI.NumberTheory.PiExponent.SameBase.Digits
++import OAI.NumberTheory.PiExponent.SameBase.SameBaseParameters
++import OAI.NumberTheory.PiExponent.SameBase.Statement
++
++/-!
++# Theorem A: approximations of π by fractions `p / g ^ n`
++
++For every base `g ≥ 2` and exponent `ν > 1`, all fractions `p / g ^ n` with `n` large satisfy
++`|π - p / g ^ n| > (g ^ n) ^ (-ν)`.
++
++The proof follows OpenAI's proof of `OAI.PiExponent.main` with one change. Its three
++ingredients are
++
++* the interpolation statement (`AdmissibleMatrixInterpolation.globalInterpolation`),
++* the analytic upper bound (`LiteralAnalytic.analyticAggregate`),
++* the arithmetic lower bound,
++
++and the first two are used here exactly as OpenAI proved them, for exponents above `1`. The
++arithmetic lower bound is replaced by the same-base bound of `ArithmeticBound.lean` (Lemma C),
++whose main term is `-(1 - tau)` with `tau` close to `B` instead of `-(1 - meanRowWeight)`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open Filter Topology
++open DeterminantContradiction
++
++/-- Comparison of the same-base lower bound with OpenAI's analytic upper bound. Compare
++`determinant_bounds_inconsistent`, where the lower bound is `-(1 - b) - ear ≤ d`. -/
++theorem sameBase_determinant_bounds_inconsistent
++    (nu theta x tau b ear ean err collision d : ℝ)
++    (hnu : 0 ≤ nu) (htau : 0 ≤ tau) (hb : b ≤ theta)
++    (hgap : ear + ean + err < nu * (x - theta) - (1 - tau))
++    (hcollision : 1 + ear + ean + err < collision)
++    (hlower : -(1 - tau) - ear ≤ d)
++    (hupper : d ≤ ean + err + max (-collision) (-nu * (x - b))) : False := by
++  have hmono : nu * (x - theta) ≤ nu * (x - b) :=
++    mul_le_mul_of_nonneg_left (by linarith) hnu
++  rcases le_total (-collision) (-nu * (x - b)) with h | h
++  · rw [max_eq_right h] at hupper
++    linarith
++  · rw [max_eq_left h] at hupper
++    linarith
++
++/-- The limiting label ratio in terms of the admissible data. -/
++theorem labelRatioLimit_eq {nu : ℝ} (d : FixedData nu) :
++    ((d.m : ℝ) + 1) * (d.v0 : ℝ) * (d.base.B : ℝ) ^ d.m /
++        ((d.w0 : ℝ) * (d.base.theta : ℝ) ^ d.m) =
++      2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m := by
++  have hw0 := d.w0_pos
++  have hv0 := d.v0_pos
++  have hθ : 0 < (d.base.theta : ℝ) ^ d.m := pow_pos d.base.theta_pos _
++  have hvol := d.volume_eq
++  have hv : (d.v0 : ℝ) = 2 * (d.K : ℝ) * (d.w0 : ℝ) * (d.base.theta : ℝ) ^ d.m := by
++    field_simp at hvol
++    linarith
++  rw [hv]
++  field_simp
++
++/-- **Lemma C, eventual form.** For same-base admissible data and any `tau1` below
++`B * (1 - 2 * (m + 1) * K * B ^ m)`, every nonzero full-row minor of large degree satisfies the
++arithmetic lower bound with main term `-(1 - tau1)`. -/
++theorem eventually_sameBase_lower_bound {nu : ℝ} (d : FixedData nu) (g : ℕ) (hg : 1 ≤ g)
++    (hpow : ∀ i, ∃ k : ℕ, d.q i = g ^ k) (tau1 : ℝ)
++    (htau1 : tau1 < (d.base.B : ℝ) *
++      (1 - 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m)) :
++    ∀ᶠ H : ℝ in atTop, ∀ selection : Row d H → Column d H,
++      (actualMinor d H selection).det ≠ 0 →
++      -(1 - tau1) - (d.arithmeticError + 1 / d.wstar) ≤
++        Real.log ‖(actualMinor d H selection).det‖ / ((actualRowCount d H : ℝ) * H) := by
++  choose n hn using fun i : Fin d.m => hpow i.val
++  have hK : 0 < d.K := Nat.zero_lt_of_lt d.K_pos
++  have hw0 : (0 : ℚ) < d.w0 := by exact_mod_cast d.w0_pos
++  have hv0 : (0 : ℚ) < d.v0 := by exact_mod_cast d.v0_pos
++  have hθ : (0 : ℚ) < d.base.theta := by exact_mod_cast d.base.theta_pos
++  have hB : (0 : ℚ) < d.base.B := by exact_mod_cast d.base.B_pos
++  have hlim := tendsto_lowLabel_ratio d.K d.w0 d.v0 d.base.theta d.base.B
++    (finiteDenominators d) hK hw0 hv0 hθ hB (finiteDenominators_two_le d)
++  rw [labelRatioLimit_eq d] at hlim
++  have hlim' : Tendsto (fun H : ℝ => (d.base.B : ℝ) *
++      (1 - (lowLabelCount d.K (d.w0 : ℝ) (finiteDenominators d) (d.base.B : ℝ) H : ℝ) /
++        MatrixCounting.rowCount d.K d.v0 d.base.theta (finiteDenominators d) H)) atTop
++      (𝓝 ((d.base.B : ℝ) *
++        (1 - 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m))) :=
++    (hlim.const_sub 1).const_mul _
++  filter_upwards [hlim'.eventually (lt_mem_nhds htau1), eventually_gt_atTop (0 : ℝ)]
++    with H hratio hH
++  intro selection hdet
++  have hh := selectedMinor_sameBase_arithmetic_lower_bound
++    (finiteNumerators d) (finiteDenominators d) g hg n hn (finiteDenominators_two_le d)
++    hK d.w0_pos d.v0_pos d.base.theta_pos d.F0_pos.le hH d.wstar_pos
++    (fun i => by rw [logWeights_eq]; exact d.wstar_lower i) d.base.B_pos.le selection hdet
++  simp only [logWeights_eq] at hh
++  have hcard : (Fintype.card (InterpolationMatrix.Row d.K (d.v0 : ℝ) (d.base.theta : ℝ)
++      (MatrixArithmetic.logWeights (finiteDenominators d)) H) : ℝ) =
++      MatrixCounting.rowCount d.K d.v0 d.base.theta (finiteDenominators d) H := rfl
++  rw [hcard] at hh
++  have hgoal : Real.log ‖(actualMinor d H selection).det‖ / ((actualRowCount d H : ℝ) * H) =
++      Real.log ‖(MatrixArithmetic.selectedMinor d.K (d.w0 : ℝ) (d.v0 : ℝ) (d.base.theta : ℝ)
++        d.F0 H (finiteNumerators d) (finiteDenominators d) selection).det‖ /
++        (MatrixCounting.rowCount d.K d.v0 d.base.theta (finiteDenominators d) H * H) := rfl
++  rw [hgoal]
++  unfold AdmissibleParameters.arithmeticError
++  linarith
++
++/-- **Theorem A.** For every base `g ≥ 2` and every exponent `ν > 1`, all fractions `p / g ^ n`
++with `n` large are further from `π` than `(g ^ n) ^ (-ν)`. -/
++theorem pi_power_base_lower_bound : PowerBaseLowerBound Real.pi := by
++  classical
++  intro g hg ν hν
++  by_contra hcon
++  push Not at hcon
++  have hνpos : 0 < ν := by linarith
++  obtain ⟨P, γ, hγpos, hγB, hτ⟩ := exists_sameBase_parameters ν hν
++  obtain ⟨Q0, hQ0⟩ := exists_nat_gt (Real.exp (8 / γ))
++  -- the assumed approximations have denominators that are powers of `g` and are large
++  have hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
++      Q ≤ q ∧ ((∃ k : ℕ, q = g ^ k) ∧ Q0 ≤ q) ∧
++        |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-ν) := by
++    intro Q
++    obtain ⟨n, hn, p, hp⟩ := hcon (max Q Q0)
++    have hpow : max Q Q0 ≤ g ^ n :=
++      calc max Q Q0 ≤ n := hn
++        _ ≤ 2 ^ n := Nat.lt_two_pow_self.le
++        _ ≤ g ^ n := Nat.pow_le_pow_left hg n
++    refine ⟨p, g ^ n, (le_max_left _ _).trans hpow,
++      ⟨⟨n, rfl⟩, (le_max_right _ _).trans hpow⟩, ?_⟩
++    simpa using hp
++  obtain ⟨d, hdP, hGood, hlabel⟩ := exists_admissible_parameters_of_base_of_pred ν
++    Arithmetic.lcmConstant collisionConstant P
++    (fun q => (∃ k : ℕ, q = g ^ k) ∧ Q0 ≤ q) (γ / 8) (by positivity) hνpos
++    Arithmetic.lcmConstant_pos collisionConstant_pos hbad
++  rw [← hdP] at hγB hτ hlabel
++  have hB1 : (d.base.B : ℝ) < 1 := d.base.B_lt_one
++  have hBpos : 0 < (d.base.B : ℝ) := d.base.B_pos
++  -- the smallest weight is large: `1 / wstar ≤ γ / 8`
++  have hwstar : 1 / d.wstar ≤ γ / 8 := by
++    obtain ⟨i, hi⟩ := d.wstar_attained
++    have hqi : (Q0 : ℝ) ≤ (d.q i.val : ℝ) := by exact_mod_cast (hGood i.val).2
++    have hexp : Real.exp (8 / γ) < (d.q i.val : ℝ) := lt_of_lt_of_le hQ0 hqi
++    have hlog : 8 / γ < Real.log (d.q i.val) := by
++      simpa using Real.log_lt_log (Real.exp_pos _) hexp
++    have hceil : Real.log (d.q i.val) ≤ d.wstar := by
++      rw [hi, d.x_log i.val]
++      exact Nat.le_ceil _
++    have h8 : 8 / γ < d.wstar := lt_of_lt_of_le hlog hceil
++    have h8' : 8 < d.wstar * γ := (div_lt_iff₀ hγpos).mp h8
++    rw [div_le_iff₀ d.wstar_pos]
++    linarith
++  have hwpos : 0 < 1 / d.wstar := one_div_pos.mpr d.wstar_pos
++  -- the main term of the same-base lower bound
++  have hlabel0 : 0 ≤ 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m := by positivity
++  have htau1 : d.base.tau + 1 / d.wstar < (d.base.B : ℝ) *
++      (1 - 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m) := by
++    rw [hτ]
++    nlinarith
++  have htau0 : 0 ≤ d.base.tau + 1 / d.wstar := by
++    rw [hτ]
++    linarith
++  obtain ⟨error, herror, hupper⟩ := LiteralAnalytic.analyticAggregate ν hν d
++  have hlower := eventually_sameBase_lower_bound d g (by omega) (fun i => (hGood i).1)
++    (d.base.tau + 1 / d.wstar) htau1
++  -- error bookkeeping
++  have hgap := d.error_sum_lt_gap
++  have hsum : Tendsto (fun H : ℝ => d.arithmeticError + 1 / d.wstar + d.analyticError + error H)
++      atTop (𝓝 (d.arithmeticError + 1 / d.wstar + d.analyticError + 0)) :=
++    tendsto_const_nhds.add herror
++  have hsmall : ∀ᶠ H : ℝ in atTop,
++      d.arithmeticError + 1 / d.wstar + d.analyticError + error H <
++        ν * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
++          (1 - (d.base.tau + 1 / d.wstar)) :=
++    hsum.eventually (Iio_mem_nhds (by linarith))
++  have herr_half : d.arithmeticError + d.analyticError < 1 / 2 := by
++    rw [d.error_sum_eq]
++    have h1 := d.initial_margin
++    have h2 := d.dimension_margin
++    have h3 := d.weight_margin
++    have h4 := d.epsilon_le_half
++    linarith
++  have hc2 : 2 < collisionLimit d := d.collision_margin
++  have hdiff : Tendsto (fun H : ℝ => collisionRate d H -
++      (1 + (d.arithmeticError + 1 / d.wstar) + d.analyticError + error H)) atTop
++      (𝓝 (collisionLimit d - (1 + (d.arithmeticError + 1 / d.wstar) + d.analyticError + 0))) :=
++    (tendsto_collisionRate d).sub (tendsto_const_nhds.add herror)
++  have hlarge : ∀ᶠ H : ℝ in atTop, 0 < collisionRate d H -
++      (1 + (d.arithmeticError + 1 / d.wstar) + d.analyticError + error H) :=
++    hdiff.eventually (Ioi_mem_nhds (by linarith))
++  have hcontradiction : ∀ᶠ H : ℝ in atTop,
++      Function.Surjective (actualMatrix d H).mulVecLin → False := by
++    filter_upwards [hsmall, hlarge, hupper, hlower, eventually_gt_atTop (0 : ℝ)]
++      with H hsmall hlarge hupper hlower hH
++    intro hsurj
++    obtain ⟨selection, _hselection, hdet⟩ :=
++      InterpolationMatrix.exists_full_row_minor_of_surjective (actualMatrix d H) hsurj
++    have hdet' : (actualMinor d H selection).det ≠ 0 := hdet
++    have hb := actualMean_bounds d H hH
++    exact sameBase_determinant_bounds_inconsistent ν d.base.theta
++      ((d.base.A : ℝ) * (1 - d.base.eta)) (d.base.tau + 1 / d.wstar) (actualMean d H)
++      (d.arithmeticError + 1 / d.wstar) d.analyticError (error H) (collisionRate d H)
++      (Real.log ‖(actualMinor d H selection).det‖ / ((actualRowCount d H : ℝ) * H))
++      hνpos.le htau0 hb.2 hsmall (by linarith) (hlower selection hdet')
++      (hupper selection hdet')
++  obtain ⟨L, hL⟩ := Filter.eventually_atTop.mp hcontradiction
++  obtain ⟨H, hLH, hsurj⟩ := AdmissibleMatrixInterpolation.globalInterpolation ν hν d L
++  exact hL H hLH hsurj
++
++/-- **Corollary B** for `π`: digit runs. -/
++theorem pi_digit_run_bound : DigitRunBound Real.pi :=
++  digitRunBound_of_powerBaseLowerBound Real.pi Real.pi_pos.le pi_power_base_lower_bound
++
++/-- Theorem A and Corollary B for `π`, written out in Mathlib terms only. This is the statement
++of the Comparator challenge `ComparatorChallenges/PiSameBase.lean`. -/
++theorem main :
++  (∀ g : ℕ, 2 ≤ g → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++    ((g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / (g : ℝ) ^ n|) ∧
++  (∀ g : ℕ, 2 ≤ g → ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
++    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊Real.pi * (g : ℝ) ^ k⌋₊ % g ≠ 0) ∧
++    (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧ ⌊Real.pi * (g : ℝ) ^ k⌋₊ % g ≠ g - 1)) :=
++  ⟨pi_power_base_lower_bound, pi_digit_run_bound⟩
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/RestrictedSelection.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/RestrictedSelection.lean
+new file mode 100644
+index 000000000..397157cae
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/RestrictedSelection.lean
+@@ -0,0 +1,189 @@
++import OAI.NumberTheory.PiExponent.Approximation.SuccessiveApproximations
++import OAI.NumberTheory.PiExponent.LocalAlgebra.Dimension
++
++/-!
++# Selection restricted to a class of denominators, and one more dimension margin
++
++OpenAI's selection lemmas choose successive good approximations `p / q` of `π` among all
++denominators. The same-base argument needs every chosen denominator to satisfy a predicate
++`Good` (being a power of a fixed base, and large). The three lemmas below are OpenAI's
++`exists_large_log_approximation`, `exists_successive_approximations` and
++`exists_normalized_successive_approximations` with the predicate carried along. Their proofs are
++OpenAI's proofs with one extra component.
++
++The last lemma is OpenAI's `exists_dimension_margin` with one more eventual condition: the
++limiting label ratio `2 * (m + 1) * K * B ^ m` of Lemma C is below a given `δ`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++open Filter Topology
++
++theorem exists_large_log_approximation_of_pred (Good : ℕ → Prop)
++    (nu X : ℝ) (hnu : 0 < nu)
++    (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
++      Q ≤ q ∧ Good q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
++    ∃ p : ℤ, ∃ q : ℕ,
++      2 ≤ q ∧ X < Real.log q ∧ p ≠ 0 ∧ Good q ∧
++        |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu) := by
++  obtain ⟨N, hN⟩ := exists_nat_gt (Real.exp X)
++  obtain ⟨p, q, hq, hgood, happrox⟩ := hbad (max 2 N)
++  have hq2 : 2 ≤ q := le_trans (le_max_left _ _) hq
++  have hNq : N ≤ q := le_trans (le_max_right _ _) hq
++  have hexp : Real.exp X < (q : ℝ) := lt_of_lt_of_le hN (by exact_mod_cast hNq)
++  have hlog : X < Real.log q := by
++    simpa using Real.log_lt_log (Real.exp_pos X) hexp
++  have hp : p ≠ 0 := by
++    intro hp0
++    have hpow : (q : ℝ) ^ (-nu) ≤ 1 :=
++      Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (by omega : 1 ≤ q))
++        (by linarith)
++    have hpi : Real.pi ≤ (q : ℝ) ^ (-nu) := by
++      simpa [hp0, abs_of_pos Real.pi_pos] using happrox
++    have hpi2 := Real.pi_gt_three
++    linarith
++  exact ⟨p, q, hq2, hlog, hp, hgood, happrox⟩
++
++theorem exists_successive_approximations_of_pred (Good : ℕ → Prop)
++    (nu : ℝ) (hnu : 0 < nu)
++    (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
++      Q ≤ q ∧ Good q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu))
++    (T : List ℝ → ℝ) :
++    ∃ p : ℕ → ℤ, ∃ q : ℕ → ℕ, ∀ n,
++      2 ≤ q n ∧ p n ≠ 0 ∧
++      |Real.pi - (p n : ℝ) / q n| ≤ (q n : ℝ) ^ (-nu) ∧
++      1 ≤ Nat.ceil (Real.log (q n)) ∧
++      T (((List.range n).reverse).map
++        (fun i => ((Nat.ceil (Real.log (q i))) : ℝ))) <
++          ((Nat.ceil (Real.log (q n))) : ℝ) ∧
++      Good (q n) := by
++  classical
++  let wt : ℤ × ℕ → ℝ := fun a => (Nat.ceil (Real.log a.2) : ℝ)
++  let Ok : ℤ × ℕ → Prop := fun a =>
++    2 ≤ a.2 ∧ a.1 ≠ 0 ∧
++    |Real.pi - (a.1 : ℝ) / a.2| ≤ (a.2 : ℝ) ^ (-nu) ∧
++    1 ≤ Nat.ceil (Real.log a.2) ∧ Good a.2
++  have hex (L : List (ℤ × ℕ)) :
++      ∃ a : ℤ × ℕ, Ok a ∧ T (L.map wt) < wt a := by
++    obtain ⟨p, q, hq, hlog, hp, hgood, happ⟩ :=
++      exists_large_log_approximation_of_pred Good nu (max 1 (T (L.map wt))) hnu hbad
++    have hceil : Real.log q ≤ (Nat.ceil (Real.log q) : ℝ) := Nat.le_ceil _
++    have hone : 1 < (Nat.ceil (Real.log q) : ℝ) :=
++      lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le hlog hceil)
++    have hnat : 1 ≤ Nat.ceil (Real.log q) := by exact_mod_cast le_of_lt hone
++    exact ⟨(p, q), ⟨hq, hp, happ, hnat, hgood⟩,
++      lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hlog hceil)⟩
++  let next : List (ℤ × ℕ) → ℤ × ℕ := fun L => (hex L).choose
++  have hnext (L : List (ℤ × ℕ)) : Ok (next L) ∧ T (L.map wt) < wt (next L) :=
++    (hex L).choose_spec
++  let hist : ℕ → List (ℤ × ℕ) := Nat.rec [] (fun _ L => next L :: L)
++  let a : ℕ → ℤ × ℕ := fun n => next (hist n)
++  have hhist (n : ℕ) : hist n = (List.range n).reverse.map a := by
++    induction n with
++    | zero => rfl
++    | succ n ih =>
++      change a n :: hist n = (List.range (n + 1)).reverse.map a
++      rw [ih]
++      simp [List.range_succ, List.reverse_append]
++  refine ⟨fun n => (a n).1, fun n => (a n).2, fun n => ?_⟩
++  have hgood : Ok (a n) := (hnext (hist n)).1
++  refine ⟨hgood.1, hgood.2.1, hgood.2.2.1, hgood.2.2.2.1, ?_, hgood.2.2.2.2⟩
++  have hbound := (hnext (hist n)).2
++  have hmap : (hist n).map wt = (List.range n).reverse.map (wt ∘ a) := by
++    rw [hhist, List.map_map]
++  rw [hmap] at hbound
++  exact hbound
++
++theorem exists_normalized_successive_approximations_of_pred (Good : ℕ → Prop)
++    (nu X D : ℝ) (hnu : 0 < nu)
++    (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
++      Q ≤ q ∧ Good q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
++    ∃ p : ℕ → ℤ, ∃ q : ℕ → ℕ, ∃ x : ℕ → ℝ,
++      x 0 = 1 ∧
++      (∀ n, x (n + 1) = (Nat.ceil (Real.log (q n)) : ℝ)) ∧
++      (∀ n, 2 ≤ q n ∧ p n ≠ 0 ∧
++        |Real.pi - (p n : ℝ) / q n| ≤ (q n : ℝ) ^ (-nu) ∧
++        1 ≤ Nat.ceil (Real.log (q n)) ∧ X < x (n + 1)) ∧
++      (∀ i, 1 ≤ x i) ∧
++      (∀ i, 0 < i → D * (∏ j ∈ Finset.range i, x j) < x i) ∧
++      (∀ n, Good (q n)) := by
++  obtain ⟨p, q, h⟩ := exists_successive_approximations_of_pred Good nu hnu hbad
++    (fun L => max X (D * L.prod))
++  refine ⟨p, q, normalizedLogWeights q, rfl, fun _ => rfl, ?_, ?_, ?_,
++    fun n => (h n).2.2.2.2.2⟩
++  · intro n
++    refine ⟨(h n).1, (h n).2.1, (h n).2.2.1, (h n).2.2.2.1, ?_⟩
++    exact lt_of_le_of_lt (le_max_left _ _) (h n).2.2.2.2.1
++  · intro i
++    cases i with
++    | zero => simp
++    | succ n =>
++      change (1 : ℝ) ≤ (Nat.ceil (Real.log (q n)) : ℝ)
++      exact_mod_cast (h n).2.2.2.1
++  · intro i hi
++    cases i with
++    | zero => omega
++    | succ n =>
++      have hprod := lt_of_le_of_lt (le_max_right _ _) (h n).2.2.2.2.1
++      rw [reverse_logWeights_prod] at hprod
++      exact hprod
++
++/-- `2 * (m + 1) * r ^ m` tends to zero for `0 ≤ r < 1`. -/
++theorem tendsto_two_mul_succ_mul_pow (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r < 1) :
++    Tendsto (fun m : ℕ => 2 * ((m : ℝ) + 1) * r ^ m) atTop (𝓝 0) := by
++  have h1 := tendsto_self_mul_const_pow_of_lt_one hr0 hr1
++  have h2 := tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1
++  have h3 := (h1.add h2).const_mul 2
++  simp only [add_zero, mul_zero] at h3
++  apply h3.congr'
++  filter_upwards with m
++  ring
++
++/-- OpenAI's `exists_dimension_margin` with one more condition: the limiting label ratio
++`2 * (m + 1) * K * B ^ m` is below `δ`. -/
++theorem exists_dimension_margin_with_label_ratio
++    (theta A B C eta a b epsilon target δ : ℝ)
++    (htheta : 0 < theta) (hB : 0 < B) (hC : 1 < C)
++    (hsmall : C * B < 1) (hlarge : 1 < C * theta / B)
++    (hratio : 1 < B / A) (heta : 0 < eta)
++    (ha : 0 ≤ a) (hb : 0 ≤ b) (hepsilon : 0 < epsilon) (hδ : 0 < δ) :
++    ∃ m : ℕ, 1 ≤ m ∧
++      (a * (m : ℝ) + b) / dimensionV theta B C m +
++        100 * (dimensionK C m : ℝ) / dimensionW B m < epsilon ∧
++      target < eta ^ 2 * (B / A) ^ m / (2 * ((m : ℝ) + 1)) ∧
++      2 * ((m : ℝ) + 1) * (dimensionK C m : ℝ) * B ^ m < δ := by
++  have hC0 : 0 < C := zero_lt_one.trans hC
++  have herrors := (tendsto_dimension_error_majorant theta B C a b hB
++    hC0 hsmall hlarge).eventually (gt_mem_nhds hepsilon)
++  have hcollision := (tendsto_dimension_collision A B eta hratio heta).eventually
++    (eventually_gt_atTop target)
++  have hfloor := (tendsto_pow_atTop_atTop_of_one_lt hC).eventually
++    (eventually_ge_atTop (2 : ℝ))
++  have hlabel := (tendsto_two_mul_succ_mul_pow (C * B) (mul_pos hC0 hB).le hsmall).eventually
++    (gt_mem_nhds hδ)
++  have hgood : ∀ᶠ m : ℕ in atTop, 1 ≤ m ∧
++      (a * (m : ℝ) + b) / dimensionV theta B C m +
++        100 * (dimensionK C m : ℝ) / dimensionW B m < epsilon ∧
++      target < eta ^ 2 * (B / A) ^ m / (2 * ((m : ℝ) + 1)) ∧
++      2 * ((m : ℝ) + 1) * (dimensionK C m : ℝ) * B ^ m < δ := by
++    filter_upwards [herrors, hcollision, hfloor, hlabel, eventually_ge_atTop 1]
++      with m herror hcollision hfloor hlabel hm
++    refine ⟨hm, (dimension_error_le theta B C a b htheta hB
++      hC0.le ha hb m hfloor).trans_lt herror, hcollision, lt_of_le_of_lt ?_ hlabel⟩
++    have hK := dimensionK_le C hC0.le m
++    have hBm : 0 ≤ B ^ m := (pow_pos hB m).le
++    have hm0 : (0 : ℝ) ≤ 2 * ((m : ℝ) + 1) := by positivity
++    calc 2 * ((m : ℝ) + 1) * (dimensionK C m : ℝ) * B ^ m
++        = 2 * ((m : ℝ) + 1) * ((dimensionK C m : ℝ) * B ^ m) := by ring
++      _ ≤ 2 * ((m : ℝ) + 1) * (C ^ m * B ^ m) :=
++          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hK hBm) hm0
++      _ = 2 * ((m : ℝ) + 1) * (C * B) ^ m := by rw [mul_pow]
++  exact hgood.exists
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/SameBaseParameters.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/SameBaseParameters.lean
+new file mode 100644
+index 000000000..16ae0a626
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/SameBaseParameters.lean
+@@ -0,0 +1,99 @@
++import OAI.NumberTheory.PiExponent.Approximation.Parameters
++
++/-!
++# Base parameters for every exponent above one (Lemma E)
++
++OpenAI's `exists_rational_parameters` needs `2 < ν`, because its gap condition is measured
++against `1 - θ`. In the same-base argument the arithmetic lower bound has main term close to
++`-(1 - B)`, so the gap condition is measured against `1 - tau` with `tau` just below `B`, and it
++can be met for every `ν > 1`.
++
++Following `HANDOFF.md` section 3.4, for a small rational `δ > 0` take
++
++  `θ = 1 - δ`, `C = 1 + δ / 2`, `B = 1 - δ / 2 - δ ^ 2`, `A = 1 - δ / 2 - 2 * δ ^ 2`.
++
++Then `ν * (A - θ) - (1 - B) = (ν - 1) * δ / 2 - (2 * ν + 1) * δ ^ 2 > 0` for small `δ`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- Lemma E. For every `ν > 1` there are base parameters whose `tau` is `B - γ / 2` for some
++`0 < γ ≤ B`. In particular `0 < tau < B`, and the gap conditions hold with room `γ / 2`. -/
++theorem exists_sameBase_parameters (ν : ℝ) (hν : 1 < ν) :
++    ∃ (P : Parameters ν) (γ : ℝ), 0 < γ ∧ γ ≤ (P.B : ℝ) ∧ P.tau = (P.B : ℝ) - γ / 2 := by
++  have hνpos : 0 < ν := by linarith
++  have hbound : (0 : ℝ) < min (1 / 4) ((ν - 1) / (2 * (2 * ν + 1))) :=
++    lt_min (by norm_num) (div_pos (by linarith) (by linarith))
++  obtain ⟨δ, hδpos, hδlt⟩ := exists_rat_btwn hbound
++  have hδ4 : (δ : ℝ) < 1 / 4 := lt_of_lt_of_le hδlt (min_le_left _ _)
++  have hδν : (δ : ℝ) < (ν - 1) / (2 * (2 * ν + 1)) := lt_of_lt_of_le hδlt (min_le_right _ _)
++  have hδν' : (δ : ℝ) * (2 * (2 * ν + 1)) < ν - 1 := (lt_div_iff₀ (by linarith)).mp hδν
++  have hδ2 : (0 : ℝ) < (δ : ℝ) ^ 2 := by positivity
++  have hδ3 : (0 : ℝ) < (δ : ℝ) ^ 3 := by positivity
++  let theta : ℚ := 1 - δ
++  let C : ℚ := 1 + δ / 2
++  let B : ℚ := 1 - δ / 2 - δ ^ 2
++  let A : ℚ := 1 - δ / 2 - 2 * δ ^ 2
++  have hθ : (theta : ℝ) = 1 - δ := by
++    simp only [theta]
++    push_cast
++    ring
++  have hC : (C : ℝ) = 1 + δ / 2 := by
++    simp only [C]
++    push_cast
++    ring
++  have hB : (B : ℝ) = 1 - δ / 2 - δ ^ 2 := by
++    simp only [B]
++    push_cast
++    ring
++  have hA : (A : ℝ) = 1 - δ / 2 - 2 * δ ^ 2 := by
++    simp only [A]
++    push_cast
++    ring
++  have hθpos : 0 < (theta : ℝ) := by rw [hθ]; linarith
++  have hθA : (theta : ℝ) < A := by rw [hθ, hA]; nlinarith
++  have hAB : (A : ℝ) < B := by rw [hA, hB]; linarith
++  have hB1 : (B : ℝ) < 1 := by rw [hB]; linarith
++  have hC1 : 1 < (C : ℝ) := by rw [hC]; linarith
++  have hBC : (B : ℝ) < 1 / C := by
++    rw [lt_div_iff₀ (by linarith), hB, hC]
++    nlinarith
++  have hBCθ : (B : ℝ) < (C : ℝ) * theta := by rw [hB, hC, hθ]; nlinarith
++  have hCθ1 : (C : ℝ) * theta < 1 := by rw [hC, hθ]; nlinarith
++  have hApos : 0 < (A : ℝ) := lt_trans hθpos hθA
++  have hBpos : 0 < (B : ℝ) := lt_trans hApos hAB
++  -- the gap at `eta = 0`, measured against `B`
++  have hg0 : 0 < ν * ((A : ℝ) - theta) - (1 - B) := by
++    rw [hA, hB, hθ]
++    nlinarith [mul_pos hδpos (sub_pos.mpr hδν')]
++  -- choose `eta` so that half of that gap survives
++  have hden : 0 < 2 * ν * (A : ℝ) := by positivity
++  let eta : ℝ := min (1 / 2) ((ν * ((A : ℝ) - theta) - (1 - B)) / (2 * ν * A))
++  have hηpos : 0 < eta := lt_min (by norm_num) (div_pos hg0 hden)
++  have hη1 : eta < 1 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
++  have hηle : eta * (2 * ν * (A : ℝ)) ≤ ν * ((A : ℝ) - theta) - (1 - B) :=
++    (le_div_iff₀ hden).mp (min_le_right _ _)
++  have hGBpos : 0 < ν * ((A : ℝ) * (1 - eta) - theta) - (1 - B) := by nlinarith
++  have hGBle : ν * ((A : ℝ) * (1 - eta) - theta) - (1 - B) ≤
++      ν * ((A : ℝ) - theta) - (1 - B) := by
++    nlinarith [mul_pos hνpos (mul_pos hApos hηpos)]
++  let γ : ℝ := min (ν * ((A : ℝ) * (1 - eta) - theta) - (1 - B)) B
++  have hγpos : 0 < γ := lt_min hGBpos hBpos
++  have hγGB : γ ≤ ν * ((A : ℝ) * (1 - eta) - theta) - (1 - B) := min_le_left _ _
++  have hγB : γ ≤ (B : ℝ) := min_le_right _ _
++  refine ⟨⟨theta, A, B, C, eta, (B : ℝ) - γ / 2, hθpos, hθA, hAB, hB1, ?_, hC1, hBC, hBCθ,
++    hCθ1, hηpos, hη1, ?_⟩, γ, hγpos, hγB, rfl⟩
++  · linarith
++  · linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+
