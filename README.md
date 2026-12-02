@@ -21,7 +21,7 @@ theorem OAI.PiExponent.SameBase.main :
 
 In standard Diophantine approximation notation (Amou–Bugeaud 2010; Bugeaud 2012, Ch. 7), where
 $$v_g(\xi) := \sup\left\{ \mu \ge 0 : \|g^n \xi\| < (g^n)^{-\mu} \text{ for infinitely many } n \in \mathbb{N} \right\},$$
-Part 1 is equivalent to **$v_g(\pi) = 0$ for every integer base $g \ge 2$** ($\nu_{\text{Lean}} = 1 + v_g(\pi)$), and sharpness (`OAI.PiExponent.SameBase.not_eventually_inv_pow_lt`) confirms that the exponent $\nu = 1$ cannot be reached for any real number.
+Part 1 is equivalent to **$v_g(\pi) = 0$ for every integer base $g \ge 2$** (under the exponent dictionary $\nu = 1 + \mu$, where $\mu$ is the nearest-integer exponent and $v_g(\pi)$ is its supremum), and sharpness (`OAI.PiExponent.SameBase.not_eventually_inv_pow_lt`) confirms that the exponent $\nu = 1$ cannot be reached for any real number.
 
 Part 2 (`DigitRunBound`) shows that for every integer base $g \ge 2$ and every $\varepsilon > 0$, all sufficiently large $n$ have no run of `0` or `g - 1` of length $\ge \lceil \varepsilon n \rceil$ starting at digit position $n + 1$ (i.e. $o(n)$ maximum run length for `0` and `g - 1`). This is logically distinct from subword-complexity bounds deduced from $\mu(\pi) = 2$ alone (Bugeaud–Kim 2017/2026), which do not exclude sparse linear-length runs of zeros.
 
@@ -37,16 +37,16 @@ This extension changes only the **arithmetic lower bound** when all denominators
 2. **Parameter regime (`Lemma E`):** Allowing $\tau = B - \gamma/2$ separates the arithmetic gap from $\theta$ and yields valid parameters for every $\nu > 1$ as $\delta \to 0^+$.
 3. **Minimal upstream diff:** Exactly **5 files** under `Approximation/` are modified (`+76 / -29` lines) to generalize the parameter layer from `2 < ν` to `1 < ν`. OpenAI's `OAI.PiExponent.main`, `Statement.lean`, `ComparatorChallenges/PiExponent.lean`, and all downstream algebraic-geometry and analytic modules are untouched.
 
-**Extensibility note:** As documented in [`audits/REFEREE_AUDIT.md`](audits/REFEREE_AUDIT.md), the same divisibility mechanism extends directly to denominators $q = c \cdot g^n$ (ruling out $o(n)$ runs of *all* digits $0, \dots, g-1$ and fixed-period blocks) and to fixed finite $S$-unit denominators $q = \prod_{p \in S} p^{e_p}$, whereas two-sided $S$-units and unbounded prime sets hit a $\gcd = 1$ structural barrier.
+**Extensibility note:** As documented in [`paper/pi-same-base.tex`](paper/pi-same-base.tex) (Section 6), the same divisibility mechanism extends directly to denominators $q = c \cdot g^n$ (yielding maximum run length $o(n)$ for *all* digits $0, \dots, g-1$ and fixed-period blocks) and to fixed finite $S$-unit denominators $q = \prod_{p \in S} p^{e_p}$, whereas two-sided $S$-unit approximations below $\nu = 1$ and unbounded prime sets lie outside the finite-$S$ compactness mechanism.
 
 ---
 
 ## Scope, Caveats & Transparency
 
-- **Formal truth vs. peer review:** In Lean 4.34.1, the complete theorem—including OpenAI's 869 files and Mathlib—is kernel-checked down to `[propext, Classical.choice, Quot.sound]` with zero `sorry`s, zero `admit`s, and zero `native_decide`s. It is *arithmetically unconditional* (no Schanuel conjecture or Hypothesis A assumptions). However, it mathematically invokes OpenAI's unrefereed `PiExponent` interpolation/analytic machinery in the `1 < ν ≤ 2` regime and has **not yet undergone human specialist peer review**.
-- **Ineffective:** Like Roth's theorem, Ridout's theorem, and OpenAI's $\mu(\pi) = 2$ theorem, the bound is ineffective and yields no explicit constant $N(g, \nu)$ or $N(g, \varepsilon)$.
-- **Comparator configuration:** OpenAI's Linux `Comparator` (`landrun`) accepted both `PiExponent.json` (control) and `PiSameBase.json`, and rejected the weakened negative control (`1 ≤ ν`). Matching OpenAI's `PiExponent.json`, `PiSameBase.json` uses `"enable_nanoda": false` (Lean's default C++ kernel via `lean4export`). The container run enforced Landlock filesystem confinement and `--network none` without `systemd-run`'s `AF_UNIX` restriction, and was run by the same author—independent third-party replay is welcomed.
-- **AI-assisted formalization & verification:** The Lean formalization, independent second-model audit (`Gemini`), and specialist number-theory referee audit were produced and orchestrated using multi-model workflows built with DollhouseMCP elements. All formal statements and proofs are self-contained Lean 4 code verifiable independently of the tooling used to produce them.
+- **Formal truth vs. peer review:** In Lean 4.34.1, the complete transitive proof dependencies of `OAI.PiExponent.SameBase.main` are kernel-checked down to `[propext, Classical.choice, Quot.sound]` with zero `sorry`s, zero `admit`s, and zero `native_decide`s. It is *arithmetically unconditional* (no Schanuel conjecture or Hypothesis A assumptions). However, it mathematically invokes OpenAI's unrefereed `PiExponent` interpolation/analytic machinery in the `1 < ν ≤ 2` regime and has **not yet undergone human specialist peer review**.
+- **Ineffective:** Like Roth's theorem, Ridout's theorem, and OpenAI's $\mu(\pi) = 2$ theorem, the proof proceeds by contradiction and supplies no effective threshold $N(g, \nu)$ or $N(g, \varepsilon)$.
+- **Comparator configuration:** Lean's Linux `Comparator` (`leanprover/comparator`, commit `d03acab15`, with `landrun` `573aa723a`) accepted both `PiExponent.json` (positive control) and `PiSameBase.json`, and rejected the weakened negative control (`1 ≤ ν` with statement-mismatch diagnostic). Matching OpenAI's `PiExponent.json`, `PiSameBase.json` uses `"enable_nanoda": false` (Lean's built-in C++ kernel via `lean4export`). The container run enforced Landlock ABI v8 filesystem confinement and `--network none` without `systemd-run`'s `AF_UNIX` restriction, and was run by the same author—independent third-party replay is welcomed.
+- **AI-assisted formalization & verification:** The Lean formalization, independent second-model verification, and AI-assisted reviews were produced and orchestrated using multi-model workflows built with DollhouseMCP elements. All formal statements and proofs are self-contained Lean 4 code verifiable independently of the tooling used to produce them.
 
 ---
 
@@ -80,13 +80,13 @@ docker run --rm -v pi-same-base-comparator-work:/work \
   pi-same-base-comparator bash /scripts/prepare.sh
 docker run --rm --network none -v pi-same-base-comparator-work:/work \
   -v "$PWD/comparator:/scripts:ro" pi-same-base-comparator \
-  bash -c 'bash /scripts/run.sh PiExponent PiSameBase; bash /scripts/negative-control.sh'
+  bash -c 'bash /scripts/run.sh PiExponent PiSameBase && bash /scripts/negative-control.sh'
 ```
 
 Expected outcomes:
-- `PiExponent` (control): accepted, exit `0`
-- `PiSameBase` (target): accepted, exit `0`
-- `PiSameBaseNegativeControl` (`1 ≤ ν`): rejected (`Challenge and solution theorem statement do not match`), exit `1`
+- `PiExponent` (control): accepted by Comparator, exit `0`
+- `PiSameBase` (target): accepted by Comparator, exit `0`
+- `PiSameBaseNegativeControl` (`1 ≤ ν`): rejected by Comparator with exit `1` (`Challenge and solution theorem statement do not match`), causing the wrapper `negative-control.sh` to exit `0` on observed mismatch
 
 ---
 
@@ -95,12 +95,14 @@ Expected outcomes:
 | Path | Description |
 |---|---|
 | [`RESULT.md`](RESULT.md) | Complete technical report: statement, file-by-file proof architecture, upstream diff, zero-cache rebuild log summary, and Comparator verification details |
-| [`same-base.patch`](same-base.patch) | Standalone 4-commit git patch over `openai/math@3344da599` (12 new `.lean` files totaling 1,741 lines, `PiSameBase.json`, and 5 modified `Approximation/` files) |
+| [`same-base.patch`](same-base.patch) | Standalone 4-commit git patch over `openai/math@3344da599` (12 new `SameBase/*.lean` files totaling 1,711 lines + 1 challenge file `PiSameBase.lean` of 30 lines = 13 new `.lean` files totaling 1,741 lines, `PiSameBase.json`, and 5 modified `Approximation/` files) |
+| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`) |
 | [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`) and Python numerical/parameter checks |
 | [`comparator/`](comparator/) | Reproducible Docker + `landrun` Comparator harness and negative control (`PiSameBaseNegativeControl.{lean,json}`) |
 | [`audits/PRIOR_WORK_AUDIT.md`](audits/PRIOR_WORK_AUDIT.md) | Prior-work & novelty literature survey (classical Ridout/Bugeaud/Rivoal literature + post-Sept 2026 `PiExponent` follow-ups) |
-| [`audits/GEMINI_AUDIT.md`](audits/GEMINI_AUDIT.md) | Independent second-model adversarial audit (verdict: `PASS`) |
-| [`audits/REFEREE_AUDIT.md`](audits/REFEREE_AUDIT.md) | Specialist number-theory & formalization referee audit (verdict: `SOUND WITH MINOR CAVEATS`, including $c \cdot g^n$ and finite $S$-unit extensibility analysis) |
+| [`audits/GEMINI_AUDIT.md`](audits/GEMINI_AUDIT.md) | Independent second-model AI-assisted review of the Lean formalization (verdict: `PASS`) |
+| [`audits/REFEREE_AUDIT.md`](audits/REFEREE_AUDIT.md) | Additional AI-assisted mathematical & formalization review (historical pre-paper review; not human peer review) |
+| [`paper/`](paper/) | AMS LaTeX preprint (`pi-same-base.tex`, `references.bib`, compiled `pi-same-base.pdf`) |
 | [`same_base_divisibility_test.py`](same_base_divisibility_test.py) | Early numerical divisibility exploration script |
 | [`CITATION.cff`](CITATION.cff) | Machine-readable citation metadata |
 | [`LICENSE`](LICENSE) | Apache License 2.0 (matching `openai/math`) |

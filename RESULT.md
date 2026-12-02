@@ -42,7 +42,7 @@ For comparison, OpenAI's theorem gives conclusion 1 only for ν > 2
 | Lean 4.34.1 kernel and the three standard axioms | trusted |
 | Mathlib at the revision OpenAI pinned | taken from Mathlib's prebuilt cache during the work; recompiled from source here in the final rebuild (8,530 modules) |
 | OpenAI's 869-file proof that the irrationality exponent of π is 2 | compiled here; five files modified as listed below |
-| 11 new files under `SameBase/` (1,711 lines) + `ComparatorChallenges/PiSameBase.lean` (30 lines) = 12 new `.lean` files (1,741 lines) + `PiSameBase.json` (14 lines) | compiled here |
+| 12 new files under `SameBase/` (1,711 lines: `SameBase.Main` + 9 transitive `SameBase` imports = 1,628 lines, plus 2 standalone modules = 83 lines) + `ComparatorChallenges/PiSameBase.lean` (30 lines) = 13 new `.lean` files (1,741 lines) + `PiSameBase.json` (14 lines) | compiled here |
 
 The theorem is a statement in Lean about `Real.pi`. Its truth as mathematics depends on
 Lean's kernel being sound and on the statement meaning what it appears to mean. It does
@@ -124,8 +124,7 @@ The mathematics in `HANDOFF.md` held up. The differences are in route and in est
 | Comparator on OpenAI's own `PiExponent.json`, same checkout (control) | Accepted |
 | Comparator on an altered statement, `1 ≤ ν` (negative control) | Rejected: statements do not match |
 
-Check file: `checks/FinalChecks.lean`. Logs: `logs/final-checks.log`,
-`logs/final-clean-rebuild.log`, `logs/comparator-run.log`.
+Check files: `checks/FinalChecks.lean`, `checks/Phase3Checks.lean`. Archived verification logs in this repository: `evidence/final-checks.log`, `evidence/phase3-checks.log`, `evidence/comparator-sandbox-test.log`, `evidence/comparator-prepare.log`, `evidence/comparator-run.log` (historical Comparator run transcript; the macOS zero-cache rebuild transcript and Docker image-build log are local author-reported records not archived here).
 
 ## Commits on `same-base`
 
@@ -140,7 +139,7 @@ Check file: `checks/FinalChecks.lean`. Logs: `logs/final-checks.log`,
   `b6ce2bdee1c66933d082f8da73e0b9216a5b754eac0c3caf45871ef1696608bc`). Applied with
   `git apply` to OpenAI's commit `3344da599`, it reproduces the branch exactly (same tree
   hash, checked). The file carries the committer's git name and noreply email.
-- Independent verification and specialist literature/formalization reviews are included under
+- AI-assisted verification and review notes (not human peer review) are included under
   [`audits/GEMINI_AUDIT.md`](audits/GEMINI_AUDIT.md),
   [`audits/REFEREE_AUDIT.md`](audits/REFEREE_AUDIT.md), and
   [`audits/PRIOR_WORK_AUDIT.md`](audits/PRIOR_WORK_AUDIT.md).
@@ -156,7 +155,7 @@ prebuilt files, which was not intended, so this run compiled Mathlib from source
 | Started / finished | 11:43 / 13:00 EST, 2 December 2026 |
 | Build time | 76 minutes (4,564 s) |
 | Jobs | 9,811, all built here; none replayed from a cache; no errors |
-| Modules compiled | Mathlib 8,530; OpenAI proof plus new files 881; Batteries 192; Aesop 132; other libraries 54 |
+| Modules compiled | Mathlib 8,530; OpenAI `PiExponent` plus 10 imported `SameBase` modules = 879, plus 2 standalone `SameBase` modules (`Baseline.lean`, `ParametersNonempty.lean`) = 881 total; Batteries 192; Aesop 132; other libraries 54 |
 | Build exit code / check exit code | 0 / 0 |
 | Axioms of `SameBase.main`, `pi_power_base_lower_bound`, `pi_digit_run_bound`, `OAI.PiExponent.main` | `propext`, `Classical.choice`, `Quot.sound` |
 | Branch after the run | unchanged: commit `62252c6d5`, tree `95822deb9…`, no uncommitted files |
@@ -207,9 +206,7 @@ proves. The negative control shows the tool does compare statements.
 | Network | off for the whole Comparator run |
 
 Recipe: `comparator/Dockerfile`, `comparator/prepare.sh`, `comparator/run.sh`,
-`comparator/negative-control.sh`. Logs: `logs/comparator-image-build.log`,
-`logs/comparator-sandbox-test.log`, `logs/comparator-prepare.log`,
-`logs/comparator-run.log`.
+`comparator/negative-control.sh` (revised wrappers hardened with exit propagation and exact mismatch check; statically inspected). Archived historical run transcripts: `evidence/comparator-sandbox-test.log`, `evidence/comparator-prepare.log`, `evidence/comparator-run.log` (Docker image-build log is local author-reported).
 
 ### Where this run falls short of Comparator's instructions
 
@@ -250,7 +247,7 @@ docker run --rm -v pi-same-base-comparator-work:/work \
   pi-same-base-comparator bash /scripts/prepare.sh
 docker run --rm --network none -v pi-same-base-comparator-work:/work \
   -v "$PWD/comparator:/scripts:ro" pi-same-base-comparator \
-  bash -c 'bash /scripts/run.sh PiExponent PiSameBase; bash /scripts/negative-control.sh'
+  bash -c 'bash /scripts/run.sh PiExponent PiSameBase && bash /scripts/negative-control.sh'
 ```
 
 That takes about 40 minutes: 2 to build the image, 13 to clone and fetch the cache, 25 to

@@ -1,0 +1,11 @@
+kernel: 7.0.14-linuxkit  arch: aarch64
+user: checker uid=1001
+landrun source revision: 573aa723afb16bb1da2dbe24fc00df46cd0ad13b
+[landrun:warn] 2026/12/02 18:15:56 kernel supports Landlock ABI v8, so these default restrictions are not enforced: pathname UNIX socket connections (ABI v9), UDP bind/connect/send (ABI v10)
+STRICT_RUN=ok
+WRITE_OUTSIDE=refused
+[landrun:warn] 2026/12/02 18:15:56 kernel supports Landlock ABI v8, so these default restrictions are not enforced: pathname UNIX socket connections (ABI v9), UDP bind/connect/send (ABI v10)
+WRITE_INSIDE=allowed
+WRITE_UNSANDBOXED=allowed
+allowed
+unsandboxed

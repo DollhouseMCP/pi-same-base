@@ -12,6 +12,7 @@
 FROM golang:1 AS landrun
 RUN git clone https://github.com/Zouuup/landrun /src/landrun \
  && cd /src/landrun \
+ && git checkout -q 573aa723afb16bb1da2dbe24fc00df46cd0ad13b \
  && git rev-parse HEAD > /landrun.rev \
  && CGO_ENABLED=0 go build -o /landrun ./cmd/landrun
 

@@ -1,0 +1,31 @@
+main : (∀ (ν : ℝ), 2 < ν → ∃ Q, 2 ≤ Q ∧ ∀ (p q : ℤ), Q ≤ q → ↑q ^ (-ν) ≤ |Real.pi - ↑p / ↑q|) ∧
+  sSup {ν | 0 < ν ∧ {r | 2 ≤ r.den ∧ 0 < |Real.pi - ↑r| ∧ |Real.pi - ↑r| < ↑r.den ^ (-ν)}.Infinite} = 2
+'OAI.PiExponent.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+def OAI.PiExponent.DeterminantContradiction.GlobalInterpolationStatement : Prop :=
+∀ (nu : ℝ),
+  1 < nu →
+    ∀ (d : DeterminantContradiction.FixedData nu) (L : ℝ),
+      ∃ H, L ≤ H ∧ Function.Surjective ⇑(DeterminantContradiction.actualMatrix d H).mulVecLin
+def OAI.PiExponent.DeterminantContradiction.AnalyticAggregateStatement : Prop :=
+∀ (nu : ℝ),
+  1 < nu →
+    ∀ (d : DeterminantContradiction.FixedData nu),
+      ∃ error,
+        Filter.Tendsto error Filter.atTop (nhds 0) ∧
+          ∀ᶠ (H : ℝ) in Filter.atTop,
+            ∀ (selection : DeterminantContradiction.Row d H → DeterminantContradiction.Column d H),
+              (DeterminantContradiction.actualMinor d H selection).det ≠ 0 →
+                Real.log ‖(DeterminantContradiction.actualMinor d H selection).det‖ /
+                    (↑(DeterminantContradiction.actualRowCount d H) * H) ≤
+                  AdmissibleParameters.analyticError d + error H +
+                    max (-DeterminantContradiction.collisionRate d H)
+                      (-nu * (↑d.base.A * (1 - d.base.eta) - DeterminantContradiction.actualMean d H))
+'OAI.PiExponent.AdmissibleMatrixInterpolation.globalInterpolation' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OAI.PiExponent.LiteralAnalytic.analyticAggregate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.exists_within_inv_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.not_eventually_inv_pow_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.pi_power_base_lower_bound_of_two_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.nonempty_parameters_of_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.exists_admissible_parameters_of_base' depends on axioms: [propext, Classical.choice, Quot.sound]

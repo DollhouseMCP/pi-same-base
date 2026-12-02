@@ -1,0 +1,196 @@
+Wed Dec  2 13:16:05 EST 2026
+== clone 2026-12-02T18:16:05Z
+Cloning into 'openai-math'...
+Updating files:  16% (32666/200961)Updating files:  17% (34164/200961)Updating files:  18% (36173/200961)Updating files:  19% (38183/200961)Updating files:  20% (40193/200961)Updating files:  21% (42202/200961)Updating files:  22% (44212/200961)Updating files:  23% (46222/200961)Updating files:  24% (48231/200961)Updating files:  25% (50241/200961)Updating files:  26% (52250/200961)Updating files:  27% (54260/200961)Updating files:  28% (56270/200961)Updating files:  28% (57080/200961)Updating files:  29% (58279/200961)Updating files:  30% (60289/200961)Updating files:  31% (62298/200961)Updating files:  32% (64308/200961)Updating files:  33% (66318/200961)Updating files:  34% (68327/200961)Updating files:  35% (70337/200961)Updating files:  36% (72346/200961)Updating files:  37% (74356/200961)Updating files:  37% (75781/200961)Updating files:  38% (76366/200961)Updating files:  39% (78375/200961)Updating files:  40% (80385/200961)Updating files:  41% (82395/200961)Updating files:  42% (84404/200961)Updating files:  43% (86414/200961)Updating files:  44% (88423/200961)Updating files:  45% (90433/200961)Updating files:  46% (92443/200961)Updating files:  47% (94452/200961)Updating files:  47% (95392/200961)Updating files:  48% (96462/200961)Updating files:  49% (98471/200961)Updating files:  50% (100481/200961)Updating files:  51% (102491/200961)Updating files:  52% (104500/200961)Updating files:  53% (106510/200961)Updating files:  54% (108519/200961)Updating files:  55% (110529/200961)Updating files:  56% (112539/200961)Updating files:  57% (114548/200961)Updating files:  58% (116558/200961)Updating files:  59% (118567/200961)Updating files:  60% (120577/200961)Updating files:  61% (122587/200961)Updating files:  61% (124135/200961)Updating files:  62% (124596/200961)Updating files:  63% (126606/200961)Updating files:  64% (128616/200961)Updating files:  65% (130625/200961)Updating files:  66% (132635/200961)Updating files:  67% (134644/200961)Updating files:  68% (136654/200961)Updating files:  69% (138664/200961)Updating files:  70% (140673/200961)Updating files:  71% (142683/200961)Updating files:  72% (144692/200961)Updating files:  73% (146702/200961)Updating files:  74% (148712/200961)Updating files:  74% (150629/200961)Updating files:  75% (150721/200961)Updating files:  76% (152731/200961)Updating files:  77% (154740/200961)Updating files:  78% (156750/200961)Updating files:  79% (158760/200961)Updating files:  80% (160769/200961)Updating files:  81% (162779/200961)Updating files:  82% (164789/200961)Updating files:  83% (166798/200961)Updating files:  84% (168808/200961)Updating files:  85% (170817/200961)Updating files:  86% (172827/200961)Updating files:  87% (174837/200961)Updating files:  88% (176846/200961)Updating files:  89% (178856/200961)Updating files:  90% (180865/200961)Updating files:  91% (182875/200961)Updating files:  91% (183755/200961)Updating files:  92% (184885/200961)Updating files:  93% (186894/200961)Updating files:  94% (188904/200961)Updating files:  95% (190913/200961)Updating files:  96% (192923/200961)Updating files:  96% (193288/200961)Updating files:  97% (194933/200961)Updating files:  98% (196942/200961)Updating files:  98% (197708/200961)Updating files:  99% (198952/200961)Updating files:  99% (200953/200961)Updating files: 100% (200961/200961)Updating files: 100% (200961/200961), done.
+BASE_COMMIT=3344da59991ed94f9ba711217b29c1d760badfa6
+== patch
+b6ce2bdee1c66933d082f8da73e0b9216a5b754eac0c3caf45871ef1696608bc  /in/same-base.patch
+TREE=95822deb95d1649532c53a0d729d7fed889b01d7
+TREE_MATCHES_BRANCH=yes
+== mathlib cache 2026-12-02T18:18:10Z
+leanprover/lean4:v4.34.1
+info: /work/openai-math/lean/lakefile.lean:307:0: iut: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: tate-curves-theta: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: genl: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: heights: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: pi1: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: orbicurve-cores: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: oka: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: tempered-fundamental-groups: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: elliptic-curves: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: formal-schemes: applied compatibility patch before dependency resolution
+info: /work/openai-math/lean/lakefile.lean:307:0: belyi: applied compatibility patch before dependency resolution
+info: mathlib: cloning https://github.com/leanprover-community/mathlib4.git
+info: mathlib: checking out revision 'd13f23b723b8a846827a245b89c10fc7d3f11612'
+info: checkdecls: cloning https://github.com/PatrickMassot/checkdecls.git
+info: checkdecls: checking out revision '3d425859e73fcfbef85b9638c2a91708ef4a22d4'
+info: doc-gen4: cloning https://github.com/leanprover/doc-gen4.git
+info: doc-gen4: checking out revision '953c8992d174b4e56955e01e101d46668c68f2bb'
+info: PrimeCert: cloning https://github.com/b-mehta/PrimeCert.git
+info: PrimeCert: checking out revision '0803c2f6bd289c09704c7d352bb8fcf770cbb9b2'
+info: LeanArchitect: cloning https://github.com/hanwenzhu/LeanArchitect.git
+info: LeanArchitect: checking out revision '468e8f58fb4ad6e6ad672a08da6d0d0531e95a97'
+info: leancert: cloning https://github.com/alerad/leancert.git
+info: leancert: checking out revision '7f91b6eb3567437f6cfac03ed279706603ee22f4'
+info: PrimeNumberTheoremAnd: cloning https://github.com/AlexKontorovich/PrimeNumberTheoremAnd.git
+info: PrimeNumberTheoremAnd: checking out revision 'c39a751132c88b6e8080b74c74023fd95b3d8be0'
+info: HexLLLMathlib: cloning https://github.com/leanprover/hex-lll-theory.git
+info: HexLLLMathlib: checking out revision '761108380d7bdae23181785d52703b4883388da1'
+info: HexBareiss: cloning https://github.com/leanprover/hex-bareiss.git
+info: HexBareiss: checking out revision 'fea7d537c14531b3a699530f5c7776f69f0ed9a9'
+info: lemmata: cloning https://github.com/ZIB-IOL/lemmata.git
+info: lemmata: checking out revision 'a2dd430f283febd755a6ee6932d0b0fdabfb330c'
+info: cslib: cloning https://github.com/leanprover/cslib
+info: cslib: checking out revision '254e30e6d4299c51323aaeaf5f51a4763b375d4a'
+info: complexitylib: cloning https://github.com/cslib-community/complexitylib.git
+info: complexitylib: checking out revision '242879e6913ca3b29005f7c48536896983d2ad2f'
+warning: belyi: repository '/work/openai-math/lean/.lake/packages/belyi' has local changes
+warning: formal-schemes: repository '/work/openai-math/lean/.lake/packages/formal-schemes' has local changes
+warning: elliptic-curves: repository '/work/openai-math/lean/.lake/packages/elliptic-curves' has local changes
+warning: tempered-fundamental-groups: repository '/work/openai-math/lean/.lake/packages/tempered-fundamental-groups' has local changes
+warning: oka: repository '/work/openai-math/lean/.lake/packages/oka' has local changes
+warning: orbicurve-cores: repository '/work/openai-math/lean/.lake/packages/orbicurve-cores' has local changes
+warning: pi1: repository '/work/openai-math/lean/.lake/packages/pi1' has local changes
+warning: heights: repository '/work/openai-math/lean/.lake/packages/heights' has local changes
+warning: genl: repository '/work/openai-math/lean/.lake/packages/genl' has local changes
+warning: tate-curves-theta: repository '/work/openai-math/lean/.lake/packages/tate-curves-theta' has local changes
+warning: iut: repository '/work/openai-math/lean/.lake/packages/iut' has local changes
+info: gromov: cloning https://github.com/Aaron1011/gromov.git
+info: gromov: checking out revision '8db79f13cf211b570e3116301d91379fbc01cf3e'
+info: TauCeti: cloning https://github.com/TauCetiProject/TauCeti.git
+info: TauCeti: checking out revision '3bed7e37f3c504a99e8c07e9f309540812a7aa90'
+info: SphereEversion: cloning https://github.com/leanprover-community/sphere-eversion.git
+info: SphereEversion: checking out revision '9c53f91e2a281199163ecea04dc4976cb79e2076'
+info: schoenflies-lean: cloning https://github.com/alonamaloh/schoenflies-lean
+info: schoenflies-lean: checking out revision '05a43d29cde026618777db3d4e4316204ccca237'
+info: ClassFieldTheory: cloning https://github.com/n-yamaguchi-0729/ClassFieldTheory.git
+info: ClassFieldTheory: checking out revision '2eb22d6485af45f29c5219de6c49f196a61c4f49'
+info: AINTLIB: cloning https://github.com/CBirkbeck/AINTLIB.git
+info: AINTLIB: checking out revision '160e446617a2168c34c95bbe7a76c4105b392434'
+info: AbsorptionCutoff: cloning https://github.com/BennyAvelin/AbsorptionCutoff.git
+info: AbsorptionCutoff: checking out revision '41c45c6d72e979419e46224bb7b4be5cee31f2b5'
+info: StrongPNT: cloning https://github.com/math-inc/strongpnt.git
+info: StrongPNT: checking out revision '2f5835c322314f55f1026ec2f139d704b7c45c69'
+info: carleson: cloning https://github.com/fpvandoorn/carleson.git
+info: carleson: checking out revision '306ae5b29300771aece1aa39f0a939183cc59486'
+info: rellich-kondrachov: cloning https://github.com/abenenson/rellich-kondrachov.git
+info: rellich-kondrachov: checking out revision '70f85d4c1bf99c6e7d61e8be4daa6f3664d08d23'
+info: Zeta3Irrational: cloning https://github.com/ahhwuhu/zeta_3_irrational.git
+info: Zeta3Irrational: checking out revision 'e8785315a01c8fbcddaa0fc03b3c8b29a61bc1f1'
+info: fixed-point-theorems: cloning https://github.com/harfe/fixed-point-theorems-lean4.git
+info: fixed-point-theorems: checking out revision '770940ddf9878cf61952ed53d910b92bca841838'
+info: plausible: cloning https://github.com/leanprover-community/plausible
+info: plausible: checking out revision '118aa17ee84656b8bd727fef7c458ee8c833385c'
+info: LeanSearchClient: cloning https://github.com/leanprover-community/LeanSearchClient
+info: LeanSearchClient: checking out revision 'ddf04cf3949fa556442341e87d47f9f6e6074707'
+info: importGraph: cloning https://github.com/leanprover-community/import-graph
+info: importGraph: checking out revision 'e928b72544873815af278d38681b31c0293588e3'
+info: proofwidgets: cloning https://github.com/leanprover-community/ProofWidgets4
+info: proofwidgets: checking out revision '106ff4fafc74ef4ac99d81dbf3ab399118f497a5'
+info: aesop: cloning https://github.com/leanprover-community/aesop
+info: aesop: checking out revision '355695d523e41d0554926416cba2a2b3544fbbc9'
+info: Qq: cloning https://github.com/leanprover-community/quote4
+info: Qq: checking out revision '6a489d9af5d0c47e5b259e2e8bcdfc1811b5a259'
+info: batteries: cloning https://github.com/leanprover-community/batteries
+info: batteries: checking out revision 'f2effa3d803fda822b1f97b806c47cf2adfbcbc2'
+info: leansqlite: cloning https://github.com/leanprover/leansqlite
+info: leansqlite: checking out revision 'f9cdb9eacb5c8b8ecc02ee9fd9e568d7d28c1416'
+info: Cli: cloning https://github.com/leanprover/lean4-cli
+info: Cli: checking out revision 'e92c9f15fdfacc8536f31cfb3b7ad26c3c8cd204'
+info: UnicodeBasic: cloning https://github.com/fgdorais/lean4-unicode-basic
+info: UnicodeBasic: checking out revision '0e569d08b6443ce0908d356884c765397253e2f0'
+info: BibtexQuery: cloning https://github.com/dupuisf/BibtexQuery
+info: BibtexQuery: checking out revision '4d8616fd4870d0a3453d845770833eac7951fe1c'
+info: MD4Lean: cloning https://github.com/acmepjz/md4lean
+info: MD4Lean: checking out revision '31907cc18f48a95384f99cee5582c00fb39e0f67'
+info: HexMatrix: cloning https://github.com/leanprover/hex-matrix.git
+info: HexMatrix: checking out revision '3ce0f3dcaf3b51a23af13aa15f8524f387aa015f'
+info: HexDeterminant: cloning https://github.com/leanprover/hex-determinant.git
+info: HexDeterminant: checking out revision 'dedc6f2f05b28ebeb66bb74c6d50f8975a67fa2e'
+info: HexRowReduce: cloning https://github.com/leanprover/hex-row-reduce.git
+info: HexRowReduce: checking out revision 'e0457cf4a48eecc7c78922cef6f5f8616f0e9a42'
+info: HexGramSchmidt: cloning https://github.com/leanprover/hex-gram-schmidt.git
+info: HexGramSchmidt: checking out revision 'b429e7229f1af397373da1da5ad1b06c8f9a8287'
+info: HexMatrixMathlib: cloning https://github.com/leanprover/hex-matrix-mathlib.git
+info: HexMatrixMathlib: checking out revision '60118ab8450fe128d4eb496ed27a83421081814a'
+info: HexBareissMathlib: cloning https://github.com/leanprover/hex-bareiss-mathlib.git
+info: HexBareissMathlib: checking out revision 'cd1d120172a3476fdb43c4baf0d4e490a57d913a'
+info: HexDeterminantMathlib: cloning https://github.com/leanprover/hex-determinant-mathlib.git
+info: HexDeterminantMathlib: checking out revision '001818150bfeffc8699696e5ae8733723959292b'
+info: HexRowReduceMathlib: cloning https://github.com/leanprover/hex-row-reduce-mathlib.git
+info: HexRowReduceMathlib: checking out revision '22934275fd44d164042a961a7c181391eca57310'
+info: HexGramSchmidtMathlib: cloning https://github.com/leanprover/hex-gram-schmidt-mathlib.git
+info: HexGramSchmidtMathlib: checking out revision 'c5c8f0561e94b06af7a05e2938ecdc07bc02d325'
+info: HexLLL: cloning https://github.com/leanprover/hex-lll.git
+info: HexLLL: checking out revision '5676b60afa8401aea99c77091e94152d07e9c222'
+info: HexBasic: cloning https://github.com/leanprover/hex-basic.git
+info: HexBasic: checking out revision '38d0794d2a3dae4ca080b40e0694d212cc357f33'
+info: HexArith: cloning https://github.com/leanprover/hex-arith.git
+info: HexArith: checking out revision '28ee623fae982665bc46301eaa50057c1ead224a'
+✔ [1/5] Built Cache.Cli (219ms)
+✔ [2/5] Built Cache.Lean (247ms)
+✔ [6/42] Built Cache.Cli:c.o (94ms)
+✔ [7/42] Built Cache.Lean:c.o (98ms)
+✔ [8/42] Built Cache.Env (214ms)
+✔ [9/42] Built Cache.Env:c.o (69ms)
+✔ [10/42] Built Batteries.Tactic.OpenPrivate (484ms)
+✔ [11/42] Built Cache.Infra (246ms)
+✔ [12/42] Built Cache.Infra:c.o (95ms)
+✔ [13/42] Built Batteries.Tactic.OpenPrivate:c.o (580ms)
+✔ [14/42] Built Cache.IO (781ms)
+✔ [15/42] Built Cache.Hashing (457ms)
+✔ [16/42] Built Cache.IO:c.o (670ms)
+✔ [17/42] Built Cache.Hashing:c.o (182ms)
+✔ [18/42] Built Cache.Requests (930ms)
+✔ [19/42] Built Cache.Marker (387ms)
+✔ [20/42] Built Cache.Marker:c.o (51ms)
+✔ [21/42] Built Cache.Upload.Dest (399ms)
+✔ [22/42] Built Cache.Query (437ms)
+✔ [23/42] Built Cache.Upload.Dest:c.o (53ms)
+✔ [24/42] Built Cache.Query:c.o (133ms)
+✔ [25/42] Built Cache.Upload.Curl (397ms)
+✔ [26/42] Built Cache.Upload.Rclone (406ms)
+✔ [27/42] Built Cache.Requests:c.o (1.2s)
+✔ [28/42] Built Cache.Warning (437ms)
+✔ [29/42] Built Cache.Upload.Curl:c.o (88ms)
+✔ [30/42] Built Cache.Upload.Rclone:c.o (88ms)
+✔ [31/42] Built Cache.Warning:c.o (121ms)
+✔ [32/42] Built Cache.Upload.Azure (387ms)
+✔ [33/42] Built Cache.Upload.S3 (438ms)
+✔ [34/42] Built Cache.Upload.Azure:c.o (58ms)
+✔ [35/42] Built Cache.Upload.S3:c.o (135ms)
+✔ [36/42] Built Cache.Upload.Defs (381ms)
+✔ [37/42] Built Cache.Upload.Defs:c.o (62ms)
+✔ [38/42] Built Cache.Upload (367ms)
+✔ [39/42] Built Cache.Upload:c.o (59ms)
+✔ [40/42] Built Cache.Main (634ms)
+✔ [41/42] Built Cache.Main:c.o (431ms)
+✔ [42/42] Built cache:exe (757ms)
+Current branch: HEAD
+Using cache from origin: (some leanprover-community/mathlib4)
+Attempting to download 8908 file(s) from leanprover-community/mathlib4 cache at https://cache.mathlib.org/mathlib4-master
+Downloaded: 1 file(s) [attempted 1/8908 = 0%, 293 KB/s], Decompressed: 0Downloaded: 89 file(s) [attempted 89/8908 = 0%, 119 KB/s], Decompressed: 31Downloaded: 200 file(s) [attempted 200/8908 = 2%, 541 KB/s], Decompressed: 82Downloaded: 221 file(s) [attempted 221/8908 = 2%, 583 KB/s], Decompressed: 173Downloaded: 366 file(s) [attempted 366/8908 = 4%, 505 KB/s], Decompressed: 221Downloaded: 480 file(s) [attempted 480/8908 = 5%, 238 KB/s], Decompressed: 221Downloaded: 567 file(s) [attempted 567/8908 = 6%, 3826 KB/s], Decompressed: 221Downloaded: 620 file(s) [attempted 620/8908 = 6%, 2398 KB/s], Decompressed: 363Downloaded: 769 file(s) [attempted 769/8908 = 8%, 249 KB/s], Decompressed: 363Downloaded: 861 file(s) [attempted 861/8908 = 9%, 279 KB/s], Decompressed: 599Downloaded: 909 file(s) [attempted 909/8908 = 10%, 170 KB/s], Decompressed: 599Downloaded: 971 file(s) [attempted 971/8908 = 10%, 1436 KB/s], Decompressed: 599Downloaded: 1098 file(s) [attempted 1098/8908 = 12%, 3642 KB/s], Decompressed: 851Downloaded: 1211 file(s) [attempted 1211/8908 = 13%, 900 KB/s], Decompressed: 851Downloaded: 1281 file(s) [attempted 1281/8908 = 14%, 781 KB/s], Decompressed: 851Downloaded: 1372 file(s) [attempted 1372/8908 = 15%, 730 KB/s], Decompressed: 851Downloaded: 1509 file(s) [attempted 1509/8908 = 16%, 2479 KB/s], Decompressed: 1074Downloaded: 1603 file(s) [attempted 1603/8908 = 17%, 581 KB/s], Decompressed: 1074Downloaded: 1723 file(s) [attempted 1723/8908 = 19%, 369 KB/s], Decompressed: 1074Downloaded: 1814 file(s) [attempted 1814/8908 = 20%, 1114 KB/s], Decompressed: 1074Downloaded: 1936 file(s) [attempted 1936/8908 = 21%, 314 KB/s], Decompressed: 1381Downloaded: 2015 file(s) [attempted 2015/8908 = 22%, 5190 KB/s], Decompressed: 1381Downloaded: 2121 file(s) [attempted 2121/8908 = 23%, 977 KB/s], Decompressed: 1381Downloaded: 2193 file(s) [attempted 2193/8908 = 24%, 148 KB/s], Decompressed: 1381Downloaded: 2301 file(s) [attempted 2301/8908 = 25%, 106 KB/s], Decompressed: 1381Downloaded: 2407 file(s) [attempted 2407/8908 = 27%, 2475 KB/s], Decompressed: 1381Downloaded: 2510 file(s) [attempted 2510/8908 = 28%, 253 KB/s], Decompressed: 1381Downloaded: 2575 file(s) [attempted 2575/8908 = 28%, 2427 KB/s], Decompressed: 1859Downloaded: 2709 file(s) [attempted 2709/8908 = 30%, 248 KB/s], Decompressed: 1859Downloaded: 2824 file(s) [attempted 2824/8908 = 31%, 1218 KB/s], Decompressed: 1859Downloaded: 2935 file(s) [attempted 2935/8908 = 32%, 454 KB/s], Decompressed: 1859Downloaded: 3017 file(s) [attempted 3017/8908 = 33%, 821 KB/s], Decompressed: 1859Downloaded: 3141 file(s) [attempted 3141/8908 = 35%, 810 KB/s], Decompressed: 1859Downloaded: 3230 file(s) [attempted 3230/8908 = 36%, 2433 KB/s], Decompressed: 1859Downloaded: 3355 file(s) [attempted 3355/8908 = 37%, 644 KB/s], Decompressed: 1859Downloaded: 3422 file(s) [attempted 3422/8908 = 38%, 1227 KB/s], Decompressed: 2532Downloaded: 3533 file(s) [attempted 3533/8908 = 39%, 2073 KB/s], Decompressed: 2532Downloaded: 3624 file(s) [attempted 3624/8908 = 40%, 269 KB/s], Decompressed: 2532Downloaded: 3720 file(s) [attempted 3720/8908 = 41%, 2058 KB/s], Decompressed: 2532Downloaded: 3818 file(s) [attempted 3818/8908 = 42%, 1810 KB/s], Decompressed: 2532Downloaded: 3941 file(s) [attempted 3941/8908 = 44%, 809 KB/s], Decompressed: 2532Downloaded: 4078 file(s) [attempted 4078/8908 = 45%, 2371 KB/s], Decompressed: 2532Downloaded: 4202 file(s) [attempted 4202/8908 = 47%, 763 KB/s], Decompressed: 2532Downloaded: 4265 file(s) [attempted 4265/8908 = 47%, 1909 KB/s], Decompressed: 2532Downloaded: 4392 file(s) [attempted 4392/8908 = 49%, 1095 KB/s], Decompressed: 2532Downloaded: 4514 file(s) [attempted 4514/8908 = 50%, 648 KB/s], Decompressed: 2532Downloaded: 4620 file(s) [attempted 4620/8908 = 51%, 1881 KB/s], Decompressed: 2532Downloaded: 4735 file(s) [attempted 4735/8908 = 53%, 693 KB/s], Decompressed: 3422Downloaded: 4863 file(s) [attempted 4863/8908 = 54%, 2316 KB/s], Decompressed: 3422Downloaded: 4944 file(s) [attempted 4944/8908 = 55%, 4768 KB/s], Decompressed: 3422Downloaded: 5059 file(s) [attempted 5059/8908 = 56%, 2448 KB/s], Decompressed: 3422Downloaded: 5110 file(s) [attempted 5110/8908 = 57%, 1481 KB/s], Decompressed: 3422Downloaded: 5263 file(s) [attempted 5263/8908 = 59%, 5628 KB/s], Decompressed: 3422Downloaded: 5379 file(s) [attempted 5379/8908 = 60%, 534 KB/s], Decompressed: 3422Downloaded: 5511 file(s) [attempted 5511/8908 = 61%, 356 KB/s], Decompressed: 3422Downloaded: 5583 file(s) [attempted 5583/8908 = 62%, 372 KB/s], Decompressed: 3422Downloaded: 5698 file(s) [attempted 5698/8908 = 63%, 1614 KB/s], Decompressed: 3422Downloaded: 5780 file(s) [attempted 5780/8908 = 64%, 1132 KB/s], Decompressed: 3422Downloaded: 5895 file(s) [attempted 5895/8908 = 66%, 118 KB/s], Decompressed: 3422Downloaded: 5972 file(s) [attempted 5972/8908 = 67%, 113 KB/s], Decompressed: 3422Downloaded: 6094 file(s) [attempted 6094/8908 = 68%, 868 KB/s], Decompressed: 3422Downloaded: 6202 file(s) [attempted 6202/8908 = 69%, 135 KB/s], Decompressed: 3422Downloaded: 6296 file(s) [attempted 6296/8908 = 70%, 527 KB/s], Decompressed: 3422Downloaded: 6346 file(s) [attempted 6346/8908 = 71%, 243 KB/s], Decompressed: 3422Downloaded: 6457 file(s) [attempted 6457/8908 = 72%, 367 KB/s], Decompressed: 3422Downloaded: 6538 file(s) [attempted 6538/8908 = 73%, 863 KB/s], Decompressed: 3422Downloaded: 6651 file(s) [attempted 6651/8908 = 74%, 428 KB/s], Decompressed: 3422Downloaded: 6704 file(s) [attempted 6704/8908 = 75%, 520 KB/s], Decompressed: 4735Downloaded: 6838 file(s) [attempted 6838/8908 = 76%, 1285 KB/s], Decompressed: 4735Downloaded: 6929 file(s) [attempted 6929/8908 = 77%, 1091 KB/s], Decompressed: 4735Downloaded: 7018 file(s) [attempted 7018/8908 = 78%, 524 KB/s], Decompressed: 4735Downloaded: 7083 file(s) [attempted 7083/8908 = 79%, 149 KB/s], Decompressed: 4735Downloaded: 7194 file(s) [attempted 7194/8908 = 80%, 1986 KB/s], Decompressed: 4735Downloaded: 7303 file(s) [attempted 7303/8908 = 81%, 843 KB/s], Decompressed: 4735Downloaded: 7393 file(s) [attempted 7393/8908 = 82%, 285 KB/s], Decompressed: 4735Downloaded: 7448 file(s) [attempted 7448/8908 = 83%, 154 KB/s], Decompressed: 4735Downloaded: 7513 file(s) [attempted 7513/8908 = 84%, 4136 KB/s], Decompressed: 4735Downloaded: 7525 file(s) [attempted 7525/8908 = 84%, 156 KB/s], Decompressed: 4735Downloaded: 7527 file(s) [attempted 7527/8908 = 84%, 196 KB/s], Decompressed: 4735Downloaded: 7611 file(s) [attempted 7611/8908 = 85%, 47 KB/s], Decompressed: 4735Downloaded: 7724 file(s) [attempted 7724/8908 = 86%, 62 KB/s], Decompressed: 4735Downloaded: 7825 file(s) [attempted 7825/8908 = 87%, 843 KB/s], Decompressed: 4735Downloaded: 7880 file(s) [attempted 7880/8908 = 88%, 6015 KB/s], Decompressed: 4735Downloaded: 8000 file(s) [attempted 8000/8908 = 89%, 2041 KB/s], Decompressed: 4735Downloaded: 8075 file(s) [attempted 8075/8908 = 90%, 315 KB/s], Decompressed: 4735Downloaded: 8175 file(s) [attempted 8175/8908 = 91%, 796 KB/s], Decompressed: 4735Downloaded: 8216 file(s) [attempted 8216/8908 = 92%, 1073 KB/s], Decompressed: 4735Downloaded: 8264 file(s) [attempted 8264/8908 = 92%, 60 KB/s], Decompressed: 4735Downloaded: 8317 file(s) [attempted 8317/8908 = 93%, 328 KB/s], Decompressed: 4735Downloaded: 8406 file(s) [attempted 8406/8908 = 94%, 469 KB/s], Decompressed: 4735Downloaded: 8440 file(s) [attempted 8440/8908 = 94%, 1067 KB/s], Decompressed: 4735Downloaded: 8538 file(s) [attempted 8538/8908 = 95%, 818 KB/s], Decompressed: 4735Downloaded: 8671 file(s) [attempted 8671/8908 = 97%, 1593 KB/s], Decompressed: 4735Downloaded: 8780 file(s) [attempted 8780/8908 = 98%, 301 KB/s], Decompressed: 4735Downloaded: 8848 file(s) [attempted 8848/8908 = 99%, 764 KB/s], Decompressed: 4735Downloaded: 8908 file(s) [attempted 8908/8908 = 100%, 764 KB/s], Decompressed: 6704
+Decompressed 8908 file(s)
+Already decompressed 8908 file(s)
+== prepared 2026-12-02T18:28:46Z
+14G	/work/openai-math
+      766.78 real         0.04 user         0.05 sys
+            28344320  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                3117  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  22  messages sent
+                 355  messages received
+                  37  signals received
+                  20  voluntary context switches
+                3942  involuntary context switches
+           277352810  instructions retired
+           218621030  cycles elapsed
+            13992368  peak memory footprint
+PREPARE_EXIT=0
+Wed Dec  2 13:28:52 EST 2026

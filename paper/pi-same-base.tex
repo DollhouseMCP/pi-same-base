@@ -1,0 +1,784 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{tabularx}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\setlist[enumerate]{topsep=4pt,itemsep=3pt}
+\setlist[itemize]{topsep=4pt,itemsep=3pt}
+\setlength{\emergencystretch}{2em}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\norm}[1]{\|#1\|}
+\DeclareRobustCommand{\us}{\_\allowbreak}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\Det}{det}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[Same-Base Diophantine Approximation of $\pi$]{Same-Base Diophantine Approximation of $\pi$ ($v_g(\pi) = 0$) Verified in Lean~4}
+
+\author{Mick Darling}
+\address{Dollhouse Research}
+\date{December 2, 2026}
+
+\subjclass[2020]{Primary 11J82; Secondary 11J87, 11K16, 68V20}
+\keywords{Diophantine approximation, irrationality measure, $\pi$, Ridout's theorem, base-$g$ expansion, weighted interpolation determinants, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+We establish and formally verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.main}) that for every integer base $g \ge 2$ and every real exponent $\nu > 1$, all sufficiently large $n \in \NN$ and all $p \in \ZZ$ satisfy
+\[
+  \left|\pi - \frac{p}{g^n}\right| > (g^n)^{-\nu}.
+\]
+In the restricted-denominator exponent notation $v_g(\xi)$ of Amou and Bugeaud, this is equivalent to $v_g(\pi) = 0$ for every integer $g \ge 2$, and we verify sharpness at $\nu = 1$ for every real number. As a consequence, for every integer $g \ge 2$ and every $\varepsilon > 0$, the base-$g$ expansion of $\pi$ has no runs of the digit $0$ or the digit $g-1$ of length $\ge \lceil \varepsilon n \rceil$ starting at position $n + 1$ for all sufficiently large $n$ (maximum run length $o(n)$).
+
+The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. We also explain why the same divisibility mechanism extends directly to denominators $c \cdot g^n$ (yielding maximum run length $o(n)$ for every digit $d \in \{0,\dots,g-1\}$) and to fixed finite sets of primes ($S$-units), whereas two-sided $S$-unit approximations below $\nu = 1$ and unbounded prime sets lie outside the finite-$S$ compactness mechanism.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+Throughout this paper, $\NN := \{0, 1, 2, \dots\}$ denotes the set of nonnegative integers (matching Lean's \texttt{Nat}), $\NN_{\ge k} := \{n \in \NN : n \ge k\}$, and $\log$ denotes the natural logarithm. For a real number $\xi$ and an integer base $g \ge 2$, write $\norm{x} := \min_{p \in \ZZ} |x - p|$ for the distance from $x$ to the nearest integer. Following Amou and Bugeaud~\cite{AmouBugeaud2010} and Bugeaud~\cite[Chapter~7]{Bugeaud2012}, define the restricted-denominator approximation exponent
+\begin{equation}\label{eq:vg-def}
+  v_g(\xi) := \sup\bigl\{\mu \ge 0 : \norm{g^n \xi} < (g^n)^{-\mu} \text{ for infinitely many } n \in \NN\bigr\}
+\end{equation}
+(replacing $<$ by $\le$ and restricting to $n \ge 1$, as in~\cite{AmouBugeaud2010}, yields the identical supremum by decreasing $\mu$ slightly). Whereas the classical irrationality exponent $\mu(\xi)$ measures rational approximations $p/q$ with unrestricted denominators $q \ge 2$, the exponent $v_g(\xi)$ governs approximations specifically by $g$-adic rationals $p/g^n$. Since $\norm{g^n \xi} = g^n \inf_{p \in \ZZ} |\xi - p/g^n|$, there exists $p \in \ZZ$ with $|\xi - p/g^n| < (g^n)^{-\nu}$ if and only if $\norm{g^n \xi} < (g^n)^{-(\nu - 1)}$. For every irrational $\xi$ (under the standard reduced-fraction convention for $\mu(\xi)$), one has $0 \le v_g(\xi) \le \mu(\xi) - 1$. By a classical theorem of Ridout~\cite{Ridout1957} extending Roth's theorem~\cite{Roth1955} (and later generalized by Schmidt's Subspace Theorem~\cite{Schmidt1972} and Schlickewei's $p$-adic Subspace Theorem~\cite{Schlickewei1976}), every algebraic irrational $\alpha$ satisfies $v_g(\alpha) = 0$ for every integer base $g \ge 2$. By contrast, no classical transcendence theorem settles $v_g(\xi) = 0$ for standard transcendental constants such as $\pi$, $e$, or $\log r$ ($r \in \QQ_{>0}\setminus\{1\}$).
+
+The purpose of this paper is to establish and document the Lean~4 formalization of the following theorem for $\pi$.
+
+\begin{theorem}[Same-base lower bound; \texttt{OAI.PiExponent.SameBase.pi\us power\us base\us lower\us bound}]
+\label{thm:main}
+For every integer $g \ge 2$ and every real number $\nu > 1$, there exists $N = N(g, \nu) \in \NN$ such that for all $n \ge N$ and all $p \in \ZZ$,
+\begin{equation}\label{eq:main-ineq}
+  \left|\pi - \frac{p}{g^n}\right| > (g^n)^{-\nu}.
+\end{equation}
+Equivalently, under the dictionary $\nu = 1 + \mu$, one has $v_g(\pi) = 0$ for every integer $g \ge 2$; in particular, $g^{-\varepsilon} < \norm{g^n \pi}^{1/n} \le 1$ eventually for every $\varepsilon > 0$, so $\lim_{n \to \infty} \norm{g^n \pi}^{1/n} = 1$.
+\end{theorem}
+
+Several features of Theorem~\ref{thm:main} merit explicit note. First, $g$ ranges over \emph{all} integers $g \ge 2$, including composite bases such as $g = 6$ or $g = 10$ as well as prime powers; no primality or squarefreeness assumption is used. Second, $p$ ranges over all integers $\ZZ$, including $p \le 0$ and unreduced fractions $g \mid p$. Third, like the proofs of Roth~\cite{Roth1955}, Ridout~\cite{Ridout1957}, and OpenAI's $\mu(\pi) = 2$ theorem~\cite{OAI2026}, our proof proceeds by contradiction and supplies no effective threshold $N(g, \nu)$. Fourth, the rounding threshold $\nu = 1$ cannot be reached.
+
+\begin{proposition}[Sharpness at $\nu = 1$; \texttt{not\us eventually\us inv\us pow\us lt}]
+\label{prop:sharpness}
+For every real number $x \in \RR$, every integer $g \ge 2$, and every $n \in \NN$, taking $p = \lfloor x g^n \rfloor \in \ZZ$ yields
+\[
+  0 \le x - \frac{p}{g^n} < g^{-n} = (g^n)^{-1}
+\]
+(and rounding to the nearest integer yields $|x - p/g^n| \le \frac{1}{2}g^{-n}$). Consequently, there is no $N \in \NN$ such that $|\pi - p/g^n| > (g^n)^{-1}$ for all $n \ge N$ and $p \in \ZZ$.
+\end{proposition}
+
+Theorem~\ref{thm:main} settles the exponential rate $v_g(\pi) = 0$, while leaving open subexponential behavior at $\nu = 1$---for instance, whether $\liminf_{n \to \infty} \norm{g^n \pi} > 0$ or $= 0$, i.e., whether runs of $0$ or $g-1$ of unbounded sublinear length occur (and, if so, at what scale, such as $\log n$). At the linear scale, however, Theorem~\ref{thm:main} immediately rules out long runs of the extreme digits $0$ and $g - 1$.
+
+\begin{corollary}[Base-$g$ digit-run bound; \texttt{OAI.PiExponent.SameBase.pi\us digit\us run\us bound}]
+\label{cor:digits}
+For every integer $g \ge 2$ and every real $\varepsilon > 0$, there exists $N = N(g, \varepsilon) \in \NN$ such that for every integer $n \ge N$,
+\begin{align*}
+  \exists k \in \NN \quad\text{with}\quad n < k \le n + \lceil \varepsilon n \rceil \quad\text{and}\quad \lfloor \pi g^k \rfloor \bmod g &\ne 0, \\
+  \exists k \in \NN \quad\text{with}\quad n < k \le n + \lceil \varepsilon n \rceil \quad\text{and}\quad \lfloor \pi g^k \rfloor \bmod g &\ne g - 1.
+\end{align*}
+Since Theorem~\ref{thm:main} implies $\pi \notin \ZZ[1/g]$, $\pi$ has a unique non-terminating base-$g$ expansion $\pi = \lfloor \pi \rfloor + \sum_{k=1}^\infty d_k g^{-k}$ with $d_k = \lfloor \pi g^k \rfloor \bmod g \in \{0,\dots,g-1\}$ for $k \ge 1$. Thus the maximum length of any run of $0$s or $(g-1)$s starting at digit position $n + 1$ (or within $O(1)$ of $n$, upon replacing $\varepsilon$ by $\varepsilon/2$) is $o(n)$.
+\end{corollary}
+
+Both Theorem~\ref{thm:main} and Corollary~\ref{cor:digits} are combined in the top-level Lean theorem \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}~\cite{Darling2026}, which is formally stated solely in terms of Mathlib definitions~\cite{Mathlib2020} and verified by Lean's kernel~\cite{deMouraUllrich2021}.
+
+\subsection{Historical context and comparison with prior work}
+\label{subsec:history}
+
+Standard unconditional bounds on $|\pi - p/g^n|$ from integral methods have come from general irrationality measures $\mu(\pi)$ via $v_g(\pi) \le \mu(\pi) - 1$. Following Mahler's 1953 bound $\mu(\pi) \le 42$ (with eventual exponent $30$ for sufficiently large denominators)~\cite{Mahler1953}, successive analytic refinements gave $\mu(\pi) \le 8.0161$ (Hata~\cite{Hata1993}), $\mu(\pi) \le 7.606308\ldots$ (Salikhov~\cite{Salikhov2008,Salikhov2010}), $\mu(\pi) \le 7.103205334137\ldots$ (Zeilberger--Zudilin~\cite{ZeilbergerZudilin2020}), $\mu(\pi) < 7.1019$ (Bai~\cite{Bai2026}), and recently $\mu(\pi) \le 6.0446$ via a symmetric contour-integral family (Moor--Rieck~\cite{MoorRieck2026}, initial public release 3~October~2026, arXiv November~2026; Lean~4--verified assuming the prime number theorem). Via $v_g(\pi) \le \mu(\pi) - 1$, these integral bounds yield $v_g(\pi) \le 5.0446$ and upper-bound digit runs only at $(5.0446 + o(1))n$.
+
+In a manuscript dated 24~September~2026 and publicly released 6~October~2026, OpenAI presented an unrefereed proof and Lean~4 formalization~\cite{OAI2026} of $\mu(\pi) = 2$ (\texttt{OAI.PiExponent.main}), using multivariable weighted interpolation on logarithmic curves~\cite{Laurent1991,Laurent2000}. Taken as a black box, $\mu(\pi) = 2$ alone gives only $v_g(\pi) \le 1$, which forbids runs of $0$ or $g - 1$ of length $(1 + \varepsilon)n$ while leaving open runs of linear length $\alpha n$ for every $\alpha \in (0, 1]$. For $e$, Davis's continued-fraction bound $\mu(e) = 2$~\cite{Davis1978} likewise yields $v_g(e) \le 1$ by the general inequality alone.
+
+For restricted-denominator measures of other constants, Rivoal~\cite{Rivoal2007} (Theorems~1--2) analyzed Pad\'e approximants to $\log(1 - a/b)$ and obtained restricted-denominator bounds at exponents $\Lambda(a,b,c) + \varepsilon$ in bases $bc$; for fixed $a, c$, one has $\Lambda(a,b,c) \to 1$ as $b \to \infty$, which varies the target constant together with the base and does not yield $v_g = 0$ for a fixed constant across all $g \ge 2$. In~\cite[Section~7]{Rivoal2007}, Rivoal explicitly discusses $\pi$ and reports obtaining no bound of his stated form below exponent~$2$. Conditional normality of $\pi$ in base~$16$ (and related bases) follows from the Bailey--Crandall Hypothesis~A~\cite{BaileyCrandall2001}, which remains unproved.
+
+Particular care is needed to distinguish Corollary~\ref{cor:digits} from the subword-complexity theorems of Bugeaud and Kim~\cite{BugeaudKim2017,BugeaudKim2026}. Let $p(n, \xi, g)$ denote the number of distinct blocks of $n$ consecutive digits in the base-$g$ expansion of $\xi$. Bugeaud and Kim~\cite{BugeaudKim2017,BugeaudKim2026} prove that any irrational $\xi$ with $\mu(\xi) = 2$ satisfies strong lower bounds on $p(n, \xi, g)$ (with nontrivial $\limsup$ bounds up to $\mu(\xi) < 2.324\ldots$ and nontrivial $\liminf$ bounds up to $\mu(\xi) < 2.246\ldots$ in~\cite[Theorem~1.4]{BugeaudKim2026}). However, these complexity bounds and the absence of linear-length zero runs (\texttt{DigitRunBound}) are logically independent:
+\begin{itemize}
+  \item As noted by Bugeaud and Kim~\cite{BugeaudKim2017,BugeaudKim2026}, the badly approximable number $\xi = \sum_{k \ge 0} 2^{-2^k}$ has $\mu(\xi) = 2$ and satisfies their complexity conclusions, yet its binary expansion contains runs of $2^k - 1$ consecutive zeros starting at position $2^k + 1$ (so $v_2(\xi) = 1$, violating Corollary~\ref{cor:digits}). Thus Bugeaud--Kim~\cite{BugeaudKim2017,BugeaudKim2026} does not imply Corollary~\ref{cor:digits}.
+  \item Conversely, a binary Sturmian number whose expansion has bounded constant-run lengths satisfies $v_2(\xi) = 0$ (and hence Corollary~\ref{cor:digits}), yet has minimal subword complexity $p(n, \xi, 2) = n + 1$.
+\end{itemize}
+
+Finally, subsequent October--November~2026 preprints building on or adjacent to OpenAI's determinant framework---including Liu, Jiang, and Zhang~\cite{LiuJiangZhang2026} ($\mu(\log r) = 2$ for $r \in \QQ_{>0}\setminus\{1\}$, author-reported Lean verification) and the preprints of G.~V.~Chudnovsky and D.~V.~Chudnovsky~\cite{Chudnovsky2026lem,ChudnovskyChudnovsky2026cm,Chudnovsky2026lfl,Chudnovsky2026alg,ChudnovskyChudnovsky2026lfa} on the lemniscate period, CM elliptic periods, algebraic logarithms, and linear forms in logarithms---all treat unrestricted denominators or linear forms rather than restricted base-$g$ exponents $v_g$ or digit runs. Table~\ref{tab:comparison} summarizes the landscape.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of Theorem~\ref{thm:main} and Corollary~\ref{cor:digits} with prior results.}
+  \label{tab:comparison}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Target constant & Unrestricted $\mu(\xi)$ & Restricted $|\xi - p/g^n|$ & $v_g(\xi)$ & Max $0$/$(g{-}1)$ run bound \\
+    \midrule
+    Algebraic irrational $\alpha$ & $2$ \cite{Roth1955} & $\nu > 1$ for all $g \ge 2$ \cite{Ridout1957} & $0$ & $o(n)$ \\
+    $\log(1 - a/b)$ ($b$ large) & $2$ \cite{LiuJiangZhang2026}$^\dagger$ & $\Lambda(a,b,c)+\varepsilon$, base $bc$ \cite{Rivoal2007} & $\le \Lambda - 1$ (base $bc$) & $(\Lambda - 1 + o(1))n$ \\
+    $e$ & $2$ \cite{Davis1978} & $\nu > 2$ (from $\mu(e) = 2$) & $\le 1$ & $(1 + o(1))n$ \\
+    $\pi$ (integral methods) & $\le 6.0446$ \cite{MoorRieck2026}$^\ddagger$ & $\nu > 6.0446$ & $\le 5.0446$ & $(5.0446 + o(1))n$ \\
+    $\pi$ ($\mu(\pi) = 2$ alone) & $2$ \cite{OAI2026}$^*$ & $\nu > 2$ & $\le 1$ & $(1 + o(1))n$ \\
+    $\pi$ (This work) & $2$ (unchanged) & $\nu > 1$ for all $g \ge 2$ (Thm.~\ref{thm:main})$^*$ & $0$ & $o(n)$ \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \noindent\scriptsize $^*$Relies on OpenAI's $\mu(\pi)=2$ interpolation and analytic modules~\cite{OAI2026} (formally verified in Lean~4, not yet human peer-reviewed) in the $1 < \nu$ regime (Section~\ref{sec:overview}). $^\dagger$Oct.~2026 unrefereed arXiv preprint (author-reported Lean verification). $^\ddagger$Initial release 3~Oct.~2026, arXiv Nov.~2026 (Lean~4--verified assuming the prime number theorem).
+\end{table}
+
+\section{Dependence on \texttt{PiExponent}, Generalization, and Proof Overview}
+\label{sec:overview}
+
+\subsection{Status of assumptions and the exact dependency boundary}
+\label{subsec:dependency}
+
+We state clearly what is proved here and what is inherited from OpenAI's repository~\cite{OAI2026}:
+\begin{enumerate}
+  \item \emph{Kernel verification and axioms.} Theorem~\ref{thm:main} and Corollary~\ref{cor:digits} use no unproven conjectures (such as Schanuel's conjecture or Hypothesis~A). In Lean~4.34.1, the complete transitive proof dependencies of \texttt{OAI.PiExponent.SameBase.main}---through Mathlib and the imported modules of OpenAI's \texttt{PiExponent} library---are kernel-checked down to \texttt{[propext, Classical.choice, Quot.sound]} with zero \texttt{sorry}.
+  \item \emph{Mathematical reliance on an unrefereed preprint.} OpenAI's proof of $\mu(\pi) = 2$~\cite{OAI2026} has not yet undergone human specialist peer review. Moreover, rather than invoking the top-level theorem \texttt{OAI.PiExponent.main} (which is locked at $\nu > 2$), we generalize OpenAI's parameter structure by adding one real field \texttt{tau} and invoke OpenAI's internal geometric interpolation and analytic upper-bound theorems in the wider regime $1 < \nu \le 2$ with $\tau \ne \theta$.
+\end{enumerate}
+
+Let $\Lambda = \log 4 + 4$ (\texttt{Arithmetic.lcmConstant}, coming from Mathlib's Chebyshev $\psi$-bound $\psi(n) \le (\log 4 + 4)n$; OpenAI's companion manuscript uses $4\log 2$) and $c = (\log 2)/4$ (\texttt{DeterminantContradiction.collisionConstant}). Fix $\nu > 0$. OpenAI's structure \texttt{Parameters $\nu$} consists of rational numbers $\theta, A, B, C \in \QQ$ and real numbers $\eta, \tau \in \RR$ satisfying
+\begin{equation}\label{eq:params}
+\begin{gathered}
+  0 < \theta < A < B < 1, \qquad C > 1, \qquad B < \frac{1}{C}, \qquad B < C\theta < 1, \\
+  0 < \eta < 1, \qquad 1 - \tau < \nu(A - \theta), \qquad 0 < \nu\bigl(A(1 - \eta) - \theta\bigr) - (1 - \tau).
+\end{gathered}
+\end{equation}
+In OpenAI's original file \texttt{Approximation/Parameters.lean}, the last two inequalities had $\theta$ in place of $\tau$; introducing $\tau$ separates the arithmetic lower-bound target $-(1 - \tau)$ from the geometric parameter $\theta$, while OpenAI's original case is recovered identically by setting $\tau = \theta$.
+
+From base parameters $P \in \texttt{Parameters}\,\nu$, an admissible data package $d \in \texttt{FixedData}\,\nu$ (the pinned structure \texttt{AdmissibleParameters $\nu$ $\Lambda$ $c$} in \nolinkurl{Approximation/AdmissibleParameters.lean}) packages:
+\begin{itemize}
+  \item positive margins $\varepsilon_0 \le \frac{1}{2}$ with $\varepsilon_0 < \nu(A(1-\eta) - \theta) - (1 - \tau)$, and scale $F_0 > 2/\theta$ with $\nu/F_0 < \varepsilon_0/3$;
+  \item dimension $m \ge 1$, center multiplicity $K = \lfloor C^m \rfloor \ge 1$, column and row time weights $w_0 = B^{-m}$ and $v_0 = 2K\theta^m w_0$ (so $K(w_0/v_0)\theta^m = \frac{1}{2}$ and $K\theta^m < 1$), and rational separation $\sigma > 0$ satisfying the three $\sigma$-margin inequalities of \texttt{AdmissibleParameters} (bounding $\sigma$ against the volume and dimension slack);
+  \item $m$ rational approximations $p_i/q_i$ ($1 \le i \le m$; indexed by $0$-based \texttt{Fin m} in Lean) with $q_i \ge 2$, $p_i \ne 0$, $|\pi - p_i/q_i| \le q_i^{-\nu}$, and normalized weights $w_i = \lceil \log q_i \rceil$ satisfying $w_* := \min_{1 \le i \le m} w_i \ge 1$, the rapid separation growth predicate \texttt{SeparatedWeightGrowth} of \texttt{Approximation/AdmissibleParameters.lean}, and the combined error and collision margins
+  \begin{equation}\label{eq:error-margins}
+    E_{\mathrm{ar}} + E_{\mathrm{an}} < \varepsilon_0 < \nu\bigl(A(1-\eta) - \theta\bigr) - (1 - \tau),
+    \qquad
+    1 + E_{\mathrm{ar}} + E_{\mathrm{an}} < c L,
+  \end{equation}
+  where $L = \frac{\eta^2 K \theta^m}{(m+1)v_0 A^m} = \frac{\eta^2 (B/A)^m}{2(m+1)}$, and the error terms are
+  \begin{align*}
+    E_{\mathrm{ar}} &= \frac{\Lambda F_0 m}{v_0} + \Lambda \sum_{i=1}^{m} \frac{1}{w_i} + \frac{\theta}{w_*}, \\
+    E_{\mathrm{tr}} &= \frac{\nu}{F_0} + \frac{\log 2}{v_0} + \frac{\log 4 + \log(2K) + \nu}{w_*}, \\
+    E_{\mathrm{hol}} &= \frac{100 K}{w_0} + \frac{\log 2}{v_0} + \frac{\log(200K)}{w_*}, \qquad E_{\mathrm{an}} = E_{\mathrm{tr}} + E_{\mathrm{hol}}.
+  \end{align*}
+\end{itemize}
+(In Lean, \texttt{Fin m} indexes the $m$ approximations $0$-based while $w_0$ is the time weight; throughout this paper we index the $m$ approximation coordinates by $i \in \{1,\dots,m\}$ so $w_0$ is reserved unambiguously for the time weight.)
+
+For a fixed degree parameter $H > 0$, define the column index set $\mathrm{Col}(d, H)$ and row index set $\mathrm{Row}(d, H)$:
+\begin{align*}
+  \mathrm{Col}(d, H) &:= \Bigl\{(h, \alpha) \in \NN \times \NN^m : w_0 h + \sum_{i=1}^m w_i \alpha_i \le H\Bigr\}, \\
+  \mathrm{Row}(d, H) &:= \Bigl\{(j, s, \beta) \in \{0,\dots,K-1\} \times \NN \times \NN^m : v_0 s + \frac{1}{\theta}\sum_{i=1}^m w_i \beta_i < H\Bigr\}.
+\end{align*}
+Note that $(0, 0, 0) \in \mathrm{Row}(d, H)$ for every $H > 0$, so $M_H := |\mathrm{Row}(d, H)| \ge 1$. Write $w\cdot u := \sum_{i=1}^m w_i u_i$. Let $T_i := \lceil F_0 w_i / v_0 \rceil$ and $G_i(t) := \sum_{1 \le r < T_i} \frac{(-1)^{r+1}}{r} t^r$. The interpolation matrix $\mathcal{M}_H \in \CC^{\mathrm{Row}(d,H) \times \mathrm{Col}(d,H)}$ has entry at row $\rho = (j, s, \beta)$ and column $\sigma = (h, \alpha)$ given by
+\begin{equation}\label{eq:entry-def}
+  (\mathcal{M}_H)_{\rho,\sigma} := [t^s u^\beta] \, (1+t)^h \prod_{i=1}^m \bigl(j r_i + G_i(t) + u_i\bigr)^{\alpha_i}, \qquad r_i := \frac{2\ii p_i}{q_i}.
+\end{equation}
+Any full-row minor determined by $\mathrm{sel} : \mathrm{Row}(d, H) \to \mathrm{Col}(d, H)$ is denoted $\Delta_H(\mathrm{sel}) := \det\bigl((\mathcal{M}_H)_{\rho,\mathrm{sel}(\sigma)}\bigr)_{\rho,\sigma \in \mathrm{Row}(d,H)}$.
+
+Alongside OpenAI's upstream selection, simplex-counting, and denominator-clearing lemmas, our proof relies on two main imported results from OpenAI's formalization~\cite{OAI2026}, generalized from $2 < \nu$ to $1 < \nu$ inside \texttt{Approximation/\allowbreak DeterminantContradiction.lean}:
+\begin{enumerate}
+  \item \textbf{Global interpolation} (\texttt{OAI.\allowbreak PiExponent.\allowbreak AdmissibleMatrix\allowbreak Interpolation.\allowbreak globalInterpolation}, proved in \texttt{Approximation/\allowbreak AdmissibleMatrix\allowbreak Geometry.lean}): for every $\nu > 1$, every $d \in \texttt{FixedData}\,\nu$, and every $L_0 \in \RR$, there exists $H \ge L_0$ such that the linear map defined by $\mathcal{M}_H$ is surjective (hence $\mathcal{M}_H$ admits a full-row minor $\Delta_H(\mathrm{sel}) \ne 0$).
+  \item \textbf{Analytic aggregate} (\texttt{LiteralAnalytic.analyticAggregate}): for every $\nu > 1$ and every $d \in \texttt{FixedData}\,\nu$, there exists a function $\varepsilon_H$ with $\varepsilon_H \to 0$ as $H \to \infty$ such that for all sufficiently large $H$ and every minor $\Delta_H(\mathrm{sel}) \ne 0$,
+  \begin{equation}\label{eq:analytic-aggregate}
+    \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \le E_{\mathrm{an}} + \varepsilon_H + \max\Bigl(-L_H^{\mathrm{col}},\, -\nu\bigl(A(1-\eta) - \bar{b}_H\bigr)\Bigr),
+  \end{equation}
+  where $\bar{b}_H := \frac{1}{M_H H}\sum_{\rho \in \mathrm{Row}(d,H)} w\cdot\beta_\rho \in [0, \theta]$ is the mean row weight, and the collision rate $L_H^{\mathrm{col}} := c\eta^2 M_H / (H \cdot \#\{a \in \NN^m : w\cdot a \le AH\})$ satisfies $\lim_{H\to\infty} L_H^{\mathrm{col}} = c L$.
+\end{enumerate}
+
+Inspection of the upstream modules confirms why both statements remain valid for $1 < \nu$ and arbitrary $\tau$:
+\begin{itemize}
+  \item \texttt{OAI.\allowbreak PiExponent.\allowbreak AdmissibleMatrixInterpolation.\allowbreak globalInterpolation} immediately discards the $\nu$ hypothesis (\texttt{intro $\nu$ \us\ d}) and never reads $\tau$, \texttt{approximation\us gap}, \texttt{gap\us pos}, or \texttt{epsilon\us lt\us gap}; its proof in \texttt{AdmissibleJetSurjectivity} uses only the rational volume bounds $K\theta^m < 1$ and $K(w_0/v_0)\theta^m = \frac{1}{2}$, $F_0 > 2/\theta$, $\sigma$-margins, separated weight growth, and distinctness of centers ($p_i \ne 0$, $q_i \ge 2$).
+  \item \texttt{LiteralAnalytic.analyticAggregate} calls \texttt{actual\us minor\us analytic\us bound} and \texttt{norm\us actual\us summand\us le}, which explicitly require only $\nu \ge 0$ (using $|\pi - p_i/q_i| \le q_i^{-\nu}$ and $0 \le \nu$ in \texttt{DeterminantAnalyticBound.\allowbreak two\us alternative\us exponent}) and never inspect $\tau$ or the gap fields.
+  \item Non-vacuity of the base structure \texttt{Parameters $\nu$} for $1 < \nu \le 2$ is established constructively by Lemma~\ref{lem:E} (and for all $\nu > 0$ in \texttt{ParametersNonempty.lean}; note that an informal comment in that file refers to \texttt{FixedData}, whereas the formalized theorem proves \texttt{Nonempty (Parameters $\nu$)}); the full package $d \in \texttt{FixedData}\,\nu$ is constructed only under the cofinal-bad-approximation contradiction hypothesis via \texttt{exists\us admissible\us parameters\us of\us base\us of\us pred} in Section~\ref{subsec:proof-thm1}.
+\end{itemize}
+Table~\ref{tab:upstream-diff} lists the exact five-file modification to OpenAI's codebase ($+76 / -29$ lines); \texttt{OAI/\allowbreak NumberTheory/\allowbreak PiExponent/\allowbreak Main.lean}, \texttt{Statement.lean}, and \texttt{ComparatorChallenges/\allowbreak PiExponent.lean} are completely untouched.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exact upstream modifications under \texttt{Approximation/} ($+76 / -29$ lines vs.\ commit \texttt{3344da599}).}
+  \label{tab:upstream-diff}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    Modified file & Role of change \\
+    \midrule
+    \texttt{Parameters.lean} & Adds field \texttt{tau : $\RR$}; replaces $\theta$ with $\tau$ in \texttt{approximation\_gap} and \texttt{gap\_pos}; preserves \texttt{exists\_parameters} via \texttt{exists\_parameters\_tau\_eq\_theta} ($\tau = \theta$). \\
+    \texttt{AdmissibleParameters.lean} & Imports \texttt{SameBase.RestrictedSelection}; uses \texttt{base.tau} in gap inequalities; generalizes \texttt{exists\_admissible\_parameters} to arbitrary base parameters, $\nu > 0$, denominator predicate \texttt{Good}, and label-ratio bound $\delta$. \\
+    \texttt{DeterminantContradiction.lean} & Quantifies \texttt{GlobalInterpolationStatement} and \texttt{AnalyticAggregateStatement} over $1 < \nu$; passes $\tau = \theta$ explicitly to recover \texttt{OAI.PiExponent.main}. \\
+    \texttt{AdmissibleMatrixInterpolation.lean} & Relaxes $2 < \nu$ to $1 < \nu$ in \texttt{globalInterpolation\us of\us eventual\us packets}. \\
+    \texttt{AdmissibleMatrixGeometry.lean} & Relaxes $2 < \nu$ to $1 < \nu$ in \texttt{globalInterpolation\us of\us eventual\us jetRestriction}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Why $\bar{b}$ cancels and why $\nu > 1$ is the rounding threshold}
+\label{subsec:intuition}
+
+Before giving the full proofs, it is illuminating to see why OpenAI's unrestricted argument stops at $\nu > 2$ while the same-base divisibility argument reaches every $\nu > 1$---and why it cannot cross $\nu = 1$.
+
+In OpenAI's unrestricted proof~\cite{OAI2026}, clearing denominators in $\Delta_H$ yields a matrix over $\ZZ[\ii]$ whose nonzero determinant has modulus at least $1$, giving the arithmetic lower bound
+\[
+  \frac{\log|\Delta_H|}{M_H H} \ge -(1 - \bar{b}_H) - E_{\mathrm{ar}}.
+\]
+Comparing this against the analytic upper bound~\eqref{eq:analytic-aggregate} uniformly over $\bar{b}_H \in [0,\theta]$ requires
+\[
+  \nu\bigl(A(1-\eta) - \theta\bigr) > 1 - \theta, \qquad\text{i.e.,}\qquad \nu > \frac{1 - \theta}{A(1-\eta) - \theta}
+\]
+when $A(1-\eta) > \theta$; letting $\eta \downarrow 0$ yields the necessary condition $\nu > (1 - \theta)/(A - \theta)$. Simultaneously, the dimension-error and collision limits require $CB < 1$, $B < C\theta$, and $A < B$, which force $A^2 < B^2 < \theta$ and hence
+\[
+  \frac{1 - \theta}{A - \theta} > \frac{1 - \theta}{\sqrt{\theta} - \theta} = 1 + \frac{1}{\sqrt{\theta}} > 2.
+\]
+
+When all chosen denominators share a common base $q_i = g^{n_i}$, expanding the cleared determinant row-by-row over shifted pure rows $(j_\rho, \sigma'_\rho, b_\rho)$ with $b_\rho = \beta_\rho + k_\rho$ pushes the shifted weights $w\cdot b_\rho$ into the column simplex $[0, H]$. Fix $m$ and the admissible data first, and let $H \to \infty$: because distinct labels are forced for any nonvanishing pure determinant, the fraction $C_B(H)/M_H$ of labels of weight $\le BH$ tends to $\rho_m := 2(m+1)K B^m > 0$ (Lemma~\ref{lem:counting-limit}), so the normalized divisibility gain approaches $B(1 - \rho_m) - \bar{b}_H - 1/w_*$. Adding this to $-(1 - \bar{b}_H) - E_{\mathrm{ar}}$ cancels $\bar{b}_H$ identically and yields
+\[
+  \frac{\log|\Delta_H|}{M_H H} \ge -(1 - B) - B\rho_m - E_{\mathrm{ar}} - \frac{1}{w_*} + o_{H \to \infty}(1).
+\]
+Choosing $m$ large (before taking $H \to \infty$) makes $\rho_m \le 2(m+1)(CB)^m$ arbitrarily small because $CB < 1$, while choosing large denominators makes $1/w_*$ arbitrarily small. Thus $1 - \theta$ is replaced by $1 - B$. Because $B$ sits above $A$, the necessary condition as $\eta \downarrow 0$ drops to $\nu > (1 - B)/(A - \theta)$, which tends to $1$ as $\theta, A, B, C \to 1$ at suitable linear rates in $\delta$ (Lemma~\ref{lem:E}). On the other hand, the constraints $A < B$, $B < 1/C$, $B < C\theta$, and $B < 1$ in~\eqref{eq:params} always imply $B^2 < \theta$, whence $A - \theta < B - B^2 = B(1 - B)$ and
+\[
+  \frac{1 - B}{A - \theta} > \frac{1 - B}{B(1 - B)} = \frac{1}{B} > 1.
+\]
+Thus the geometric hypotheses preserve the exact rounding threshold $\nu > 1$ of Proposition~\ref{prop:sharpness}.
+
+\section{Row-Expansion Divisibility: Proof of Lemma~C}
+\label{sec:lemmaC}
+
+This section establishes the finite-degree same-base arithmetic lower bound (Lemma~C), corresponding to \texttt{DetDivisibility.lean}, \texttt{EntryExpansion.lean}, \texttt{LabelCounting.lean}, and \texttt{ArithmeticBound.lean}.
+
+\subsection{Abstract row-expansion divisibility}
+\label{subsec:det-div}
+
+The classical approach to extracting a common factor from a determinant of sums uses the Cauchy--Binet formula together with an auxiliary bijection between rows and shifted indices. In our setting, row-by-row multilinearity directly yields a cleaner identity with automatically nonnegative base-$g$ exponents.
+
+\begin{lemma}[Row-expansion divisibility; \texttt{DetDivisibility.lean}]
+\label{lem:det-div}
+Let $\iota$ be a finite index set, and for each $\rho \in \iota$ let $\delta_\rho$ be a finite index set. Suppose $N \in \CC^{\iota \times \iota}$ admits an expansion
+\begin{equation}\label{eq:row-sum-shape}
+  N_{\rho,\sigma} = \sum_{t \in \delta_\rho} g^{e_\rho(t)} z_\rho(t)\, C_\rho(t, \sigma) \qquad (\rho, \sigma \in \iota),
+\end{equation}
+where $g \in \NN_{\ge 1}$, $e_\rho(t) \in \NN$, $z_\rho(t) \in \ZZ[\ii]$, and $C_\rho(t,\sigma) \in \ZZ[\ii]$. Let $\mathcal{F} := \prod_{\rho \in \iota} \delta_\rho$ denote the set of row-choice functions.
+\begin{enumerate}
+  \item \emph{(\texttt{det\_row\_expansion})} One has
+  \begin{equation}\label{eq:det-row-exp}
+    \det N = \sum_{f \in \mathcal{F}} g^{\sum_{\rho \in \iota} e_\rho(f(\rho))} \Bigl(\prod_{\rho \in \iota} z_\rho(f(\rho))\Bigr) \det\bigl(C_\rho(f(\rho), \sigma)\bigr)_{\rho,\sigma \in \iota}.
+  \end{equation}
+  \item \emph{(\texttt{le\_log\_norm\_det\_of\_row\_expansion})} Suppose $\det N \ne 0$ and there exists $\mathcal{B}_0 \in \RR$ such that for every $f \in \mathcal{F}$ with $\det(C_\rho(f(\rho),\sigma))_{\rho,\sigma} \ne 0$,
+  \[
+    \Bigl(\sum_{\rho \in \iota} e_\rho(f(\rho))\Bigr)\log g \ge \mathcal{B}_0.
+  \]
+  Then $\log |\det N| \ge \mathcal{B}_0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) follows immediately from row multilinearity of the determinant (\texttt{Matrix\allowbreak Translation.\allowbreak det\us dependent\us row\us sum}) applied to the vectors $t \mapsto g^{e_\rho(t)} z_\rho(t) \bigl(C_\rho(t, \sigma)\bigr)_{\sigma \in \iota}$, after factoring the scalar $\prod_{\rho \in \iota} g^{e_\rho(f(\rho))} z_\rho(f(\rho))$ out of each row determinant.
+
+For Part~(2), since $\det N \ne 0$,~\eqref{eq:det-row-exp} implies that the set
+\[
+  \mathcal{S} := \bigl\{f \in \mathcal{F} : \det(C_\rho(f(\rho),\sigma))_{\rho,\sigma} \ne 0\bigr\}
+\]
+is nonempty. Let $E := \min_{f \in \mathcal{S}} \sum_{\rho \in \iota} e_\rho(f(\rho)) \in \NN$, attained at some $f_0 \in \mathcal{S}$. For every $f \in \mathcal{S}$, we have $\sum_\rho e_\rho(f(\rho)) - E \ge 0$, so
+\[
+  W := \sum_{f \in \mathcal{S}} g^{\sum_\rho e_\rho(f(\rho)) - E} \Bigl(\prod_{\rho \in \iota} z_\rho(f(\rho))\Bigr) \det\bigl(C_\rho(f(\rho),\sigma)\bigr) \in \ZZ[\ii]
+\]
+satisfies $\det N = g^E W$. Since $\det N \ne 0$, we have $W \ne 0$, hence $|W|^2 \in \ZZ_{\ge 1}$ and $|W| \ge 1$. Taking norms and logarithms gives
+\[
+  \log|\det N| = E \log g + \log|W| \ge E \log g = \Bigl(\sum_{\rho \in \iota} e_\rho(f_0(\rho))\Bigr)\log g \ge \mathcal{B}_0. \qedhere
+\]
+\end{proof}
+
+Applying Lemma~\ref{lem:det-div} to a row- and column-scaled matrix $N_{\rho,\sigma} = r_\rho c_\sigma A_{\rho,\sigma}$ with $r_\rho, c_\sigma > 0$ and $\det A \ne 0$ immediately yields the clearing bound (\texttt{cleared\_det\_log\_bound\_with\_power}):
+\begin{equation}\label{eq:cleared-det-power}
+  \log|\det A| \ge \mathcal{B}_0 - \sum_{\rho \in \iota} \log r_\rho - \sum_{\sigma \in \iota} \log c_\sigma.
+\end{equation}
+
+\subsection{Expansion of a cleared matrix entry into pure functionals}
+\label{subsec:entry-exp}
+
+Let $L_i := \lcm(1, \dots, T_i)$ (with $L_i = 1$ if $T_i = 0$, matching \texttt{Nat.lcmUpto (T i)}). Since $G_i(t) = \sum_{1 \le r < T_i} \frac{(-1)^{r+1}}{r} t^r$, every coefficient of $L_i G_i(t)$ is a rational integer. Given $e = (e_1,\dots,e_m) \in \NN^m$ (later taken as $e_i = \lfloor H/w_i \rfloor$), define for $(j, s, \beta)$, $(h, \alpha)$, $0 \le \sigma' \le s$, and $b \in \NN^m$ the pure functional $\mathrm{pureEntry}(p, j, \sigma', b; h, \alpha) \in \ZZ[\ii]$ piecewise by
+\begin{equation}\label{eq:pure-entry}
+  \mathrm{pureEntry}(p, j, \sigma', b; h, \alpha) :=
+  \begin{cases}
+    \displaystyle \binom{h}{\sigma'} \Bigl(\prod_{i=1}^m \binom{\alpha_i}{b_i}\Bigr) \prod_{i=1}^m (2\ii j p_i)^{\alpha_i - b_i} & \text{if } b_i \le \alpha_i \text{ for all } i, \\[8pt]
+    0 & \text{otherwise},
+  \end{cases}
+\end{equation}
+using the standard polynomial convention $0^0 = 1$ (matching Lean's truncated \texttt{Nat} subtraction together with $\binom{\alpha_i}{b_i} = 0$ for $b_i > \alpha_i$). Define the row-only expansion scalar
+\begin{equation}\label{eq:exp-scalar}
+  \mathrm{expansionScalar}(T, e, s, \beta, \sigma', k) := \Bigl(\prod_{i=1}^m L_i^{e_i}\Bigr) \Bigl(\prod_{i=1}^m \binom{\beta_i + k_i}{k_i}\Bigr) \cdot [t^{s-\sigma'}]\prod_{i=1}^m G_i(t)^{k_i}.
+\end{equation}
+Because $k_i \le e_i$ and $L_i G_i(t) \in \ZZ[t]$, the polynomial $\bigl(\prod_i L_i^{e_i}\bigr)\prod_i G_i(t)^{k_i} = \prod_i L_i^{e_i - k_i}(L_i G_i(t))^{k_i}$ lies in $\ZZ[t]$, so $\mathrm{expansionScalar}(T, e, s, \beta, \sigma', k) \in \ZZ \subset \ZZ[\ii]$ (\texttt{expansionScalar\_mem}). Note that $\mathrm{expansionScalar}$ is independent of the column $(h,\alpha)$, whereas $\mathrm{pureEntry}$ depends on the row only through the label $(j, \sigma', b)$ and depends on the approximations only through the numerators $p_1,\dots,p_m$.
+
+\begin{lemma}[Cleared entry expansion; \texttt{cleared\_entry\_expansion}]
+\label{lem:entry-exp}
+Let $q_1,\dots,q_m \in \NN_{\ge 1}$, $p_1,\dots,p_m \in \ZZ$, and suppose $\alpha_i \le e_i$ for all $1 \le i \le m$. Then the cleared entry of~\eqref{eq:entry-def} satisfies
+\begin{multline}\label{eq:cleared-entry-exp}
+  \Bigl(\prod_{i=1}^m L_i^{e_i}\Bigr) \frac{\prod_{i=1}^m q_i^{\alpha_i}}{\prod_{i=1}^m q_i^{\beta_i}} (\mathcal{M}_H)_{(j,s,\beta),(h,\alpha)} \\
+  = \sum_{\sigma'=0}^s \sum_{0 \le k \le e} \Bigl(\prod_{i=1}^m q_i^{k_i}\Bigr)\, \mathrm{expansionScalar}(T,e,s,\beta,\sigma',k)\, \mathrm{pureEntry}(p, j, \sigma', \beta + k; h, \alpha).
+\end{multline}
+\end{lemma}
+
+\begin{proof}
+If $\beta_{i_0} > \alpha_{i_0}$ for some index $i_0$, then $\binom{\alpha_{i_0}}{\beta_{i_0}} = 0$ makes the left-hand side of~\eqref{eq:cleared-entry-exp} vanish, and for every $k \in \NN^m$ we have $\beta_{i_0} + k_{i_0} > \alpha_{i_0}$, so $\mathrm{pureEntry}(p, j, \sigma', \beta+k; h, \alpha) = 0$ by~\eqref{eq:pure-entry}.
+
+Assume now that $\beta_i \le \alpha_i$ for all $i$. By definition of~\eqref{eq:entry-def}, extracting $[u^\beta]$ from $\prod_{i=1}^m (j r_i + G_i(t) + u_i)^{\alpha_i}$ and clearing $q_i^{\alpha_i - \beta_i}$ via $q_i \cdot j r_i = 2\ii j p_i$ gives
+\[
+  \frac{\prod_{i=1}^m q_i^{\alpha_i}}{\prod_{i=1}^m q_i^{\beta_i}}(\mathcal{M}_H)_{(j,s,\beta),(h,\alpha)}
+  = \Bigl(\prod_{i=1}^m \binom{\alpha_i}{\beta_i}\Bigr) [t^s]\Bigl((1+t)^h \prod_{i=1}^m \bigl(2\ii j p_i + q_i G_i(t)\bigr)^{\alpha_i - \beta_i}\Bigr).
+\]
+Expanding each factor $(2\ii j p_i + q_i G_i(t))^{\alpha_i - \beta_i}$ by the binomial theorem over $0 \le k_i \le \alpha_i - \beta_i$ (so every exponent $\alpha_i - \beta_i - k_i$ is nonnegative) together with $[t^s]((1+t)^h P(t)) = \sum_{\sigma'=0}^s \binom{h}{\sigma'} [t^{s-\sigma'}]P(t)$ transforms the right-hand side into
+\[
+  \sum_{\sigma'=0}^s \sum_{0 \le k \le \alpha - \beta} \Bigl(\prod_{i=1}^m \binom{\alpha_i}{\beta_i}\binom{\alpha_i-\beta_i}{k_i} (2\ii j p_i)^{\alpha_i-\beta_i-k_i} q_i^{k_i}\Bigr) \binom{h}{\sigma'} [t^{s-\sigma'}]\prod_{i=1}^m G_i(t)^{k_i}.
+\]
+Applying the elementary binomial identity
+\[
+  \binom{\alpha_i}{\beta_i}\binom{\alpha_i - \beta_i}{k_i} = \binom{\alpha_i}{\beta_i + k_i}\binom{\beta_i + k_i}{k_i}
+\]
+(\texttt{choose\_mul\_choose\_sub}), multiplying by $\prod_{i=1}^m L_i^{e_i}$, and padding each index $k_i$ from $\alpha_i - \beta_i$ to $e_i \ge \alpha_i \ge \alpha_i - \beta_i$ (where every added term has $\beta_i + k_i > \alpha_i$ and hence vanishes identically by~\eqref{eq:pure-entry}) yields~\eqref{eq:cleared-entry-exp}.
+\end{proof}
+
+\subsection{Label counting and shift log-cost}
+\label{subsec:label-shift}
+
+We record the two elementary estimates that turn row injectivity into a lower bound on base-$g$ powers.
+
+\begin{lemma}[Pigeonhole weight bound; \texttt{sum\_weight\_ge\_of\_injective\_labels}]
+\label{lem:pigeonhole}
+Let $\iota$ be finite, let $\mathrm{label} : \iota \to \Lambda$ be injective, and let $W : \Lambda \to \RR$ satisfy $W(\mathrm{label}(\rho)) \ge 0$ for all $\rho \in \iota$. Suppose $\tau' \ge 0$ and $S \subset \Lambda$ is a finite set containing $\{\mathrm{label}(\rho) : \rho \in \iota,\, W(\mathrm{label}(\rho)) \le \tau'\}$. Then
+\[
+  \sum_{\rho \in \iota} W(\mathrm{label}(\rho)) \ge \tau' \bigl(|\iota| - |S|\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $\iota_{\mathrm{low}} := \{\rho \in \iota : W(\mathrm{label}(\rho)) \le \tau'\}$. By injectivity of $\mathrm{label}$ into $S$, we have $|\iota_{\mathrm{low}}| \le |S|$. Every $\rho \in \iota \setminus \iota_{\mathrm{low}}$ satisfies $W(\mathrm{label}(\rho)) > \tau'$, and the remaining summands are nonnegative, so
+\[
+  \sum_{\rho \in \iota} W(\mathrm{label}(\rho)) \ge \sum_{\rho \in \iota \setminus \iota_{\mathrm{low}}} \tau' = \tau'(|\iota| - |\iota_{\mathrm{low}}|) \ge \tau'(|\iota| - |S|).
+\]
+(Note that the inequality holds trivially when $|S| > |\iota|$, since then $\tau'(|\iota| - |S|) \le 0 \le \sum_{\rho \in \iota} W(\mathrm{label}(\rho))$.)
+\end{proof}
+
+\begin{lemma}[Shift log-cost; \texttt{shift\_log\_cost\_lower}]
+\label{lem:shift-cost}
+Assume $q_i = g^{n_i} \ge 2$ for $1 \le i \le m$, $w_i = \lceil \log q_i \rceil \ge w_* > 0$, and $\beta, k \in \NN^m$ satisfy $w\cdot(\beta + k) \le H$. Then
+\[
+  \Bigl(\sum_{i=1}^m n_i k_i\Bigr)\log g \ge w\cdot(\beta + k) - w\cdot\beta - \frac{H}{w_*}.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $w_i = \lceil \log q_i \rceil < \log q_i + 1 = n_i \log g + 1$, we have $n_i \log g \ge w_i - 1$ for every $i$. Moreover,
+\[
+  \sum_{i=1}^m k_i \le \sum_{i=1}^m (\beta_i + k_i) \le \frac{1}{w_*} \sum_{i=1}^m w_i(\beta_i + k_i) \le \frac{H}{w_*}.
+\]
+Multiplying $n_i \log g \ge w_i - 1$ by $k_i \ge 0$ and summing over $i$ gives
+\[
+  \Bigl(\sum_{i=1}^m n_i k_i\Bigr)\log g \ge \sum_{i=1}^m k_i(w_i - 1) = w\cdot(\beta+k) - w\cdot\beta - \sum_{i=1}^m k_i \ge w\cdot(\beta+k) - w\cdot\beta - \frac{H}{w_*}. \qedhere
+\]
+\end{proof}
+
+\subsection{Finite-degree same-base arithmetic bound}
+\label{subsec:lemmaC-finite}
+
+For any cutoff $A' \ge 0$ and degree $H > 0$, define the low-weight label count (\texttt{lowLabelCount}):
+\begin{equation}\label{eq:low-label-count}
+  C_{A'}(H) := K \bigl(\lfloor H/w_0 \rfloor + 1\bigr) \cdot \#\bigl\{b \in \NN^m : w\cdot b \le A' H\bigr\}.
+\end{equation}
+
+\begin{proposition}[Lemma~C, finite form; \texttt{selectedMinor\us sameBase\us arithmetic\us lower\us bound}]
+\label{prop:lemmaC-finite}
+Let $d \in \texttt{FixedData}\,\nu$ have denominators $q_i = g^{n_i} \ge 2$ for some integer $g \ge 2$ and $n_i \in \NN$. Let $H > 0$, $A' \ge 0$, and let $\Delta_H(\mathrm{sel}) \ne 0$ be any nonzero full-row minor of $\mathcal{M}_H$ of size $M_H = |\mathrm{Row}(d, H)|$. Then
+\begin{equation}\label{eq:lemmaC-finite}
+  \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \ge -\Bigl(1 - A'\Bigl(1 - \frac{C_{A'}(H)}{M_H}\Bigr)\Bigr) - \Bigl(E_{\mathrm{ar}} + \frac{1}{w_*}\Bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Set $e_i := \lfloor H/w_i \rfloor$. For every column $(h, \alpha) \in \mathrm{Col}(d, H)$, $w\cdot \alpha \le H$ forces $\alpha_i \le e_i$. Put $D_H := \prod_{i=1}^m L_i^{e_i}$, and scale row $\rho = (j_\rho, s_\rho, \beta_\rho) \in \mathrm{Row}(d, H)$ by $r_\rho := D_H \prod_{i=1}^m q_i^{-\beta_{\rho,i}}$ and column $\sigma \in \mathrm{Row}(d, H)$ (selecting $(h_\sigma, \alpha_\sigma) := \mathrm{sel}(\sigma) \in \mathrm{Col}(d,H)$) by $c_\sigma := \prod_{i=1}^m q_i^{\alpha_{\sigma,i}}$. By Lemma~\ref{lem:entry-exp} and $q_i = g^{n_i}$, the scaled minor $N_{\rho,\sigma} := r_\rho c_\sigma (\mathcal{M}_H)_{\rho,\mathrm{sel}(\sigma)}$ satisfies
+\[
+  N_{\rho,\sigma} = \sum_{t = (\sigma', k) \in \delta_\rho} g^{\sum_{i=1}^m n_i k_i} \mathrm{expansionScalar}(T, e, s_\rho, \beta_\rho, \sigma', k)\, \mathrm{pureEntry}(p, j_\rho, \sigma', \beta_\rho + k; h_\sigma, \alpha_\sigma),
+\]
+where $\delta_\rho := \{0,\dots,s_\rho\} \times \prod_{i=1}^m \{0,\dots,e_i\}$.
+
+Now let $f(\rho) = (\sigma'_\rho, k_\rho) \in \delta_\rho$ be any choice function, put $b_\rho := \beta_\rho + k_\rho$, and suppose the pure matrix with $(\rho,\sigma)$-entry $\mathrm{pureEntry}(p, j_\rho, \sigma'_\rho, b_\rho; h_\sigma, \alpha_\sigma)$ has nonzero determinant. Define $\mathrm{label}(\rho) := (j_\rho, \sigma'_\rho, b_\rho) \in \NN \times \NN \times \NN^m$. We check two properties:
+\begin{enumerate}
+  \item \emph{Injectivity of $\mathrm{label}$.} If $\mathrm{label}(\rho) = \mathrm{label}(\rho')$ for $\rho \ne \rho'$, then row $\rho$ and row $\rho'$ of the pure matrix are entrywise identical, contradicting nonzero determinant.
+  \item \emph{Weight containment.} Since the pure determinant is nonzero, each row $\rho$ of the pure matrix has at least one nonzero entry at some $\sigma \in \mathrm{Row}(d, H)$. By~\eqref{eq:pure-entry}, $\binom{h_\sigma}{\sigma'_\rho} \ne 0$ and $\prod_{i=1}^m \binom{\alpha_{\sigma,i}}{b_{\rho,i}} \ne 0$, forcing $\sigma'_\rho \le h_\sigma$ and $b_{\rho,i} \le \alpha_{\sigma,i}$ for all $i$. Since $(h_\sigma, \alpha_\sigma) \in \mathrm{Col}(d, H)$ satisfies $w_0 h_\sigma + w\cdot \alpha_\sigma \le H$, it follows that
+  \[
+    \sigma'_\rho \le h_\sigma \le \lfloor H/w_0 \rfloor \qquad\text{and}\qquad w\cdot b_\rho \le w\cdot \alpha_\sigma \le H.
+  \]
+\end{enumerate}
+
+Let $S := \{0,\dots,K-1\} \times \{0,\dots,\lfloor H/w_0 \rfloor\} \times \{b \in \NN^m : w\cdot b \le A' H\}$, so $|S| = C_{A'}(H)$. Every $\rho$ with $w\cdot b_\rho \le A'H$ satisfies $\mathrm{label}(\rho) \in S$. By Lemma~\ref{lem:pigeonhole} with $W(j,\sigma',b) := w\cdot b$ and $\tau' := A'H$,
+\[
+  \sum_{\rho \in \mathrm{Row}(d,H)} w\cdot b_\rho \ge A' H \bigl(M_H - C_{A'}(H)\bigr).
+\]
+Applying Lemma~\ref{lem:shift-cost} to each $\rho$ (since $w\cdot b_\rho \le H$) and summing over $\rho \in \mathrm{Row}(d, H)$ yields
+\begin{align*}
+  \Bigl(\sum_{\rho \in \mathrm{Row}(d,H)} \sum_{i=1}^m n_i k_{\rho,i}\Bigr) \log g
+  &\ge \sum_{\rho} w\cdot b_\rho - \sum_{\rho} w\cdot\beta_\rho - M_H \frac{H}{w_*} \\
+  &\ge A' H \bigl(M_H - C_{A'}(H)\bigr) - \sum_{\rho} w\cdot\beta_\rho - M_H \frac{H}{w_*}.
+\end{align*}
+Applying~\eqref{eq:cleared-det-power} (from Lemma~\ref{lem:det-div}) with $\mathcal{B}_0$ equal to this right-hand side gives
+\begin{multline}\label{eq:clearing-intermediate}
+  \log|\Delta_H(\mathrm{sel})| \ge A' H \bigl(M_H - C_{A'}(H)\bigr) - \sum_{\rho} w\cdot\beta_\rho - M_H\frac{H}{w_*} \\
+  - M_H \log D_H - \sum_{\sigma} \sum_{i=1}^m \alpha_{\sigma,i} \log q_i + \sum_{\rho} \sum_{i=1}^m \beta_{\rho,i} \log q_i.
+\end{multline}
+Three standard estimates from OpenAI's arithmetic module~\cite{OAI2026} (\texttt{log\_denominator\_le}, \texttt{selected\_column\_log\_cost\_le}, and \texttt{row\_log\_cost\_lower}, using $\log L_i \le \Lambda T_i$ and $w\cdot\beta_\rho \le \theta H$) state:
+\begin{align*}
+  M_H \log D_H &\le M_H H \Bigl(\frac{\Lambda F_0 m}{v_0} + \Lambda \sum_{i=1}^m \frac{1}{w_i}\Bigr), \\
+  \sum_{\sigma} \sum_{i=1}^m \alpha_{\sigma,i}\log q_i &\le M_H H, \\
+  \sum_{\rho} \sum_{i=1}^m \beta_{\rho,i}\log q_i &\ge \sum_{\rho} w\cdot\beta_\rho - M_H H \frac{\theta}{w_*}.
+\end{align*}
+Substituting these three inequalities into~\eqref{eq:clearing-intermediate}, the row-weight sums $\pm \sum_\rho w\cdot\beta_\rho$ cancel identically. Dividing both sides by $M_H H > 0$ yields~\eqref{eq:lemmaC-finite}.
+\end{proof}
+
+\section{Counting Limit, Parameter Construction, and Proof of Theorem~\ref{thm:main}}
+\label{sec:proof-main}
+
+\subsection{Asymptotic label ratio}
+\label{subsec:counting-limit}
+
+Recall OpenAI's simplex asymptotics from \texttt{Approximation/\allowbreak MatrixCounting.lean}~\cite{OAI2026}: for fixed $K, v_0, \theta, A' > 0$ and $q_i \ge 2$,
+\begin{align*}
+  \lim_{H\to\infty} \frac{M_H}{H^{m+1}} &= \frac{K\theta^m}{(m+1)!\, v_0 \prod_{i=1}^m w_i}, \\
+  \lim_{H\to\infty} \frac{\#\{b \in \NN^m : w\cdot b \le A' H\}}{H^m} &= \frac{(A')^m}{m! \prod_{i=1}^m w_i}.
+\end{align*}
+
+\begin{lemma}[Asymptotic label ratio; \texttt{SameBase.tendsto\_lowLabel\_ratio}]
+\label{lem:counting-limit}
+Let $d \in \texttt{FixedData}\,\nu$ and $A' \in \QQ_{>0}$. As $H \to \infty$,
+\[
+  \lim_{H \to \infty} \frac{C_{A'}(H)}{M_H} = \frac{(m+1) v_0 (A')^m}{w_0 \theta^m} = 2(m+1) K (A')^m.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $\lim_{H\to\infty} (\lfloor H/w_0 \rfloor + 1)/H = 1/w_0$, multiplying by the quotient of the two simplex asymptotics above cancels $m!\prod_{i=1}^m w_i$ and yields $(m+1)v_0 (A')^m / (w_0 \theta^m)$. Substituting the volume identity $v_0 = 2K\theta^m w_0$ from \texttt{AdmissibleParameters.volume\_eq} gives $2(m+1)K (A')^m$.
+\end{proof}
+
+Taking $A' = B$ in Proposition~\ref{prop:lemmaC-finite} and Lemma~\ref{lem:counting-limit} immediately gives the eventual lower bound (\texttt{eventually\_sameBase\_lower\_bound}):
+
+\begin{corollary}[Lemma~C, eventual form]
+\label{cor:lemmaC-eventual}
+Let $g \in \NN_{\ge 2}$ be an integer base, let $d \in \texttt{FixedData}\,\nu$ satisfy $q_i = g^{n_i} \ge 2$ ($n_i \in \NN$) for all $1 \le i \le m$, and let $\tau_1 \in \RR$ satisfy
+\[
+  \tau_1 < B \bigl(1 - 2(m+1) K B^m\bigr).
+\]
+Then for all sufficiently large $H$ and every nonzero full-row minor $\Delta_H(\mathrm{sel}) \ne 0$,
+\begin{equation}\label{eq:lemmaC-eventual}
+  \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \ge -(1 - \tau_1) - \Bigl(E_{\mathrm{ar}} + \frac{1}{w_*}\Bigr).
+\end{equation}
+\end{corollary}
+
+\subsection{Base parameter construction for $\nu > 1$ (Lemma~E)}
+\label{subsec:lemmaE}
+
+We now construct valid base parameters $P \in \texttt{Parameters}\,\nu$ for every $\nu > 1$, replacing OpenAI's $2 < \nu$ lemma (\texttt{exists\_parameters}).
+
+\begin{lemma}[Lemma~E; \texttt{SameBase.\allowbreak exists\us sameBase\us parameters}]
+\label{lem:E}
+For every real $\nu > 1$, there exist base parameters $P = (\theta, A, B, C, \eta, \tau) \in \texttt{Parameters}\,\nu$ and a real number $\gamma$ such that $0 < \gamma \le B$ and $\tau = B - \gamma/2$ (hence $0 < \tau < B$), satisfying all inequalities in~\eqref{eq:params}.
+\end{lemma}
+
+\begin{proof}
+Choose a rational number $\delta \in \QQ$ satisfying
+\begin{equation}\label{eq:delta-bound}
+  0 < \delta < \min\!\left(\frac{1}{4},\, \frac{\nu - 1}{2(2\nu + 1)}\right),
+\end{equation}
+and set
+\[
+  \theta := 1 - \delta, \qquad C := 1 + \frac{\delta}{2}, \qquad B := 1 - \frac{\delta}{2} - \delta^2, \qquad A := 1 - \frac{\delta}{2} - 2\delta^2.
+\]
+Clearly $\theta, A, B, C \in \QQ$. Because $0 < \delta < \frac{1}{4}$, direct expansion verifies every geometric constraint in~\eqref{eq:params}:
+\begin{align*}
+  \theta &= 1 - \delta > \frac{3}{4} > 0, & A - \theta &= \frac{\delta}{2} - 2\delta^2 = \frac{\delta(1 - 4\delta)}{2} > 0, \\
+  B - A &= \delta^2 > 0, & 1 - B &= \frac{\delta}{2} + \delta^2 > 0, \qquad C = 1 + \frac{\delta}{2} > 1, \\
+  1 - CB &= \frac{5}{4}\delta^2 + \frac{1}{2}\delta^3 > 0, & C\theta - B &= \frac{1}{2}\delta^2 > 0, \qquad 1 - C\theta = \frac{\delta}{2} + \frac{\delta^2}{2} > 0.
+\end{align*}
+In particular, $0 < \theta < A < B < 1$, $B < 1/C$, and $B < C\theta < 1$. Next, using $\delta < \frac{\nu - 1}{2(2\nu+1)}$, we evaluate the gap against $1 - B$:
+\[
+  \nu(A - \theta) - (1 - B) = \nu\Bigl(\frac{\delta}{2} - 2\delta^2\Bigr) - \Bigl(\frac{\delta}{2} + \delta^2\Bigr) = \delta\Bigl(\frac{\nu - 1}{2} - (2\nu + 1)\delta\Bigr) > 0.
+\]
+Set
+\[
+  \eta := \min\!\left(\frac{1}{2},\, \frac{\nu(A - \theta) - (1 - B)}{2\nu A}\right).
+\]
+Then $0 < \eta < 1$ and $\eta(2\nu A) \le \nu(A-\theta) - (1-B)$, so
+\[
+  g_B := \nu\bigl(A(1 - \eta) - \theta\bigr) - (1 - B) \ge \frac{1}{2}\bigl(\nu(A - \theta) - (1 - B)\bigr) > 0.
+\]
+Finally, put $\gamma := \min(g_B, B)$ and $\tau := B - \gamma/2$. Then $0 < \gamma \le B$, $0 < B/2 \le \tau < B$, and since $1 - \tau = (1 - B) + \gamma/2$ and $\gamma \le g_B$, we obtain
+\[
+  \nu\bigl(A(1 - \eta) - \theta\bigr) - (1 - \tau) = g_B - \frac{\gamma}{2} \ge \frac{\gamma}{2} > 0.
+\]
+Since $\eta > 0$ and $\nu > 0$, this also implies $\nu(A - \theta) - (1 - \tau) > 0$. Thus all conditions of~\eqref{eq:params} hold.
+\end{proof}
+
+\subsection{Restricted selection and proof of Theorem~\ref{thm:main}}
+\label{subsec:proof-thm1}
+
+In \nolinkurl{SameBase/RestrictedSelection.lean} and \nolinkurl{Approximation/AdmissibleParameters.lean}, OpenAI's approximation-selection pipeline is parameterized by a predicate $\mathrm{Good} : \NN \to \mathrm{Prop}$ and a target label-ratio bound $\delta_{\mathrm{lab}} > 0$:
+\begin{itemize}
+  \item \texttt{exists\us normalized\us successive\us approximations\us of\us pred} accepts any cofinal family of bad approximations satisfying $\mathrm{Good}(q)$ and produces $p_1,\dots,p_m$, $q_1,\dots,q_m$ obeying $\mathrm{Good}(q_i)$, $q_i \ge 2$, $p_i \ne 0$, $|\pi - p_i/q_i| \le q_i^{-\nu}$, and all separated log-weight growth conditions.
+  \item \texttt{exists\us dimension\us margin\us with\us label\us ratio} appends the inequality $2(m+1)K B^m < \delta_{\mathrm{lab}}$ to OpenAI's dimension-margin choice of $m$, which holds for large $m$ because $K = \lfloor C^m \rfloor \le C^m$ and $CB < 1$ imply $2(m+1)KB^m \le 2(m+1)(CB)^m \to 0$ as $m \to \infty$.
+\end{itemize}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Fix $g \in \NN$ with $g \ge 2$ and $\nu > 1$. Suppose for a contradiction that for every $N \in \NN$ there exist $n \ge N$ and $p \in \ZZ$ with
+\[
+  \left|\pi - \frac{p}{g^n}\right| \le (g^n)^{-\nu}.
+\]
+Let $P = (\theta, A, B, C, \eta, \tau) \in \texttt{Parameters}\,\nu$ and $\gamma \in (0, B]$ be given by Lemma~\ref{lem:E}, so $\tau = B - \gamma/2$. Choose $Q_0 \in \NN$ with $Q_0 > \exp(8/\gamma)$, and define the denominator predicate
+\[
+  \mathrm{Good}(q) := \bigl(\exists k \in \NN,\, q = g^k\bigr) \wedge q \ge Q_0.
+\]
+For any $Q \in \NN$, applying our contradiction assumption at $N = \max(Q, Q_0)$ yields $n \ge \max(Q, Q_0)$ and $p \in \ZZ$ with $|\pi - p/g^n| \le (g^n)^{-\nu}$. Since $g \ge 2$, we have $g^n \ge 2^n \ge n \ge \max(Q, Q_0)$, so $q := g^n$ satisfies $q \ge Q$ and $\mathrm{Good}(q)$.
+
+Applying \texttt{exists\us admissible\us parameters\us of\us base\us of\us pred} with base parameters $P$, predicate $\mathrm{Good}$, and $\delta_{\mathrm{lab}} := \gamma/8 > 0$ produces $d \in \texttt{FixedData}\,\nu$ with $d.\mathrm{base} = P$, $q_i = g^{n_i} \ge Q_0$ for all $1 \le i \le m$, and
+\begin{equation}\label{eq:label-margin}
+  2(m+1) K B^m < \frac{\gamma}{8}.
+\end{equation}
+Because $q_i \ge Q_0 > \exp(8/\gamma)$ and $w_i = \lceil \log q_i \rceil \ge \log q_i$, the minimal weight satisfies $w_* > 8/\gamma$, whence
+\begin{equation}\label{eq:wstar-bound}
+  \frac{1}{w_*} \le \frac{\gamma}{8}.
+\end{equation}
+Put $\tau_1 := \tau + 1/w_*$. Since $\tau = B - \gamma/2 \ge B/2 > 0$, we have $\tau_1 \ge 0$, and using~\eqref{eq:wstar-bound}, $B < 1$, and~\eqref{eq:label-margin} gives
+\[
+  \tau_1 = B - \frac{\gamma}{2} + \frac{1}{w_*} \le B - \frac{3\gamma}{8} < B\Bigl(1 - \frac{\gamma}{8}\Bigr) < B\bigl(1 - 2(m+1)K B^m\bigr).
+\]
+Hence Corollary~\ref{cor:lemmaC-eventual} applies at $\tau_1$, giving for all sufficiently large $H$ and every nonzero full-row minor $\Delta_H(\mathrm{sel}) \ne 0$:
+\begin{equation}\label{eq:main-lower}
+  \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \ge -(1 - \tau_1) - \Bigl(E_{\mathrm{ar}} + \frac{1}{w_*}\Bigr).
+\end{equation}
+
+On the other hand, \texttt{LiteralAnalytic.analyticAggregate} supplies $\varepsilon_H \to 0$ such that for all large $H$ and every minor $\Delta_H(\mathrm{sel}) \ne 0$,~\eqref{eq:analytic-aggregate} holds. Observe how $1/w_*$ cancels in the arithmetic-analytic gap: by~\eqref{eq:error-margins} and $\tau_1 = \tau + 1/w_*$,
+\begin{equation}\label{eq:gap-check}
+  \Bigl(E_{\mathrm{ar}} + \frac{1}{w_*}\Bigr) + E_{\mathrm{an}} + \varepsilon_H
+  < \nu\bigl(A(1-\eta) - \theta\bigr) - (1 - \tau) + \frac{1}{w_*}
+  = \nu\bigl(A(1-\eta) - \theta\bigr) - (1 - \tau_1)
+\end{equation}
+for all sufficiently large $H$. Moreover, in \texttt{AdmissibleParameters}, the choices $\varepsilon_0 \le \frac{1}{2}$ and $c L > 2$ yield $E_{\mathrm{ar}} + E_{\mathrm{an}} < \frac{1}{2}$; combined with~\eqref{eq:wstar-bound}, $\gamma \le B < 1$, and $\lim_{H\to\infty} L_H^{\mathrm{col}} = c L$, we have
+\begin{equation}\label{eq:collision-check}
+  1 + \Bigl(E_{\mathrm{ar}} + \frac{1}{w_*}\Bigr) + E_{\mathrm{an}} + \varepsilon_H < 1 + \frac{1}{2} + \frac{\gamma}{8} + \varepsilon_H < 2 < c L
+\end{equation}
+and hence $1 + E_{\mathrm{ar}} + \frac{1}{w_*} + E_{\mathrm{an}} + \varepsilon_H < L_H^{\mathrm{col}}$ for all sufficiently large $H$.
+
+By \texttt{AdmissibleMatrixInterpolation.\allowbreak globalInterpolation}, there exists an arbitrarily large $H$ (where~\eqref{eq:main-lower},~\eqref{eq:analytic-aggregate},~\eqref{eq:gap-check}, and~\eqref{eq:collision-check} all hold) for which $\mathcal{M}_H$ is surjective, giving a full-row minor $\Delta_H(\mathrm{sel}) \ne 0$. Comparing~\eqref{eq:main-lower} against the two branches of the maximum in~\eqref{eq:analytic-aggregate} (\texttt{sameBase\us determinant\us bounds\us inconsistent}):
+\begin{itemize}
+  \item In the collision branch, $E_{\mathrm{an}} + \varepsilon_H - L_H^{\mathrm{col}} < -(1 + E_{\mathrm{ar}} + 1/w_*) \le -(1 - \tau_1) - (E_{\mathrm{ar}} + 1/w_*)$ by~\eqref{eq:collision-check} and $\tau_1 \ge 0$.
+  \item In the approximation branch, since $\bar{b}_H \le \theta$ and $\nu > 0$, we have $\nu(A(1-\eta) - \bar{b}_H) \ge \nu(A(1-\eta) - \theta)$, so~\eqref{eq:gap-check} gives $E_{\mathrm{an}} + \varepsilon_H - \nu(A(1-\eta) - \bar{b}_H) < -(1 - \tau_1) - (E_{\mathrm{ar}} + 1/w_*)$.
+\end{itemize}
+Both branches contradict~\eqref{eq:main-lower}, completing the proof.
+\end{proof}
+
+\section{Base-$g$ Digit Runs: Proof of Corollary~\ref{cor:digits} and Sharpness}
+\label{sec:digits}
+
+\begin{proof}[Proof of Proposition~\ref{prop:sharpness}]
+Fix $x \in \RR$, $g \ge 2$, and $n \in \NN$. Set $p := \lfloor x g^n \rfloor \in \ZZ$. Then $p \le x g^n < p + 1$, so dividing by $g^n > 0$ yields $0 \le x - p/g^n < g^{-n}$. In particular, $|x - p/g^n| \le (g^n)^{-1}$ for every $n$ (and rounding $x g^n$ to the nearest integer gives $\le \frac{1}{2}g^{-n}$), so no $N$ can force $(g^n)^{-1} < |x - p/g^n|$ for all $n \ge N$ and $p \in \ZZ$.
+\end{proof}
+
+We next deduce Corollary~\ref{cor:digits} for any nonnegative real $x$ satisfying the conclusion of Theorem~\ref{thm:main}, following \texttt{SameBase/Digits.lean}.
+
+\begin{lemma}[Base-$g$ floor recurrences; \texttt{Digits.lean}]
+\label{lem:digit-recurrence}
+Let $x \ge 0$ and $g \in \NN_{\ge 1}$.
+\begin{enumerate}
+  \item For every $k \in \NN$, $\lfloor x g^{k+1} \rfloor = g \lfloor x g^k \rfloor + (\lfloor x g^{k+1} \rfloor \bmod g)$.
+  \item If $\lfloor x g^k \rfloor \bmod g = 0$ for all $k$ with $n < k \le n + L$, then $\lfloor x g^{n+L} \rfloor = g^L \lfloor x g^n \rfloor$.
+  \item If $\lfloor x g^k \rfloor \bmod g = g - 1$ for all $k$ with $n < k \le n + L$, then $\lfloor x g^{n+L} \rfloor + 1 = g^L(\lfloor x g^n \rfloor + 1)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Because $x g^k \ge 0$, $\lfloor x g^{k+1} \rfloor / g$ (integer division in $\NN$) equals $\lfloor (x g^{k+1})/g \rfloor = \lfloor x g^k \rfloor$, so Euclidean division gives~(1). Parts~(2) and~(3) follow immediately by induction on $L \ge 0$ using~(1); for~(3) in the inductive step, $g \lfloor x g^{n+L} \rfloor + (g - 1) + 1 = g(\lfloor x g^{n+L} \rfloor + 1)$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:digits}]
+Fix $g \ge 2$ and $\varepsilon > 0$. Apply Theorem~\ref{thm:main} with $\nu = 1 + \varepsilon > 1$ to obtain $N \in \NN$ such that for all $n \ge N$ and $p \in \ZZ$,
+\begin{equation}\label{eq:digit-lower}
+  \left|\pi - \frac{p}{g^n}\right| > (g^n)^{-(1 + \varepsilon)}.
+\end{equation}
+(Note that $N \ge 1$ automatically, since at $n = 0$ taking $p = 3$ gives $|\pi - 3| < 1 = (g^0)^{-(1+\varepsilon)}$.)
+
+Let $n \ge N$ and put $L := \lceil \varepsilon n \rceil \in \NN$. Since $L \ge \varepsilon n$ and $g \ge 2 > 1$, we have
+\[
+  g^{-(n + L)} \le g^{-(1 + \varepsilon)n} = (g^n)^{-(1 + \varepsilon)}.
+\]
+Suppose first for a contradiction that $\lfloor \pi g^k \rfloor \bmod g = 0$ for all $k$ with $n < k \le n + L$. Set $p := \lfloor \pi g^n \rfloor \in \NN$. By Lemma~\ref{lem:digit-recurrence}(2), $\lfloor \pi g^{n+L} \rfloor = g^L p$. Since $\pi > 0$, we have $p \le \pi g^n$ and $\pi g^{n+L} < \lfloor \pi g^{n+L} \rfloor + 1 = g^L p + 1$, whence
+\[
+  0 \le \pi - \frac{p}{g^n} < g^{-(n + L)} \le (g^n)^{-(1 + \varepsilon)},
+\]
+contradicting~\eqref{eq:digit-lower}.
+
+Suppose next that $\lfloor \pi g^k \rfloor \bmod g = g - 1$ for all $k$ with $n < k \le n + L$. Set $p := \lfloor \pi g^n \rfloor + 1 \in \ZZ$. By Lemma~\ref{lem:digit-recurrence}(3), $\lfloor \pi g^{n+L} \rfloor + 1 = g^L p$. From $\lfloor \pi g^{n+L} \rfloor \le \pi g^{n+L} < \lfloor \pi g^{n+L} \rfloor + 1$, we obtain $g^L p - 1 \le \pi g^{n+L} < g^L p$, and dividing by $g^{n+L}$ yields
+\[
+  0 < \frac{p}{g^n} - \pi \le g^{-(n + L)} \le (g^n)^{-(1 + \varepsilon)},
+\]
+again contradicting~\eqref{eq:digit-lower}.
+\end{proof}
+
+Notice why Theorem~\ref{thm:main} restricts Corollary~\ref{cor:digits} specifically to runs of $0$ and $g - 1$: a run of $0$s corresponds to $p/g^n = \lfloor \pi g^n \rfloor / g^n$, and a run of $(g-1)$s corresponds to $(\lfloor \pi g^n \rfloor + 1)/g^n$, whereas a run of an arbitrary digit $d \in \{0,\dots,g-1\}$ of length $L$ after position $n$ corresponds to rational approximation within $g^{-(n+L)}$ by the fraction
+\[
+  \frac{\lfloor \pi g^n \rfloor}{g^n} + \frac{d}{(g - 1) g^n} = \frac{(g - 1)\lfloor \pi g^n \rfloor + d}{(g - 1) g^n},
+\]
+whose denominator is $(g - 1)g^n$ rather than $g^n$.
+
+\section{Remarks on Extensions and Limitations}
+\label{sec:extensions}
+
+To clarify the scope of the row-expansion divisibility mechanism, we record two natural extensions of Lemma~C and note the settings that lie outside its current hypotheses. \emph{Nothing in this section has been formalized in Lean~4; all claims below are mathematical remarks deduced by the methods of Sections~\ref{sec:lemmaC}--\ref{sec:digits}.}
+
+\subsection{Constant multiples $q = c \cdot g^n$ and $o(n)$ runs of arbitrary digits}
+\label{subsec:cgn}
+
+Fix an integer $c \ge 1$ and a base $g \ge 2$. Suppose one replaces the predicate $\mathrm{Good}(q)$ by $(\exists n \in \NN,\, q = c \cdot g^n) \land q \ge Q_0$. In Lemma~\ref{lem:entry-exp}, writing $q_i^{k_i} = c^{k_i} g^{n_i k_i}$ places the integer factor $\prod_{i=1}^m c^{k_i} \in \ZZ$ inside the Gaussian-integer coefficient $z_\rho(t)$ of Lemma~\ref{lem:det-div}. Meanwhile, in Lemma~\ref{lem:shift-cost},
+\[
+  n_i \log g = \log q_i - \log c \ge w_i - 1 - \log c,
+\]
+which replaces the rounding error $1/w_*$ in Proposition~\ref{prop:lemmaC-finite} by $\kappa := (1 + \log c)/w_*$. Because $c$ is fixed, choosing $Q_0 > \exp(8(1 + \log c)/\gamma)$ enforces $\kappa \le \gamma/8$. Setting $\tau_1 := \tau + \kappa$ in both the approximation and collision branches of the proof of Theorem~\ref{thm:main} (replacing $1/w_*$ by $\kappa$ throughout~\eqref{eq:main-lower}--\eqref{eq:collision-check}) transfers the contradiction verbatim to yield: for every $g \ge 2$, $c \ge 1$, and $\nu > 1$,
+\[
+  \left|\pi - \frac{p}{c g^n}\right| > (c g^n)^{-\nu}
+\]
+for all sufficiently large $n$ and all $p \in \ZZ$.
+
+For any fixed period $r \ge 1$ and any fixed base-$g$ block of length $r$ with integer value $D \in \{0, \dots, g^r - 1\}$, consecutive repetitions of that block across $L$ digits starting after position $n$ place $\pi$ within $g^{-(n+L)}$ of the rational point
+\[
+  \frac{(g^r - 1)\lfloor \pi g^n \rfloor + D}{(g^r - 1) g^n}.
+\]
+Given $\varepsilon > 0$, taking $c = g^r - 1$ and applying the bound above with $\nu = 1 + \varepsilon/2$ absorbs the fixed factor $(g^r - 1)^{-\nu}$ against $g^{-(\varepsilon/2)n}$ for all sufficiently large $n$. Thus, for every fixed digit $d \in \{0,\dots,g-1\}$ ($r = 1$) and more generally every fixed period-$r$ block, the maximum length of consecutive repetitions starting at position $n + 1$ is $o(n)$ (with the threshold $N$ allowed to depend on $g$, $\varepsilon$, and $r$; the argument gives no estimate uniform in growing $r$).
+
+\subsection{Fixed finite $S$-unit denominators}
+\label{subsec:sunits}
+
+Lemma~C also extends to denominators drawn from any fixed finite set of primes $S = \{p_1,\dots,p_s\}$ (one-sided $S$-units $q = \prod_{r=1}^s p_r^{e_r}$), yielding $|\pi - p/q| > q^{-\nu}$ for every $\nu > 1$ and all sufficiently large $S$-units $q$.
+
+Indeed, fix $\nu > 1$, let $P = (\theta, A, B, C, \eta, \tau) \in \texttt{Parameters}\,\nu$ and $\gamma \in (0, B]$ be given by Lemma~\ref{lem:E} (with $\tau = B - \gamma/2$), and suppose infinitely many pairs $(p, q)$ with $S$-unit denominators $q = \prod_{r=1}^s p_r^{e_r} \ge 2$ violate $|\pi - p/q| > q^{-\nu}$. Since $\pi \notin \QQ$, there are only finitely many violating pairs with bounded $q$, so $q \to \infty$ along the violating pairs. Map each such $q$ to the normalized logarithmic vector
+\[
+  u(q) := \left(\frac{e_1 \log p_1}{\log q},\, \dots,\, \frac{e_s \log p_s}{\log q}\right) \in \Delta^{s-1} := \Bigl\{u \in [0,1]^s : \sum_{r=1}^s u_r = 1\Bigr\}.
+\]
+By compactness of the simplex $\Delta^{s-1}$, this sequence has a subsequence converging to an accumulation point $u^* \in \Delta^{s-1}$. Choose $\varepsilon_S > 0$ with $s\varepsilon_S < \gamma/(4B)$ and define $\tilde{u}_r := \max(0, u_r^* - \varepsilon_S) \ge 0$, so that $U := \sum_{r=1}^s \tilde{u}_r \in [1 - s\varepsilon_S, 1]$. Along the tail of this subsequence, $e_r(q) \log p_r \ge \tilde{u}_r \log q$ holds simultaneously for all $1 \le r \le s$ and arbitrarily large $q$. Choose $Q_0 > \exp(8/\gamma)$ and define the predicate $\mathrm{Good}_S(q)$ requiring $q$ to be an $S$-unit with $q \ge Q_0$ and $e_r(q)\log p_r \ge \tilde{u}_r \log q$ for all $1 \le r \le s$. Applying \texttt{exists\us admissible\us parameters\us of\us base\us of\us pred} with base parameters $P$, predicate $\mathrm{Good}_S$, and $\delta_{\mathrm{lab}} = \gamma/8$ produces $d \in \texttt{FixedData}\,\nu$ satisfying $2(m+1)K B^m < \gamma/8$ and $1/w_* \le \gamma/8$; put $\tau_1 := \tau + 1/w_*$.
+
+For each fixed prime $p_r \in S$, apply Lemma~\ref{lem:det-div} to the cleared minor $N_H$ with base $p_r$ and exponents $\sum_{i=1}^m e_{i,r} k_{\rho,i}$, where $q_i = \prod_{r=1}^s p_r^{e_{i,r}}$. Let $f_r \in \mathcal{F}$ minimize $\sum_{\rho} \sum_{i=1}^m e_{i,r} k_{\rho,i}$ among all choices with nonzero pure determinant (different primes $p_r$ may attain their minima at different choices $f_r$), and let $E_{r,0} \in \NN$ be this minimum. Because the label-injectivity and shift-cost arguments of Proposition~\ref{prop:lemmaC-finite} hold for every choice with nonzero pure determinant, applying them to $f_r$ yields
+\[
+  E_{r,0} \log p_r \ge \tilde{u}_r \sum_{\rho} \sum_{i=1}^m k_{\rho,i}^{(f_r)} \log q_i
+  \ge \tilde{u}_r \Bigl(A' H (M_H - C_{A'}(H)) - \sum_\rho w\cdot\beta_\rho - M_H\frac{H}{w_*}\Bigr)
+\]
+unconditionally (since $\tilde{u}_r \ge 0$). By Lemma~\ref{lem:det-div}, $p_r^{E_{r,0}}$ divides $\det N_H$ in $\ZZ[\ii]$; because $p_r \in \ZZ$, this means $p_r^{E_{r,0}}$ divides both $\operatorname{Re}(\det N_H)$ and $\operatorname{Im}(\det N_H)$ in $\ZZ$, avoiding any Gaussian prime-splitting subtlety. Since $p_1,\dots,p_s$ are pairwise coprime in $\ZZ$ and divide both coordinates of the \emph{same} Gaussian integer $\det N_H$, their product $\prod_{r=1}^s p_r^{E_{r,0}}$ divides $\det N_H$ in $\ZZ[\ii]$, so
+\[
+  \log|\det N_H| \ge \sum_{r=1}^s E_{r,0} \log p_r \ge U \Bigl(A' H(M_H - C_{A'}(H)) - M_H H \bar{b}_H - M_H\frac{H}{w_*}\Bigr).
+\]
+Combining this with OpenAI's clearing estimate as in~\eqref{eq:clearing-intermediate} and setting $A' = B$ gives
+\[
+  \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \ge -1 + U B(1 - \eta'_H) + (1 - U)\bar{b}_H - E_{\mathrm{ar}} - \frac{U}{w_*},
+\]
+where $\eta'_H := C_B(H)/M_H \to 2(m+1)K B^m$. Since $(1 - U)\bar{b}_H \ge 0$ (as $U \le 1$ and $\bar{b}_H \ge 0$) and $U/w_* \le 1/w_*$, this relaxes cleanly to
+\begin{equation}\label{eq:sunit-lower}
+  \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \ge -\bigl(1 - U B(1 - \eta'_H)\bigr) - \Bigl(E_{\mathrm{ar}} + \frac{1}{w_*}\Bigr).
+\end{equation}
+Because $U \ge 1 - s\varepsilon_S > 1 - \gamma/(4B)$, $2(m+1)K B^m < \gamma/8$, and $B < 1$, we have
+\[
+  U B \bigl(1 - 2(m+1)K B^m\bigr) > \Bigl(B - \frac{\gamma}{4}\Bigr)\Bigl(1 - \frac{\gamma}{8}\Bigr) = B - \frac{\gamma}{4} - \frac{B\gamma}{8} + \frac{\gamma^2}{32} > B - \frac{3\gamma}{8} \ge \tau_1.
+\]
+Hence the lower bound~\eqref{eq:main-lower} holds for large $H$, and the contradiction with~\eqref{eq:analytic-aggregate} proceeds verbatim as in Theorem~\ref{thm:main}.
+
+\subsection{Limitations and open extensions}
+\label{subsec:barriers}
+
+Three natural generalizations lie outside the reach of the present argument:
+\begin{enumerate}
+  \item \emph{Two-sided $S$-units below $\nu = 1$.} For two-sided $S$-unit fractions $p/q = g_1^a / g_2^b$, the range $\nu > 1$ is already covered by Section~\ref{subsec:sunits}. Descending to Ridout's full two-sided threshold $0 < \nu \le 1$~\cite{Ridout1957} is not achieved by the present estimates: Lemma~C extracts only the denominator powers $q_i^{k_i}$ from the binomial shift and supplies no uniform numerator gain across row choices $f \in \mathcal{F}$ from the coupled factors $(2\ii j p_i)^{\alpha_i - b_i}$ inside $\mathrm{pureEntry}$.
+  \item \emph{Unbounded prime sets $S$.} When $S$ is infinite (for example, $S$-smooth denominators or arbitrary $q$), denominators supported on successively distinct primes map to standard basis vectors in $\ell^1(S)$ with no $\ell^1$-convergent subsequence (converging coordinatewise to $0$ and losing all normalized mass), so the finite-$S$ compactness step used in Section~\ref{subsec:sunits} to extract a common logarithmic prime-weight profile $u^*$ breaks down.
+  \item \emph{Other classical constants.} For $e$ and $\zeta(3)$, no weighted-interpolation $\mu = 2$ determinant framework analogous to~\cite{OAI2026} is presently formalized. For $\log(a/b)$ with $a/b \in \QQ_{>0}\setminus\{1\}$, Liu, Jiang, and Zhang~\cite[Lemmas~7--9 and Corollary~4]{LiuJiangZhang2026} use moving-centre interpolation with clearing factor $a^{jh} b^{(K-1-j)h}$ (which preserves equality of pure rows with equal labels and adds at most $(K-1)\log b / w_0 \to 0$ as $m \to \infty$ to the normalized clearing cost) and state moving-centre surjectivity without an approximation exponent; this paper leaves the full restricted-denominator comparison for $\log(a/b)$ to be checked.
+\end{enumerate}
+
+\section{Formal Verification, Artifact Audit, and Reproducibility}
+\label{sec:verification}
+
+The Lean~4 formalization is hosted publicly on the \texttt{same-base} branch of \texttt{mickdarling/math} (commit \texttt{62252c6d51594ee2\allowbreak 3edd5665c7f1c5ba\allowbreak 0762b440}, tree \texttt{95822deb95d16495\allowbreak 32c53a0d729d7fed\allowbreak 889b01d7}, 4 commits ahead of \texttt{openai/math} at commit \texttt{3344da59991ed94f\allowbreak 9ba711217b29c1d7\allowbreak 60badfa6}), with verification scripts, replay logs, and AI-assisted review records archived in the companion repository~\cite{Darling2026}. The entire patch (\texttt{same-base.patch}, 115,209~bytes, SHA-256 \texttt{b6ce2bdee1c66933\allowbreak d082f8da73e0b921\allowbreak 6a5b754eac0c3caf\allowbreak 45871ef1696608bc}) touches 19 files ($+1{,}831 / -29$ lines): 12 new files under \texttt{SameBase/} totaling 1,711 lines (\texttt{SameBase.Main} and its 9 transitive \texttt{SameBase} imports totaling 1,628 lines, plus two standalone verification modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean} totaling 83 lines), the challenge declaration \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} (30 lines; 13 new \texttt{.lean} files totaling 1,741 lines) and \texttt{PiSameBase.json} (14 lines), and the 5 modified files under \texttt{Approximation/} listed in Table~\ref{tab:upstream-diff}. Table~\ref{tab:lean-map} summarizes the 12 \texttt{SameBase/} files.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Module inventory under \texttt{OAI/NumberTheory/PiExponent/SameBase/} (1,711 lines total).}
+  \label{tab:lean-map}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}lrX@{}}
+    \toprule
+    Module & Lines & Mathematical content / check \\
+    \midrule
+    \texttt{Statement.lean} & 73 & Definitions of \texttt{PowerBaseLowerBound}, \texttt{DigitRunBound}; Proposition~\ref{prop:sharpness} \\
+    \texttt{DetDivisibility.lean} & 136 & Abstract row-expansion divisibility in $\ZZ[\ii]$ (Lemma~\ref{lem:det-div}) \\
+    \texttt{EntryExpansion.lean} & 223 & Cleared interpolation-entry expansion into pure rows (Lemma~\ref{lem:entry-exp}) \\
+    \texttt{LabelCounting.lean} & 54 & Injective-label pigeonhole weight bound (Lemma~\ref{lem:pigeonhole}) \\
+    \texttt{ArithmeticBound.lean} & 396 & Shift log-cost (Lemma~\ref{lem:shift-cost}) and Lemma~C, finite form (Proposition~\ref{prop:lemmaC-finite}) \\
+    \texttt{CountingLimit.lean} & 65 & Asymptotic low-label ratio limit (Lemma~\ref{lem:counting-limit}) \\
+    \texttt{SameBaseParameters.lean} & 99 & Explicit base parameters for every $\nu > 1$ (Lemma~\ref{lem:E}) \\
+    \texttt{RestrictedSelection.lean} & 189 & Predicate-restricted selection and label-ratio dimension margin \\
+    \texttt{Main.lean} & 234 & Lemma~C eventual form, contradiction, Theorem~\ref{thm:main}, Corollary~\ref{cor:digits}, \texttt{main} \\
+    \texttt{Digits.lean} & 159 & Base-$g$ floor recurrences and digit-run deduction (Corollary~\ref{cor:digits}) \\
+    \texttt{Baseline.lean}$^\dagger$ & 37 & Specialization of \texttt{OAI.PiExponent.main} to $q = g^n$ for $\nu > 2$ \\
+    \texttt{ParametersNonempty.lean}$^\dagger$ & 46 & Direct proof of \texttt{Nonempty (Parameters $\nu$)} for all $\nu > 0$ \\
+    \bottomrule
+  \end{tabularx}
+  \medskip
+
+  \noindent\scriptsize $^\dagger$Auxiliary check modules compiled in the full build, not imported by \texttt{SameBase.Main}.
+\end{table}
+
+\subsection{Axiom hygiene, semantic audit, and verification runs}
+\label{subsec:checks}
+
+The exact statement proved in \texttt{OAI.PiExponent.SameBase.main} (identical as a kernel term to the challenge declaration in \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean}, which imports only \texttt{Mathlib}) explicitly formalizes the inequality~\eqref{eq:main-ineq} and the two digit predicates of Corollary~\ref{cor:digits} (while the $v_g(\pi)=0$ dictionary, the root-limit formulation, and the nearest-integer $\frac{1}{2}g^{-n}$ remark in Proposition~\ref{prop:sharpness} are prose consequences):
+\begin{quote}\small
+$\bigl(\forall g \in \NN,\, 2 \le g \to \forall \nu \in \RR,\, 1 < \nu \to \exists N \in \NN,\, \forall n \in \NN,\, N \le n \to \forall p \in \ZZ,\, ((g : \RR)^n)^{-\nu} < |\mathrm{Real.pi} - (p : \RR) / (g : \RR)^n|\bigr)$\\
+${} \land \bigl(\forall g \in \NN,\, 2 \le g \to \forall \varepsilon \in \RR,\, 0 < \varepsilon \to \exists N \in \NN,\, \forall n \in \NN,\, N \le n \to (\exists k \in \NN,\, n < k \land k \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot (g : \RR)^k \rfloor_+ \bmod g \ne 0) \land (\exists k \in \NN,\, n < k \land k \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot (g : \RR)^k \rfloor_+ \bmod g \ne g - 1)\bigr)$.
+\end{quote}
+
+Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}, source inspection, and the verification logs archived under \texttt{evidence/} in~\cite{Darling2026} establish the following checks:
+\begin{enumerate}
+  \item \emph{Axiom check.} \texttt{\#print axioms} in \texttt{FinalChecks.lean} (\texttt{evidence/final-checks.log}) reports strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]} for the transitive proof dependencies of \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, \texttt{pi\us power\us base\us lower\us bound}, \texttt{pi\us digit\us run\us bound}, and OpenAI's \texttt{OAI.\allowbreak PiExponent.\allowbreak main}; \texttt{Phase3Checks.lean} (\texttt{evidence/phase3-checks.log}) confirms the same three axioms for \texttt{not\us eventually\us inv\us pow\us lt}. Tree-wide inspection of \texttt{PiExponent/} finds zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms (the sole \texttt{sorry} in the patch sits in the challenge target \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean}).
+  \item \emph{Semantic and boundary audit.} As confirmed by inspecting \texttt{Statement.lean}, \texttt{Main.lean}, \texttt{Digits.lean}, and the full-elaboration check recorded in~\cite{Darling2026}, every constant and typeclass instance in \texttt{OAI.PiExponent.SameBase.main} resolves to standard Mathlib declarations. In Part~1, $(g : \RR)^n \ge 1 > 0$ for all $g \ge 2$ and $n \in \NN$, avoiding $0^x$ or negative-base \texttt{Real.rpow} pitfalls and avoiding Lean's $x/0 = 0$ convention; $p$ ranges over all $\ZZ$; and at $n = 0$, $p = 3$ forces $N \ge 1$. In Part~2, $\pi \cdot g^k > 0$ prevents negative-input clamping of \texttt{Nat.floor} ($\lfloor \cdot \rfloor_+$); irrationality of $\pi$ avoids terminating-expansion ambiguity; at $n = 0$, $\lceil \varepsilon \cdot 0 \rceil_+ = 0$ makes $0 < k \le 0$ impossible and forces $N \ge 1$; and $g \ge 2$ avoids \texttt{Nat} subtraction underflow in $g - 1$.
+  \item \emph{Clean zero-cache rebuild (author-reported build statistics).} After \texttt{lake clean}, a full from-scratch source rebuild covering \texttt{OAI.\allowbreak NumberTheory.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak Main}, the two standalone auxiliary modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean}, and all dependencies (8,530 Mathlib modules, 881 \texttt{PiExponent}/\texttt{SameBase} modules---879 in \texttt{SameBase.Main}'s closure plus the 2 standalone modules---192 Batteries modules, 132 Aesop modules, and supporting packages; 9,811 jobs in 4,563.60~s) completed with exit code~$0$, followed by \texttt{FinalChecks.lean} exiting~$0$ (summarized as author-reported build statistics in \texttt{RESULT.md} of~\cite{Darling2026}; the raw rebuild transcript is not archived in \texttt{evidence/}).
+  \item \emph{Linux Comparator replay (with positive and negative controls).} On a fresh clone of \texttt{openai/math} at commit \texttt{3344da59991ed94f\allowbreak 9ba711217b29c1d7\allowbreak 60badfa6} patched with \texttt{same-base.patch} inside an unprivileged Linux container (\texttt{aarch64}, Ubuntu~24.04, Lean~4.34.1, Lean's Comparator~\texttt{v4.34.0} at commit \texttt{d03acab15}, exporter \texttt{lean4export}~\texttt{076e8e577}, \texttt{landrun}~\texttt{573aa723a}, \texttt{-{}-network none}; historical replay transcripts archived in \texttt{evidence/\allowbreak comparator-*.log} of~\cite{Darling2026}, with subsequent exit-propagation and mismatch-diagnostic hardening in \texttt{comparator/\allowbreak run.sh} and \texttt{comparator/\allowbreak negative-control.sh} statically inspected), Lean's Comparator tool was run on three challenges:
+  \begin{itemize}
+    \item \texttt{PiExponent.json} (positive control): \emph{accepted} (exit $0$), confirming that the exported theorem statement of \texttt{OAI.PiExponent.main} still matches its original challenge on the patched tree (while noting that its transitive proof dependencies now include the five generalized \texttt{Approximation/} files).
+    \item \texttt{PiSameBase.json} (target): \emph{accepted} (exit $0$), confirming exported theorem-type and declaration equality between \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} and \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, permitted axioms, and from-scratch kernel replay of the exported solution.
+    \item \texttt{PiSameBaseNegativeControl.json} (weakening $1 < \nu$ to $1 \le \nu$): \emph{rejected} (exit $1$ with diagnostic \emph{``Challenge and solution theorem statement do not match''}), confirming statement discrimination.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Verification caveats}
+\label{subsec:caveats}
+
+Three operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed.
+
+\section*{Acknowledgments}
+
+The Lean~4 formalization, independent second-model verification, and AI-assisted reviews recorded in~\cite{Darling2026} were assisted and orchestrated using multi-model AI workflows built with DollhouseMCP elements. Formal correctness rests solely on the Lean~4.34.1 kernel, Mathlib, and the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}, and any remaining errors of exposition are the author's own.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}
