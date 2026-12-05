@@ -56,7 +56,7 @@ We establish and formally verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.main
 \]
 In the restricted-denominator exponent notation $v_g(\xi)$ of Amou and Bugeaud, this is equivalent to $v_g(\pi) = 0$ for every integer $g \ge 2$, and we verify sharpness at $\nu = 1$ for every real number. As a consequence, for every integer $g \ge 2$ and every $\varepsilon > 0$, the base-$g$ expansion of $\pi$ has no runs of the digit $0$ or the digit $g-1$ of length $\ge \lceil \varepsilon n \rceil$ starting at position $n + 1$ for all sufficiently large $n$ (maximum run length $o(n)$).
 
-The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. By the same route we deduce and verify (\texttt{OAI.PiExponent.SameBase.s\us units\us main}) the lower bound $|\pi - p/q| > q^{-\nu}$ for all large denominators $q$ whose prime factors lie in a fixed finite set ($S$-units), such as $q = g^a h^b$ with independent exponents. Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
+The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. By the same route we deduce and verify (\texttt{OAI.PiExponent.SameBase.s\us units\us main}) the lower bound $|\pi - p/q| > q^{-\nu}$ for all large denominators $q$ whose prime factors lie in a fixed finite set ($S$-units), such as $q = g^a h^b$ with independent exponents. As an application we deduce and verify (\texttt{OAI.PiExponent.SameBase.mixed\us radix\us main}) that in every mixed-radix expansion of $\pi$ with bounded bases, runs of the digit $0$ and runs of the top digit starting at position $n + 1$ have length $o(n)$. Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
 \end{abstract}
 
 \maketitle
@@ -144,6 +144,19 @@ Let $\nu > 1$ be a real number.
 \end{corollary}
 
 Equivalently, $\norm{q \pi} > q^{-\varepsilon}$ for every $\varepsilon > 0$ and all sufficiently large $S$-units $q$. Theorem~\ref{thm:main} is the case $q = g^n$, and the denominator-normalized form of Corollary~\ref{cor:blocks}(1) is the case $q = c\, g^n$. In part~(2) the exponents $a$ and $b$ vary independently, so the denominators need not be powers of one base (they are when $g$ and $h$ are powers of a common integer, for example $g = 2$ and $h = 4$). Corollary~\ref{cor:sunits} is deduced in Section~\ref{subsec:sunit-proof}, again from the statement of Theorem~\ref{thm:main} alone, and that deduction is formalized in Lean~4 (Section~\ref{sec:verification}). The set $S$ must be fixed and finite (Section~\ref{subsec:barriers}).
+
+Corollary~\ref{cor:sunits} in turn controls digit runs in expansions whose base changes from place to place. Let $b_1, b_2, \dots$ be integers with $b_i \ge 2$, and put $q_k := b_1 b_2 \cdots b_k$. The \emph{mixed-radix digits} of a real number $x \ge 0$ are $d_k := \lfloor x q_k \rfloor \bmod b_k \in \{0, \dots, b_k - 1\}$ for $k \ge 1$; they are the digits of the Cantor series $x = \lfloor x \rfloor + \sum_{k \ge 1} d_k / q_k$.
+
+\begin{corollary}[Mixed-radix digit runs; \texttt{mixed\us radix\us main}]
+\label{cor:mixed}
+Let $B \ge 2$ be an integer and let $\varepsilon > 0$. There exists $N = N(B, \varepsilon) \in \NN$ such that for every sequence of integers $b_1, b_2, \dots$ with $2 \le b_i \le B$ and every $n \ge N$, the mixed-radix digits $d_k = \lfloor \pi\, b_1 \cdots b_k \rfloor \bmod b_k$ of $\pi$ satisfy:
+\begin{enumerate}
+  \item there is $k$ with $n < k \le n + \lceil \varepsilon n \rceil$ and $d_k \ne 0$;
+  \item there is $k$ with $n < k \le n + \lceil \varepsilon n \rceil$ and $d_k \ne b_k - 1$.
+\end{enumerate}
+\end{corollary}
+
+So in every such expansion, the runs of the digit $0$ and the runs of the top digit $b_k - 1$ that start at position $n + 1$ have length $o(n)$. When $b_i = g$ for all $i$ this is Corollary~\ref{cor:digits}. The threshold $N$ depends on $B$ and $\varepsilon$ only: the sequence of bases may be chosen after $N$. Nothing is claimed when the bases are unbounded, as in the factorial expansion with $q_n = (n+1)!$, because the prime factors of $q_n$ are then not confined to a fixed finite set. Corollary~\ref{cor:mixed} is deduced in Section~\ref{subsec:mixed-proof} from Corollary~\ref{cor:sunits}(1) alone, and that deduction is formalized in Lean~4 (Section~\ref{sec:verification}).
 
 \subsection{Historical context and comparison with prior work}
 \label{subsec:history}
@@ -798,6 +811,51 @@ Both parts are Lemma~\ref{lem:sunit-inflation} applied to $x = \pi$, whose hypot
 
 As in Lemma~\ref{lem:inflation}, the proof uses Theorem~\ref{thm:main} in composite bases, here the bases $G \le m^T$ with $T$ growing as $\nu \downarrow 1$, and the threshold $Q$ is ineffective. The Lean statement of part~(1) takes $S$ to be any finite set of natural numbers and asks that every prime factor of $q$ lie in $S$; non-prime members of $S$ play no role.
 
+\subsection{Mixed-radix expansions: proof of Corollary~\ref{cor:mixed}}
+\label{subsec:mixed-proof}
+
+Corollary~\ref{cor:digits} used the denominators $g^n$. In a mixed-radix expansion the denominators are the products $q_n = b_1 \cdots b_n$. They need not be powers of one base, but all their prime factors are at most $B$, so Corollary~\ref{cor:sunits}(1) takes the place of Theorem~\ref{thm:main}. We give the deduction for any real $x \ge 0$ that satisfies the conclusion of Corollary~\ref{cor:sunits}(1), following \texttt{SameBase/MixedRadix.lean}.
+
+Throughout, $b_1, b_2, \dots$ are integers with $b_i \ge 2$, and $q_k := b_1 \cdots b_k$, so that $q_0 = 1$ and $q_{k+1} = q_k b_{k+1}$. For $x \ge 0$ put $F_k := \lfloor x q_k \rfloor$ and $d_k := F_k \bmod b_k$ for $k \ge 1$.
+
+\begin{lemma}[Mixed-radix floor recurrences; \texttt{MixedRadix.lean}]
+\label{lem:mixed-recurrence}
+Let $x \ge 0$ and $n, L \in \NN$.
+\begin{enumerate}
+  \item For every $k \in \NN$, $F_{k+1} = b_{k+1} F_k + d_{k+1}$.
+  \item If $d_k = 0$ for all $k$ with $n < k \le n + L$, then $F_{n+L}\, q_n = F_n\, q_{n+L}$.
+  \item If $d_k = b_k - 1$ for all $k$ with $n < k \le n + L$, then $(F_{n+L} + 1)\, q_n = (F_n + 1)\, q_{n+L}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Because $x q_k \ge 0$, the integer quotient of $F_{k+1}$ by $b_{k+1}$ equals $\lfloor x q_{k+1} / b_{k+1} \rfloor = F_k$, so Euclidean division gives~(1). Parts~(2) and~(3) follow by induction on $L$ from~(1) and $q_{k+1} = q_k b_{k+1}$; for~(3) the inductive step uses $b_{k+1} F_k + (b_{k+1} - 1) + 1 = b_{k+1}(F_k + 1)$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:mixed}]
+Fix $B \ge 2$ and $\varepsilon > 0$. Put $c := B + 1$, so that $B \le 2^c$, and $\nu := 1 + \varepsilon / c > 1$. Let $S$ be the set of primes at most $B$, and let $Q$ be the threshold of Corollary~\ref{cor:sunits}(1) for $S$ and $\nu$. We show that $N := Q$ has the stated property. Let $b_1, b_2, \dots$ be integers with $2 \le b_i \le B$, let $n \ge N$, and put $L := \lceil \varepsilon n \rceil$. Then:
+\begin{itemize}
+  \item every prime factor of $q_n$ divides some $b_i$, hence is at most $B$ and lies in $S$;
+  \item $2^n \le q_n \le B^n \le 2^{cn}$, so in particular $q_n \ge 2^n \ge n \ge Q$;
+  \item $q_{n+L} \ge q_n\, 2^L$.
+\end{itemize}
+Since $L \ge \varepsilon n$, these give $q_n^{\nu} = q_n \cdot q_n^{\varepsilon / c} \le q_n\, 2^{\varepsilon n} \le q_n\, 2^L \le q_{n+L}$, that is,
+\begin{equation}\label{eq:mixed-exponent}
+  q_{n+L}^{-1} \le q_n^{-\nu}.
+\end{equation}
+Suppose first that $d_k = 0$ for all $k$ with $n < k \le n + L$, and set $p := F_n$, with $x = \pi$. By Lemma~\ref{lem:mixed-recurrence}(2), $F_{n+L} = p\, q_{n+L} / q_n$. From $p \le \pi q_n$ and $\pi q_{n+L} < F_{n+L} + 1$ we get
+\[
+  0 \le \pi - \frac{p}{q_n} < q_{n+L}^{-1} \le q_n^{-\nu},
+\]
+which contradicts Corollary~\ref{cor:sunits}(1) for the denominator $q_n$. Suppose next that $d_k = b_k - 1$ for all $k$ with $n < k \le n + L$, and set $p := F_n + 1$. By Lemma~\ref{lem:mixed-recurrence}(3), $F_{n+L} + 1 = p\, q_{n+L} / q_n$. From $F_{n+L} \le \pi q_{n+L} < F_{n+L} + 1$ we get
+\[
+  0 < \frac{p}{q_n} - \pi \le q_{n+L}^{-1} \le q_n^{-\nu},
+\]
+again a contradiction.
+\end{proof}
+
+The Lean statement takes $B$ to be any natural number and asks for $2 \le b_i \le B$ only for $i \ge 1$; for $B < 2$ no sequence satisfies the hypothesis. It uses the finite set $\{0, \dots, B\}$ in place of the set of primes at most $B$, which is harmless because non-prime members play no role.
+
 \section{Remarks on Extensions and Limitations}
 \label{sec:extensions}
 
@@ -867,19 +925,22 @@ Four natural generalizations lie outside the reach of the present argument:
 \label{sec:verification}
 
 % NOTE before publishing: \cite{Darling2026} points at the companion repository root and at the
-% original Lean pin 62252c6d5. The two follow-up patches (periodic-blocks.patch, s-units.patch) and
-% their evidence logs are so far only on the local branch feat/s-units-extension. Once they are
-% public, cite a companion commit or release permalink that contains both patches and the logs,
-% here and in references.bib.
+% original Lean pin 62252c6d5. The first two follow-up patches (periodic-blocks.patch,
+% s-units.patch) and their evidence logs are on the companion repository's main branch from
+% commit 192a8d4. The third (mixed-radix.patch) and its logs are so far only on the local branch
+% feat/mixed-radix-and-partly-smooth. Once all are public, cite a companion commit or release
+% permalink that contains the three patches and the logs, here and in references.bib.
 The Lean~4 formalization is hosted publicly on the \texttt{same-base} branch of \texttt{mickdarling/math} (commit \texttt{62252c6d51594ee2\allowbreak 3edd5665c7f1c5ba\allowbreak 0762b440}, tree \texttt{95822deb95d16495\allowbreak 32c53a0d729d7fed\allowbreak 889b01d7}, 4 commits ahead of \texttt{openai/math} at commit \texttt{3344da59991ed94f\allowbreak 9ba711217b29c1d7\allowbreak 60badfa6}), with verification scripts, replay logs, and AI-assisted review records archived in the companion repository~\cite{Darling2026}. The entire patch (\texttt{same-base.patch}, 115,209~bytes, SHA-256 \texttt{b6ce2bdee1c66933\allowbreak d082f8da73e0b921\allowbreak 6a5b754eac0c3caf\allowbreak 45871ef1696608bc}) touches 19 files ($+1{,}831 / -29$ lines): 12 new files under \texttt{SameBase/} totaling 1,711 lines (\texttt{SameBase.Main} and its 9 transitive \texttt{SameBase} imports totaling 1,628 lines, plus two standalone verification modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean} totaling 83 lines), the challenge declaration \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} (30 lines; 13 new \texttt{.lean} files totaling 1,741 lines) and \texttt{PiSameBase.json} (14 lines), and the 5 modified files under \texttt{Approximation/} listed in Table~\ref{tab:upstream-diff}. Table~\ref{tab:lean-map} summarizes the 12 \texttt{SameBase/} files.
 
 Corollary~\ref{cor:blocks} is formalized in two further modules under \texttt{SameBase/}, listed at the end of Table~\ref{tab:lean-map} (364 lines together). They are added by a single follow-up commit (\texttt{07459f2f\allowbreak 0a5ba29c\allowbreak 0d1f3b12\allowbreak 7c53001f\allowbreak 856f5540}) on top of the pinned commit and supplied in~\cite{Darling2026} as \texttt{periodic-blocks.patch} (21,801~bytes, SHA-256 \texttt{1d7229f1\allowbreak 095f3601\allowbreak 875abae0\allowbreak e4c2cee8\allowbreak 61bb4f66\allowbreak 26bc2b35\allowbreak f0bb29c6\allowbreak d7d0c40e}), to be applied after \texttt{same-base.patch}. The follow-up commit adds these two files and modifies no existing file, so \texttt{OAI.PiExponent.SameBase.main}, its challenge declaration, and every module in the pinned patch are unchanged.
 
 Corollary~\ref{cor:sunits} is formalized in two more modules under \texttt{SameBase/}, also listed in Table~\ref{tab:lean-map} (344 lines together). They are added by a second follow-up commit (\texttt{b3455fba\allowbreak 6a967ae9\allowbreak f4960a68\allowbreak 78b07bc7\allowbreak efc3af19}) on top of the first and supplied in~\cite{Darling2026} as \texttt{s-units.patch} (18,929~bytes, SHA-256 \texttt{a28411c6\allowbreak c240b793\allowbreak c0938716\allowbreak a28bc716\allowbreak 87779728\allowbreak 8c5fca19\allowbreak a8ffba95\allowbreak edd34f2c}), to be applied after \texttt{periodic-blocks.patch}. This commit too adds files only and modifies no existing file.
 
+Corollary~\ref{cor:mixed} is formalized in two more modules under \texttt{SameBase/}, also listed in Table~\ref{tab:lean-map} (328 lines together). They are added by a third follow-up commit (\texttt{eebcb444\allowbreak 4eda4e06\allowbreak 95a0c4cc\allowbreak a79b423a\allowbreak 6ae0425b}) on top of the second. That commit is supplied in~\cite{Darling2026} as \texttt{mixed-radix.patch}, to be applied after \texttt{s-units.patch}; the patch has 18,269~bytes and SHA-256 \texttt{b511ae21\allowbreak 3f11d6bc\allowbreak 6c51bc4a\allowbreak 10affb0c\allowbreak f5fbd4b4\allowbreak 11b81ba5\allowbreak f85f61d2\allowbreak d5932861}. This commit too adds files only and modifies no existing file.
+
 \begin{table}[htbp]
   \centering
-  \caption{Module inventory under \texttt{OAI/NumberTheory/PiExponent/SameBase/} (1,711 lines in the pinned patch, plus 364 and 344 lines in the two follow-up commits).}
+  \caption{Module inventory under \texttt{OAI/NumberTheory/PiExponent/SameBase/} (1,711 lines in the pinned patch, plus 364, 344, and 328 lines in the three follow-up commits).}
   \label{tab:lean-map}
   \footnotesize
   \begin{tabularx}{\textwidth}{@{}lrX@{}}
@@ -902,11 +963,13 @@ Corollary~\ref{cor:sunits} is formalized in two more modules under \texttt{SameB
     \texttt{PeriodicBlocksMain.lean}$^\ddagger$ & 53 & Corollary~\ref{cor:blocks} for $\pi$; \texttt{periodic\us blocks\us main} \\
     \texttt{SUnits.lean}$^\S$ & 298 & Rounded base (Lemma~\ref{lem:rounded-base}), rounded base inflation (Lemma~\ref{lem:sunit-inflation}), and the two denominator statements for any real $x$ \\
     \texttt{SUnitsMain.lean}$^\S$ & 46 & Corollary~\ref{cor:sunits} for $\pi$; \texttt{s\us units\us main} \\
+    \texttt{MixedRadix.lean}$^\P$ & 286 & Mixed-radix floor recurrences (Lemma~\ref{lem:mixed-recurrence}) and the digit-run statement for any real $x \ge 0$ \\
+    \texttt{MixedRadixMain.lean}$^\P$ & 42 & Corollary~\ref{cor:mixed} for $\pi$; \texttt{mixed\us radix\us main} \\
     \bottomrule
   \end{tabularx}
   \medskip
 
-  \noindent\scriptsize $^\dagger$Auxiliary check modules compiled in the full build, not imported by \texttt{SameBase.Main}. $^\ddagger$Added by the first follow-up commit and $^\S$by the second; neither is part of \texttt{same-base.patch}, and neither is covered by the Comparator replay or the zero-cache rebuild of Section~\ref{subsec:checks}.
+  \noindent\scriptsize $^\dagger$Auxiliary check modules compiled in the full build, not imported by \texttt{SameBase.Main}. $^\ddagger$Added by the first follow-up commit, $^\S$by the second, and $^\P$by the third; none is part of \texttt{same-base.patch}, and none is covered by the Comparator replay or the zero-cache rebuild of Section~\ref{subsec:checks}.
 \end{table}
 
 \subsection{Axiom hygiene, semantic audit, and verification runs}
@@ -942,12 +1005,19 @@ Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}
   ${} \land \bigl(\forall g, h \in \NN,\, 2 \le g \to 2 \le h \to \forall \nu \in \RR,\, 1 < \nu \to \exists Q \in \NN,\, \forall a, b \in \NN,\, Q \le g^a h^b \to \forall p \in \ZZ,\, ((g : \RR)^a (h : \RR)^b)^{-\nu} < |\mathrm{Real.pi} - (p : \RR) / ((g : \RR)^a (h : \RR)^b)|\bigr)$.
   \end{quote}
   In the first conjunct, $q = 0$ is excluded by the hypothesis itself, since every prime divides $0$ and $S$ is finite, and the condition is non-vacuous as soon as $S$ contains a prime. This corollary also has no Comparator challenge yet, and it was not part of the zero-cache rebuild or of the Comparator replay above.
+  \item \emph{Mixed-radix corollary (third follow-up commit; incremental local build only).} With all three follow-up commits applied, the command \texttt{lake build} on the module \texttt{MixedRadixMain} completed with exit code~$0$ (log in \texttt{evidence/\allowbreak mixed-radix-build.log}). The check file \texttt{checks/\allowbreak MixedRadixChecks.lean} (output in \texttt{evidence/\allowbreak mixed-radix-checks.log}) reports only the three standard axioms for \texttt{mixed\us radix\us main} and for the general deduction \texttt{mixedRadixRunBound\us of\us sUnitLowerBound} with its supporting lemmas. It re-confirms the same three axioms for \texttt{s\us units\us main} and for \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, and it type-checks the statement below together with two special cases at $\varepsilon = 1/100$ (bases alternating between $2$ and $3$, and the constant base $10$). The two modules contain no \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms. The statement proved by \texttt{mixed\us radix\us main}, in Mathlib terms only, is:
+  \begin{quote}\small
+  $\forall B \in \NN,\, \forall \varepsilon \in \RR,\, 0 < \varepsilon \to \exists N \in \NN,\, \forall b : \NN \to \NN,\, \bigl(\forall i \in \NN,\, 1 \le i \to 2 \le b(i) \land b(i) \le B\bigr) \to \forall n \in \NN,\, N \le n \to{}$\\
+  $\bigl(\exists k \in \NN,\, n < k \land k \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot q_k \rfloor_+ \bmod b(k) \ne 0\bigr)$\\
+  ${} \land \bigl(\exists k \in \NN,\, n < k \land k \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot q_k \rfloor_+ \bmod b(k) \ne b(k) - 1\bigr)$,
+  \end{quote}
+  where $q_k$ abbreviates the real cast of the natural number $\prod_{i < k} b(i + 1)$. The value $b(0)$ is not used, and $b(k) - 1$ is a natural-number subtraction that never truncates because $b(k) \ge 2$ for $k \ge 1$. This corollary too has no Comparator challenge yet, and it was not part of the zero-cache rebuild or of the Comparator replay above.
 \end{enumerate}
 
 \subsection{Verification caveats}
 \label{subsec:caveats}
 
-Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the two follow-up corollaries (Corollaries~\ref{cor:blocks} and~\ref{cor:sunits}) rest on a lighter verification than Theorem~\ref{thm:main}: incremental macOS builds of four added modules and axiom checks, by the same author, with no Comparator run and no from-scratch rebuild.
+Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the three follow-up corollaries (Corollaries~\ref{cor:blocks}, \ref{cor:sunits}, and~\ref{cor:mixed}) rest on a lighter verification than Theorem~\ref{thm:main}: incremental macOS builds of six added modules and axiom checks, by the same author, with no Comparator run and no from-scratch rebuild.
 
 \section*{Acknowledgments}
 

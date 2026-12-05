@@ -1,0 +1,365 @@
+From eebcb4444eda4e0695a0c4cca79b423a6ae0425b Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 16:53:54 -0500
+Subject: [PATCH] Deduce the digit-run bound for mixed-radix expansions
+
+For bases b 1, b 2, ... with 2 <= b i <= B, the denominators b 1 * ... * b n
+have all their prime factors at most B. So the lower bound for denominators
+with prime factors in a fixed finite set (SUnitLowerBound) implies that the
+mixed-radix digits of a nonnegative real have no long runs of the digit 0 or
+of the top digit, with a threshold that does not depend on the sequence of
+bases. Applied to pi via pi_sUnit_lower_bound.
+
+Two new files; no existing file is modified.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../PiExponent/SameBase/MixedRadix.lean       | 286 ++++++++++++++++++
+ .../PiExponent/SameBase/MixedRadixMain.lean   |  42 +++
+ 2 files changed, 328 insertions(+)
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadix.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadixMain.lean
+
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadix.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadix.lean
+new file mode 100644
+index 000000000..6f18ab78c
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadix.lean
+@@ -0,0 +1,286 @@
++import OAI.NumberTheory.PiExponent.SameBase.SUnits
++
++/-!
++# Digit runs in mixed-radix expansions
++
++A consequence of `SUnitLowerBound x`, for a nonnegative real `x`. It uses nothing about `π` or
++about the determinant argument.
++
++Take a sequence of integer bases `b 1, b 2, …` with `2 ≤ b i ≤ B` for a fixed `B`, and put
++`q n = b 1 * b 2 * ⋯ * b n`. The `k`-th mixed-radix digit of `x` is `⌊x * q k⌋₊ % b k`; it lies
++in `{0, …, b k - 1}`. When every `b i` equals `g` these are the base-`g` digits.
++
++**Claim** (`mixedRadixRunBound_of_sUnitLowerBound`). For every `ε > 0` and all large `n`, the
++digits in positions `n + 1, …, n + ⌈ε * n⌉₊` are not all `0`, and are not all equal to the top
++digit `b k - 1`. The threshold depends on `B` and `ε` only, not on the sequence of bases.
++
++**Proof idea.** If those `L = ⌈ε * n⌉₊` digits were all `0`, then `p = ⌊x * q n⌋₊` gives
++`0 ≤ x - p / q n < (q (n + L))⁻¹`. Now `q (n + L) ≥ q n * 2 ^ L`, every prime factor of `q n` is
++at most `B`, and `q n ≤ B ^ n ≤ 2 ^ ((B + 1) * n)`. So `(q (n + L))⁻¹ ≤ (q n) ^ (-(1 + ε / (B + 1)))`,
++which contradicts the lower bound for denominators with prime factors in `{0, …, B}`. The case
++of top digits is the same with `p + 1`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- The denominator `b 1 * b 2 * ⋯ * b n` of the first `n` places of the mixed-radix expansion
++with bases `b 1, b 2, …`. The value `b 0` is not used. -/
++def mixedRadixDenom (b : ℕ → ℕ) (n : ℕ) : ℕ :=
++  ∏ i ∈ Finset.range n, b (i + 1)
++
++/-- For a nonnegative real `x` and bases `b 1, b 2, …` with `2 ≤ b i ≤ B`, the `k`-th
++mixed-radix digit of `x` is `⌊x * (b 1 * ⋯ * b k)⌋₊ % b k`. The statement: for every `ε > 0` and
++all large `n`, the digits in positions `n + 1, …, n + ⌈ε * n⌉₊` are not all `0` and not all equal
++to the top digit `b k - 1`. The threshold `N` is chosen before the sequence of bases. -/
++def MixedRadixRunBound (x : ℝ) : Prop :=
++  ∀ B : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ b : ℕ → ℕ, (∀ i : ℕ, 1 ≤ i → 2 ≤ b i ∧ b i ≤ B) →
++    ∀ n : ℕ, N ≤ n →
++      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊x * (mixedRadixDenom b k : ℝ)⌋₊ % b k ≠ 0) ∧
++      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊x * (mixedRadixDenom b k : ℝ)⌋₊ % b k ≠ b k - 1)
++
++theorem mixedRadixDenom_zero (b : ℕ → ℕ) : mixedRadixDenom b 0 = 1 := by
++  unfold mixedRadixDenom
++  exact Finset.prod_range_zero _
++
++theorem mixedRadixDenom_succ (b : ℕ → ℕ) (n : ℕ) :
++    mixedRadixDenom b (n + 1) = mixedRadixDenom b n * b (n + 1) := by
++  unfold mixedRadixDenom
++  exact Finset.prod_range_succ _ _
++
++theorem mixedRadixDenom_pos (b : ℕ → ℕ) (hb : ∀ i : ℕ, 1 ≤ i → 2 ≤ b i) (n : ℕ) :
++    0 < mixedRadixDenom b n := by
++  induction n with
++  | zero =>
++    rw [mixedRadixDenom_zero]
++    exact Nat.one_pos
++  | succ n ih =>
++    rw [mixedRadixDenom_succ]
++    have h2 := hb (n + 1) (by omega)
++    exact Nat.mul_pos ih (by omega)
++
++/-- Each further place multiplies the denominator by at least `2`. -/
++theorem mixedRadixDenom_mul_two_pow_le (b : ℕ → ℕ) (hb : ∀ i : ℕ, 1 ≤ i → 2 ≤ b i)
++    (n L : ℕ) : mixedRadixDenom b n * 2 ^ L ≤ mixedRadixDenom b (n + L) := by
++  induction L with
++  | zero => simp
++  | succ L ih =>
++    rw [← Nat.add_assoc, mixedRadixDenom_succ, pow_succ, ← Nat.mul_assoc]
++    exact Nat.mul_le_mul ih (hb (n + L + 1) (by omega))
++
++theorem mixedRadixDenom_le_pow (b : ℕ → ℕ) (B : ℕ) (hb : ∀ i : ℕ, 1 ≤ i → b i ≤ B) (n : ℕ) :
++    mixedRadixDenom b n ≤ B ^ n := by
++  induction n with
++  | zero =>
++    rw [mixedRadixDenom_zero, pow_zero]
++  | succ n ih =>
++    rw [mixedRadixDenom_succ, pow_succ]
++    exact Nat.mul_le_mul ih (hb (n + 1) (by omega))
++
++/-- Every prime factor of the denominator divides one of the bases, so it is at most `B`. -/
++theorem prime_le_of_dvd_mixedRadixDenom (b : ℕ → ℕ) (B : ℕ)
++    (hb : ∀ i : ℕ, 1 ≤ i → 2 ≤ b i ∧ b i ≤ B) (n r : ℕ) (hr : r.Prime)
++    (hdvd : r ∣ mixedRadixDenom b n) : r ≤ B := by
++  induction n with
++  | zero =>
++    rw [mixedRadixDenom_zero] at hdvd
++    exact absurd (Nat.dvd_one.mp hdvd) hr.ne_one
++  | succ n ih =>
++    rw [mixedRadixDenom_succ] at hdvd
++    rcases (Nat.Prime.dvd_mul hr).mp hdvd with h | h
++    · exact ih h
++    · have h2 := hb (n + 1) (by omega)
++      exact le_trans (Nat.le_of_dvd (by omega) h) h2.2
++
++/-- One step of the mixed-radix expansion: the next floor is `b (k + 1)` times the current one
++plus the next digit. -/
++theorem floor_mixedRadix_succ (x : ℝ) (b : ℕ → ℕ) (k : ℕ) (hk : 0 < b (k + 1)) :
++    ⌊x * (mixedRadixDenom b (k + 1) : ℝ)⌋₊ =
++      b (k + 1) * ⌊x * (mixedRadixDenom b k : ℝ)⌋₊ +
++        ⌊x * (mixedRadixDenom b (k + 1) : ℝ)⌋₊ % b (k + 1) := by
++  have hb0 : (b (k + 1) : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
++  have hdiv : ⌊x * (mixedRadixDenom b (k + 1) : ℝ)⌋₊ / b (k + 1) =
++      ⌊x * (mixedRadixDenom b k : ℝ)⌋₊ := by
++    rw [← Nat.floor_div_natCast]
++    congr 1
++    rw [mixedRadixDenom_succ, Nat.cast_mul, ← mul_assoc]
++    exact mul_div_cancel_right₀ _ hb0
++  rw [← hdiv]
++  exact (Nat.div_add_mod _ _).symm
++
++/-- If the digits in positions `n + 1, …, n + L` are all `0`, the floors at `n` and `n + L`
++are in the ratio of the denominators. -/
++theorem floor_mixedRadix_add_of_digits_zero (x : ℝ) (b : ℕ → ℕ)
++    (hb : ∀ i : ℕ, 1 ≤ i → 2 ≤ b i) (n L : ℕ)
++    (hz : ∀ k, n < k → k ≤ n + L → ⌊x * (mixedRadixDenom b k : ℝ)⌋₊ % b k = 0) :
++    ⌊x * (mixedRadixDenom b (n + L) : ℝ)⌋₊ * mixedRadixDenom b n =
++      ⌊x * (mixedRadixDenom b n : ℝ)⌋₊ * mixedRadixDenom b (n + L) := by
++  induction L with
++  | zero => simp
++  | succ L ih =>
++    have ih' := ih (fun k hk hk' => hz k hk (by omega))
++    have hb2 := hb (n + L + 1) (by omega)
++    have hstep : ⌊x * (mixedRadixDenom b (n + L + 1) : ℝ)⌋₊ =
++        b (n + L + 1) * ⌊x * (mixedRadixDenom b (n + L) : ℝ)⌋₊ := by
++      have h := floor_mixedRadix_succ x b (n + L) (by omega)
++      rw [hz (n + L + 1) (by omega) (by omega)] at h
++      exact h
++    rw [← Nat.add_assoc, hstep, mixedRadixDenom_succ b (n + L), Nat.mul_assoc, ih']
++    ring
++
++/-- If the digits in positions `n + 1, …, n + L` are all top digits, the successors of the
++floors at `n` and `n + L` are in the ratio of the denominators. -/
++theorem floor_mixedRadix_add_of_digits_top (x : ℝ) (b : ℕ → ℕ)
++    (hb : ∀ i : ℕ, 1 ≤ i → 2 ≤ b i) (n L : ℕ)
++    (hz : ∀ k, n < k → k ≤ n + L → ⌊x * (mixedRadixDenom b k : ℝ)⌋₊ % b k = b k - 1) :
++    (⌊x * (mixedRadixDenom b (n + L) : ℝ)⌋₊ + 1) * mixedRadixDenom b n =
++      (⌊x * (mixedRadixDenom b n : ℝ)⌋₊ + 1) * mixedRadixDenom b (n + L) := by
++  induction L with
++  | zero => simp
++  | succ L ih =>
++    have ih' := ih (fun k hk hk' => hz k hk (by omega))
++    have hb2 := hb (n + L + 1) (by omega)
++    have hstep := floor_mixedRadix_succ x b (n + L) (by omega)
++    rw [hz (n + L + 1) (by omega) (by omega)] at hstep
++    have hstep' : ⌊x * (mixedRadixDenom b (n + L + 1) : ℝ)⌋₊ + 1 =
++        b (n + L + 1) * (⌊x * (mixedRadixDenom b (n + L) : ℝ)⌋₊ + 1) := by
++      rw [hstep, Nat.mul_add, Nat.mul_one]
++      omega
++    rw [← Nat.add_assoc, hstep', mixedRadixDenom_succ b (n + L), Nat.mul_assoc, ih']
++    ring
++
++/-- Comparison of the two exponents: if `B ≤ 2 ^ c` and `ε * n ≤ L`, then
++`(q (n + L))⁻¹ ≤ (q n) ^ (-(1 + ε / c))`. -/
++theorem inv_mixedRadixDenom_add_le_rpow (b : ℕ → ℕ) (B c : ℕ) (hc : 0 < c) (hBc : B ≤ 2 ^ c)
++    (hb : ∀ i : ℕ, 1 ≤ i → 2 ≤ b i ∧ b i ≤ B) (n L : ℕ) (ε : ℝ) (hε : 0 < ε)
++    (hL : ε * n ≤ L) :
++    ((mixedRadixDenom b (n + L) : ℝ))⁻¹ ≤ (mixedRadixDenom b n : ℝ) ^ (-(1 + ε / (c : ℝ))) := by
++  have hqn : 0 < mixedRadixDenom b n := mixedRadixDenom_pos b (fun i hi => (hb i hi).1) n
++  have hqnR : (0 : ℝ) < (mixedRadixDenom b n : ℝ) := by exact_mod_cast hqn
++  have hcR : (0 : ℝ) < (c : ℝ) := by exact_mod_cast hc
++  have h2R : (0 : ℝ) ≤ 2 := by norm_num
++  have hnat : mixedRadixDenom b n ≤ 2 ^ (c * n) := by
++    refine le_trans (mixedRadixDenom_le_pow b B (fun i hi => (hb i hi).2) n) ?_
++    rw [pow_mul]
++    exact Nat.pow_le_pow_left hBc n
++  have h1 : (mixedRadixDenom b n : ℝ) ≤ (2 : ℝ) ^ ((c : ℝ) * (n : ℝ)) := by
++    have hcast : (mixedRadixDenom b n : ℝ) ≤ (2 : ℝ) ^ (c * n) := by exact_mod_cast hnat
++    rw [← Nat.cast_mul, Real.rpow_natCast]
++    exact hcast
++  have hexp : (c : ℝ) * (n : ℝ) * (ε / (c : ℝ)) = ε * n := by
++    field_simp
++  have h2 : (mixedRadixDenom b n : ℝ) ^ (ε / (c : ℝ)) ≤ (2 : ℝ) ^ (L : ℝ) := by
++    calc (mixedRadixDenom b n : ℝ) ^ (ε / (c : ℝ))
++        ≤ ((2 : ℝ) ^ ((c : ℝ) * (n : ℝ))) ^ (ε / (c : ℝ)) :=
++          Real.rpow_le_rpow hqnR.le h1 (div_pos hε hcR).le
++      _ = (2 : ℝ) ^ ((c : ℝ) * (n : ℝ) * (ε / (c : ℝ))) := by
++          rw [← Real.rpow_mul h2R]
++      _ ≤ (2 : ℝ) ^ (L : ℝ) := by
++          apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
++          rw [hexp]
++          exact hL
++  have hmul : (mixedRadixDenom b n : ℝ) * (2 : ℝ) ^ (L : ℝ) ≤
++      (mixedRadixDenom b (n + L) : ℝ) := by
++    rw [Real.rpow_natCast]
++    exact_mod_cast mixedRadixDenom_mul_two_pow_le b (fun i hi => (hb i hi).1) n L
++  have h3 : (mixedRadixDenom b n : ℝ) ^ (1 + ε / (c : ℝ)) ≤
++      (mixedRadixDenom b (n + L) : ℝ) := by
++    rw [Real.rpow_add hqnR, Real.rpow_one]
++    exact le_trans (mul_le_mul_of_nonneg_left h2 hqnR.le) hmul
++  rw [Real.rpow_neg hqnR.le]
++  exact inv_anti₀ (Real.rpow_pos_of_pos hqnR _) h3
++
++/-- **Mixed-radix digit runs.** The lower bound for denominators with prime factors in a fixed
++finite set implies that mixed-radix expansions with bounded bases have no long runs of the digit
++`0` or of the top digit. -/
++theorem mixedRadixRunBound_of_sUnitLowerBound (x : ℝ) (hx : 0 ≤ x)
++    (h : SUnitLowerBound x) : MixedRadixRunBound x := by
++  intro B ε hε
++  have hcR : (0 : ℝ) < ((B + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos B
++  have hBc : B ≤ 2 ^ (B + 1) := le_trans (Nat.le_succ B) Nat.lt_two_pow_self.le
++  obtain ⟨Q, hQ⟩ := h (Finset.range (B + 1)) (1 + ε / ((B + 1 : ℕ) : ℝ))
++    (by have := div_pos hε hcR; linarith)
++  refine ⟨Q, fun b hb n hn => ?_⟩
++  have hb2 : ∀ i : ℕ, 1 ≤ i → 2 ≤ b i := fun i hi => (hb i hi).1
++  have hQn : Q ≤ mixedRadixDenom b n := by
++    have h1 := mixedRadixDenom_mul_two_pow_le b hb2 0 n
++    rw [mixedRadixDenom_zero, Nat.one_mul, Nat.zero_add] at h1
++    exact le_trans hn (le_trans Nat.lt_two_pow_self.le h1)
++  have hS : ∀ r : ℕ, r.Prime → r ∣ mixedRadixDenom b n → r ∈ Finset.range (B + 1) :=
++    fun r hr hd => Finset.mem_range.mpr
++      (Nat.lt_succ_of_le (prime_le_of_dvd_mixedRadixDenom b B hb n r hr hd))
++  have hA := hQ (mixedRadixDenom b n) hQn hS
++  have hexp := inv_mixedRadixDenom_add_le_rpow b B (B + 1) (Nat.succ_pos B) hBc hb n
++    ⌈ε * n⌉₊ ε hε (Nat.le_ceil _)
++  have hqn : (0 : ℝ) < (mixedRadixDenom b n : ℝ) := by
++    exact_mod_cast mixedRadixDenom_pos b hb2 n
++  have hqL : (0 : ℝ) < (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ) := by
++    exact_mod_cast mixedRadixDenom_pos b hb2 (n + ⌈ε * n⌉₊)
++  have hfloor_le : (⌊x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ)⌋₊ : ℝ) ≤
++      x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ) := Nat.floor_le (mul_nonneg hx hqL.le)
++  have hlt_floor : x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ) <
++      (⌊x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ)⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
++  refine ⟨?_, ?_⟩
++  · by_contra hcon
++    push Not at hcon
++    have hfl := floor_mixedRadix_add_of_digits_zero x b hb2 n ⌈ε * n⌉₊ hcon
++    have hflR : (⌊x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ)⌋₊ : ℝ) *
++        (mixedRadixDenom b n : ℝ) =
++        (⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) *
++          (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ) := by
++      exact_mod_cast hfl
++    have hkey : (⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) / (mixedRadixDenom b n : ℝ) =
++        (⌊x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ)⌋₊ : ℝ) /
++          (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ) := by
++      rw [div_eq_div_iff hqn.ne' hqL.ne']
++      exact hflR.symm
++    have hnonneg : 0 ≤ x - (⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) /
++        (mixedRadixDenom b n : ℝ) := by
++      rw [sub_nonneg, div_le_iff₀ hqn]
++      exact Nat.floor_le (mul_nonneg hx hqn.le)
++    have hlt : x - (⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) / (mixedRadixDenom b n : ℝ) <
++        ((mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ))⁻¹ := by
++      rw [hkey, sub_lt_iff_lt_add, inv_eq_one_div, ← add_div, lt_div_iff₀ hqL]
++      linarith
++    have hA' := hA (⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℤ)
++    rw [Int.cast_natCast, abs_of_nonneg hnonneg] at hA'
++    linarith
++  · by_contra hcon
++    push Not at hcon
++    have hfl := floor_mixedRadix_add_of_digits_top x b hb2 n ⌈ε * n⌉₊ hcon
++    have hflR : ((⌊x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ)⌋₊ : ℝ) + 1) *
++        (mixedRadixDenom b n : ℝ) =
++        ((⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) + 1) *
++          (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ) := by
++      exact_mod_cast hfl
++    have hkey : ((⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) + 1) / (mixedRadixDenom b n : ℝ) =
++        ((⌊x * (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ)⌋₊ : ℝ) + 1) /
++          (mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ) := by
++      rw [div_eq_div_iff hqn.ne' hqL.ne']
++      exact hflR.symm
++    have hpos : 0 ≤ ((⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) + 1) /
++        (mixedRadixDenom b n : ℝ) - x := by
++      rw [hkey, sub_nonneg, le_div_iff₀ hqL]
++      exact hlt_floor.le
++    have hle : ((⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℝ) + 1) / (mixedRadixDenom b n : ℝ) - x ≤
++        ((mixedRadixDenom b (n + ⌈ε * n⌉₊) : ℝ))⁻¹ := by
++      rw [hkey, sub_le_iff_le_add, inv_eq_one_div, div_le_iff₀ hqL, add_mul,
++        one_div, inv_mul_cancel₀ hqL.ne']
++      linarith
++    have hA' := hA ((⌊x * (mixedRadixDenom b n : ℝ)⌋₊ : ℤ) + 1)
++    rw [Int.cast_add, Int.cast_natCast, Int.cast_one, abs_sub_comm,
++      abs_of_nonneg hpos] at hA'
++    linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadixMain.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadixMain.lean
+new file mode 100644
+index 000000000..1f90dc757
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/MixedRadixMain.lean
+@@ -0,0 +1,42 @@
++import OAI.NumberTheory.PiExponent.SameBase.SUnitsMain
++import OAI.NumberTheory.PiExponent.SameBase.MixedRadix
++
++/-!
++# Digit runs in mixed-radix expansions of `π`
++
++`MixedRadix.lean` deduces `MixedRadixRunBound x` from `SUnitLowerBound x` for any nonnegative
++real `x`. This file applies it to `π`, using `pi_sUnit_lower_bound`, and restates the result in
++Mathlib terms only.
++
++Nothing here changes `OAI.PiExponent.SameBase.main` or any file it depends on.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- Mixed-radix expansions of `π` with bounded bases have no long runs of the digit `0` or of
++the top digit. -/
++theorem pi_mixed_radix_run_bound : MixedRadixRunBound Real.pi :=
++  mixedRadixRunBound_of_sUnitLowerBound Real.pi Real.pi_pos.le pi_sUnit_lower_bound
++
++/-- The statement for `π`, written out in Mathlib terms only. The bases are `b 1, b 2, …` with
++`2 ≤ b i ≤ B`; the `k`-th digit is `⌊π * (b 1 * ⋯ * b k)⌋₊ % b k`. -/
++theorem mixed_radix_main :
++  ∀ B : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ b : ℕ → ℕ, (∀ i : ℕ, 1 ≤ i → 2 ≤ b i ∧ b i ≤ B) →
++    ∀ n : ℕ, N ≤ n →
++      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊Real.pi * ((∏ i ∈ Finset.range k, b (i + 1) : ℕ) : ℝ)⌋₊ % b k ≠ 0) ∧
++      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊Real.pi * ((∏ i ∈ Finset.range k, b (i + 1) : ℕ) : ℝ)⌋₊ % b k ≠ b k - 1) :=
++  pi_mixed_radix_run_bound
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+

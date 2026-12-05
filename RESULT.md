@@ -419,3 +419,94 @@ Check file: `checks/SUnitsChecks.lean`. Logs: `evidence/s-units-build.log`,
 
 What might be proved next is mapped in `docs/next-provable-extensions.md`. That note is a
 plan, not a result.
+
+## Third follow-up, 5 December 2026: mixed-radix digit runs
+
+Added after the second follow-up. Nothing above is changed by it.
+
+### What is proved
+
+Lean accepts a proof of `OAI.PiExponent.SameBase.mixed_radix_main`, with no `sorry`,
+depending only on `propext`, `Classical.choice` and `Quot.sound`.
+
+```lean
+theorem OAI.PiExponent.SameBase.mixed_radix_main :
+  ∀ B : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ b : ℕ → ℕ, (∀ i : ℕ, 1 ≤ i → 2 ≤ b i ∧ b i ≤ B) →
+    ∀ n : ℕ, N ≤ n →
+      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * ((∏ i ∈ Finset.range k, b (i + 1) : ℕ) : ℝ)⌋₊ % b k ≠ 0) ∧
+      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * ((∏ i ∈ Finset.range k, b (i + 1) : ℕ) : ℝ)⌋₊ % b k ≠ b k - 1)
+```
+
+In words:
+
+- **Setting.** Bases b₁, b₂, … with 2 ≤ bᵢ ≤ B. Denominators q_k = b₁⋯b_k. The k-th
+  mixed-radix digit of π is ⌊π·q_k⌋ mod b_k.
+- **Statement.** For every ε > 0 and all large n, the digits in positions n+1 … n+⌈εn⌉
+  are not all 0, and are not all equal to the top digit b_k − 1.
+- **Uniformity.** N depends on B and ε only. The sequence of bases is chosen after N.
+- **Special case.** bᵢ = g for all i gives Corollary B.
+
+Not covered: unbounded bases, such as the factorial expansion.
+
+### How the proof goes
+
+Deduced from the first conjunct of `s_units_main`, for any real x ≥ 0 that satisfies it.
+The determinant argument is not used again.
+
+| Step | Theorem in `SameBase/MixedRadix.lean` | Content |
+|---|---|---|
+| One digit | `floor_mixedRadix_succ` | ⌊x·q_(k+1)⌋ = b_(k+1)·⌊x·q_k⌋ + d_(k+1) |
+| Run of zeros | `floor_mixedRadix_add_of_digits_zero` | If the digits in positions n+1 … n+L are 0, then ⌊x·q_(n+L)⌋·q_n = ⌊x·q_n⌋·q_(n+L) |
+| Run of top digits | `floor_mixedRadix_add_of_digits_top` | The same with both floors increased by 1 |
+| Prime factors | `prime_le_of_dvd_mixedRadixDenom` | Every prime factor of q_n is at most B |
+| Size | `mixedRadixDenom_mul_two_pow_le`, `mixedRadixDenom_le_pow` | q_n·2^L ≤ q_(n+L) and q_n ≤ Bⁿ |
+| Exponents | `inv_mixedRadixDenom_add_le_rpow` | If B ≤ 2^c and εn ≤ L, then 1/q_(n+L) ≤ q_n^(−(1 + ε/c)) |
+| Conclusion | `mixedRadixRunBound_of_sUnitLowerBound` | A long run would contradict the S-unit bound for the set {0, …, B} at exponent 1 + ε/(B+1) |
+
+`SameBase/MixedRadixMain.lean` applies this to π and writes the statement out in Mathlib
+terms only.
+
+### Files and commit
+
+| Item | Value |
+|---|---|
+| New files | `SameBase/MixedRadix.lean` (286 lines), `SameBase/MixedRadixMain.lean` (42 lines) |
+| Existing files modified | none |
+| Commit | `eebcb4444eda4e0695a0c4cca79b423a6ae0425b`, one commit on `b3455fba6`, local branch `feat/mixed-radix-and-partly-smooth`, not pushed as of this report |
+| Tree | `0b86714ab26f78b87881e7aa241ce8af474eb858` |
+| Patch | `mixed-radix.patch`, 18,269 bytes, SHA-256 `b511ae213f11d6bc6c51bc4a10affb0cf5fbd4b411b81ba5f85f61d2d5932861`. Applied with `git apply` after `s-units.patch`, it reproduces the tree above (checked) |
+
+### Checks run
+
+| Check | Outcome |
+|---|---|
+| `lake build OAI.NumberTheory.PiExponent.SameBase.MixedRadixMain` (macOS, background priority) | Succeeded: 9,805 jobs, the 2 new modules compiled, the rest up to date |
+| `#print axioms` on `mixed_radix_main`, `pi_mixed_radix_run_bound`, the general deduction and its supporting lemmas | `propext`, `Classical.choice`, `Quot.sound` |
+| `#print axioms` on `s_units_main` and `OAI.PiExponent.SameBase.main` | Same three, as before |
+| Search of the two new files for `sorry`, `admit`, `native_decide`, new axioms | None |
+| The statement above as an `example` | Type-checks |
+| Special cases at ε = 1/100: bases alternating 2 and 3; constant base 10 | Type-check |
+
+Check file: `checks/MixedRadixChecks.lean`. Logs: `evidence/mixed-radix-build.log`,
+`evidence/mixed-radix-checks.log`.
+
+### What has not been done for the third follow-up
+
+- **No Comparator run**, no from-scratch rebuild, no independent replay and no human
+  review, as for the earlier follow-ups.
+- **No audit yet.** The first two follow-ups were audited by a second model. This one has
+  not been.
+
+## Proof check, 5 December 2026: partly smooth denominators (not a Lean result)
+
+`docs/partly-smooth-proof-check.md` checks on paper the candidate that for denominators
+q = c·gⁿ with c ≤ q^δ and every ν > 1 + δ, |π − p/q| > q^(−ν) for all large q.
+
+- **Verdict of the hand check:** the argument closes. It needs three pieces of elementary
+  arithmetic beyond Theorem A's proof and no compactness step.
+- **Status:** not formalized, not audited, one author. It must not be cited as proved.
+- **Sanity script:** `checks/partly_smooth_arithmetic.py` tests the arithmetic of the memo
+  with exact rational samples. It is not a proof.
+

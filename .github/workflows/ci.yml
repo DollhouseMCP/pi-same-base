@@ -61,7 +61,7 @@ jobs:
                           errors.append(f"[hygiene:{label}] {relpath}:{lineno}: {line[:160]}")
 
           # 2. Patch validity, Lean proof cleanliness, and SHA-256 pin verification
-          patches = ["same-base.patch", "periodic-blocks.patch", "s-units.patch"]
+          patches = ["same-base.patch", "periodic-blocks.patch", "s-units.patch", "mixed-radix.patch"]
           allowed_challenge_targets = {
               ("same-base.patch", "b/lean/ComparatorChallenges/PiSameBase.lean"),
           }

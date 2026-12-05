@@ -1,0 +1,24 @@
+OAI.PiExponent.SameBase.mixed_radix_main : ∀ (B : ℕ) (ε : ℝ),
+  0 < ε →
+    ∃ N,
+      ∀ (b : ℕ → ℕ),
+        (∀ (i : ℕ), 1 ≤ i → 2 ≤ b i ∧ b i ≤ B) →
+          ∀ (n : ℕ),
+            N ≤ n →
+              (∃ k, n < k ∧ k ≤ n + ⌈ε * ↑n⌉₊ ∧ ⌊Real.pi * ↑(∏ i ∈ Finset.range k, b (i + 1))⌋₊ % b k ≠ 0) ∧
+                ∃ k, n < k ∧ k ≤ n + ⌈ε * ↑n⌉₊ ∧ ⌊Real.pi * ↑(∏ i ∈ Finset.range k, b (i + 1))⌋₊ % b k ≠ b k - 1
+'OAI.PiExponent.SameBase.mixed_radix_main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.pi_mixed_radix_run_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.mixedRadixRunBound_of_sUnitLowerBound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OAI.PiExponent.SameBase.inv_mixedRadixDenom_add_le_rpow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.floor_mixedRadix_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.floor_mixedRadix_add_of_digits_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.floor_mixedRadix_add_of_digits_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.prime_le_of_dvd_mixedRadixDenom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.mixedRadixDenom_mul_two_pow_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.mixedRadixDenom_le_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.s_units_main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0

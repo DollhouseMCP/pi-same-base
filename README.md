@@ -78,6 +78,33 @@ theorem OAI.PiExponent.SameBase.s_units_main :
 
 **Verification status (same as the first follow-up):** `lake build OAI.NumberTheory.PiExponent.SameBase.SUnitsMain` succeeded on macOS, and `checks/SUnitsChecks.lean` reports only `[propext, Classical.choice, Quot.sound]` with zero `sorry`. It has **not** been run through Comparator and was not part of the zero-cache rebuild. It is supplied as `s-units.patch`, one commit (`b3455fba6`) on top of `07459f2f0`.
 
+### Third follow-up (5 December 2026): mixed-radix digit runs
+
+A further Lean theorem, `OAI.PiExponent.SameBase.mixed_radix_main`, is deduced from the first conjunct of `s_units_main` alone. It changes no existing file.
+
+```lean
+theorem OAI.PiExponent.SameBase.mixed_radix_main :
+  ∀ B : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ b : ℕ → ℕ, (∀ i : ℕ, 1 ≤ i → 2 ≤ b i ∧ b i ≤ B) →
+    ∀ n : ℕ, N ≤ n →
+      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * ((∏ i ∈ Finset.range k, b (i + 1) : ℕ) : ℝ)⌋₊ % b k ≠ 0) ∧
+      (∃ k : ℕ, n < k ∧ k ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * ((∏ i ∈ Finset.range k, b (i + 1) : ℕ) : ℝ)⌋₊ % b k ≠ b k - 1)
+```
+
+- **Setting:** bases $b_1, b_2, \dots$ with $2 \le b_i \le B$, denominators $q_k = b_1 \cdots b_k$, and digits $d_k = \lfloor \pi q_k \rfloor \bmod b_k$ (a mixed-radix, or Cantor-series, expansion).
+- **Statement:** for every $\varepsilon > 0$ and all large $n$, the digits in positions $n+1, \dots, n + \lceil \varepsilon n \rceil$ are not all $0$ and not all equal to the top digit $b_k - 1$. So such runs have length $o(n)$.
+- **Uniformity:** the threshold $N$ depends on $B$ and $\varepsilon$ only. The sequence of bases is chosen after $N$.
+- **Special case:** $b_i = g$ for all $i$ gives Part 2 of the main theorem.
+
+**Not covered:** unbounded bases, such as the factorial expansion.
+
+**How it is proved:** the denominators $q_n$ have all their prime factors at most $B$, so a long run would give a fraction $p/q_n$ too close to $\pi$ for the S-unit bound.
+
+**Verification status (same as the earlier follow-ups):** `lake build OAI.NumberTheory.PiExponent.SameBase.MixedRadixMain` succeeded on macOS, and `checks/MixedRadixChecks.lean` reports only `[propext, Classical.choice, Quot.sound]` with zero `sorry`. It has **not** been run through Comparator and was not part of the zero-cache rebuild. It is supplied as `mixed-radix.patch`, one commit (`eebcb4444`) on top of `b3455fba6`.
+
+A paper-and-pencil check of the next candidate (denominators $c \cdot g^n$ with $c \le q^\delta$, threshold $1 + \delta$) is in [`docs/partly-smooth-proof-check.md`](docs/partly-smooth-proof-check.md). It is a hand check, not a Lean result.
+
 What might be proved next, and what cannot, is mapped in [`docs/next-provable-extensions.md`](docs/next-provable-extensions.md).
 
 ---
@@ -142,9 +169,19 @@ lake build OAI.NumberTheory.PiExponent.SameBase.SUnitsMain
 lake env lean ../../checks/SUnitsChecks.lean
 ```
 
+To also build the mixed-radix follow-up, apply the fourth patch (`mixed-radix.patch`, `18,269` bytes, SHA-256 `b511ae213f11d6bc6c51bc4a10affb0cf5fbd4b411b81ba5f85f61d2d5932861`) on top of the third. It reproduces commit `eebcb4444` (tree `0b86714ab26f78b87881e7aa241ce8af474eb858`):
+
+```sh
+cd ..                       # back to the openai-math root
+git apply ../mixed-radix.patch
+cd lean
+lake build OAI.NumberTheory.PiExponent.SameBase.MixedRadixMain
+lake env lean ../../checks/MixedRadixChecks.lean
+```
+
 ### 2. Replay OpenAI's Linux Comparator (with positive & negative controls)
 
-This replay covers `same-base.patch` only. The two follow-ups have no Comparator challenge yet.
+This replay covers `same-base.patch` only. The three follow-ups have no Comparator challenge yet.
 
 From the root of this repository (~40 minutes total, including Docker image build and Mathlib cache fetch):
 
@@ -175,9 +212,11 @@ Expected outcomes:
 | [`same-base.patch`](same-base.patch) | Standalone 4-commit git patch over `openai/math@3344da599` (12 new `SameBase/*.lean` files totaling 1,711 lines + 1 challenge file `PiSameBase.lean` of 30 lines = 13 new `.lean` files totaling 1,741 lines, `PiSameBase.json`, and 5 modified `Approximation/` files) |
 | [`periodic-blocks.patch`](periodic-blocks.patch) | Follow-up 1-commit git patch over `62252c6d5`: 2 new files, `SameBase/PeriodicBlocks.lean` (311 lines) and `SameBase/PeriodicBlocksMain.lean` (53 lines); no existing file modified |
 | [`s-units.patch`](s-units.patch) | Second follow-up 1-commit git patch over `07459f2f0`: 2 new files, `SameBase/SUnits.lean` (298 lines) and `SameBase/SUnitsMain.lean` (46 lines); no existing file modified |
-| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`), plus the follow-ups' macOS build and axiom-check logs (`periodic-blocks-build.log`, `periodic-blocks-checks.log`, `s-units-build.log`, `s-units-checks.log`) |
-| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`, `PeriodicBlocksChecks.lean`, `SUnitsChecks.lean`) and Python numerical/parameter checks |
+| [`mixed-radix.patch`](mixed-radix.patch) | Third follow-up 1-commit git patch over `b3455fba6`: 2 new files, `SameBase/MixedRadix.lean` (286 lines) and `SameBase/MixedRadixMain.lean` (42 lines); no existing file modified |
+| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`), plus the follow-ups' macOS build and axiom-check logs (`periodic-blocks-build.log`, `periodic-blocks-checks.log`, `s-units-build.log`, `s-units-checks.log`, `mixed-radix-build.log`, `mixed-radix-checks.log`) |
+| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`, `PeriodicBlocksChecks.lean`, `SUnitsChecks.lean`, `MixedRadixChecks.lean`) and Python numerical/parameter checks, including `partly_smooth_arithmetic.py` for the proof-check memo |
 | [`docs/next-provable-extensions.md`](docs/next-provable-extensions.md) | Planning note: which further extensions look provable, which are heuristic candidates, and which are barriers. Not a result |
+| [`docs/partly-smooth-proof-check.md`](docs/partly-smooth-proof-check.md) | Paper-and-pencil proof check of the threshold $1 + \delta$ for denominators $c \cdot g^n$ with $c \le q^\delta$. A hand check, not formalized |
 | [`comparator/`](comparator/) | Reproducible Docker + `landrun` Comparator harness and negative control (`PiSameBaseNegativeControl.{lean,json}`) |
 | [`audits/PRIOR_WORK_AUDIT.md`](audits/PRIOR_WORK_AUDIT.md) | Prior-work & novelty literature survey (classical Ridout/Bugeaud/Rivoal literature + post-Sept 2026 `PiExponent` follow-ups) |
 | [`audits/GEMINI_AUDIT.md`](audits/GEMINI_AUDIT.md) | Independent second-model AI-assisted review of the Lean formalization (verdict: `PASS`) |

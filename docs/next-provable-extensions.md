@@ -1,7 +1,8 @@
 # What can be proved next, and what cannot
 
 Written 5 December 2026, after the finite S-unit corollary was formalized. Revised the same
-day after a second-model audit of this note.
+day after a second-model audit of this note, and again after item 2.3 was formalized and
+item 3.1 was checked on paper.
 
 This is a planning note, not a result. Section 1 lists what Lean has checked. Everything in
 sections 2 to 4 is unproved. Each item carries a confidence label:
@@ -23,6 +24,7 @@ Every row holds for all sufficiently large n (or q). The thresholds are not expl
 | No long k-periodic stretch or repeated block after position n, k ≤ K, all sufficiently large n | `periodic_blocks_main` | `feat/periodic-digit-blocks` |
 | Denominators with prime factors in a fixed finite set S, all sufficiently large q | `s_units_main` | `feat/s-units-extension` |
 | Denominators gᵃ·hᵇ, independent exponents, all sufficiently large gᵃ·hᵇ | `s_units_main` | `feat/s-units-extension` |
+| Mixed-radix expansions with bases 2 ≤ bᵢ ≤ B: runs of 0 or of the top digit starting after position n are o(n), uniformly in the sequence of bases | `mixed_radix_main` | `feat/mixed-radix-and-partly-smooth` |
 
 Which real numbers the corollaries cover:
 
@@ -46,19 +48,24 @@ subject to the scope corrections now made in items 2.1 and 2.3.
 |---|---|---|---|
 | 2.1 | **Rational affine images.** For rational α ≠ 0 and β, `απ + β` satisfies Theorem A's conclusion and every denominator corollary. So `v_g(π/4) = 0`, `v_g(π − 3) = 0`, and so on. The digit corollaries apply when `απ + β ≥ 0`. When it is negative, state them for `\|απ + β\| = (−α)π + (−β)`, which is again a rational affine image | c·gⁿ bound: `απ + β − p/gⁿ` is a multiple of `π − P/(c·gⁿ)`. A slightly smaller exponent absorbs the constant | Small |
 | 2.2 | **Digits of hᵇ·π, uniformly in b.** A run of 0 or g−1 in the base-g digits of hᵇ·π after position a has length at most ε·(a + b·log_g h), once a + b is large | gᵃ·hᵇ bound | Small |
-| 2.3 | **Mixed-radix expansions.** Take integer bases b₁, b₂, … with 2 ≤ bᵢ ≤ B for a fixed B. Put qₙ = b₁⋯bₙ and let the n-th digit of x ≥ 0 be ⌊x·qₙ⌋ mod bₙ. For x = π, a run of the digit 0, or of the top digit bᵢ − 1, starting after position n has length o(n) | S-unit bound: every prime factor of qₙ is at most B, and 2ⁿ ≤ qₙ ≤ Bⁿ. A run of length L gains a factor of at least 2^L | Medium |
+| 2.3 | **Done: formalized as `mixed_radix_main`.** **Mixed-radix expansions.** Take integer bases b₁, b₂, … with 2 ≤ bᵢ ≤ B for a fixed B. Put qₙ = b₁⋯bₙ and let the n-th digit of x ≥ 0 be ⌊x·qₙ⌋ mod bₙ. For x = π, a run of the digit 0, or of the top digit bᵢ − 1, starting after position n has length o(n) | S-unit bound: every prime factor of qₙ is at most B, and 2ⁿ ≤ qₙ ≤ Bⁿ. A run of length L gains a factor of at least 2^L | Medium |
 | 2.4 | **Agreement with a fixed rational.** For each fixed rational number ρ and each ε > 0, and for all sufficiently large n, the digits of π in positions n+1 … n+⌈εn⌉ do not copy any stretch of the digits of ρ | Block bound, after deleting the fixed preperiod of ρ | Small |
 | 2.5 | **Comparator challenges** for `periodic_blocks_main` and `s_units_main`, a from-scratch rebuild, and an independent replay | Verification work, not mathematics | Medium |
 
-Item 2.3 is the one I would do first. It is a new kind of statement, it is the natural use
-of the S-unit bound, and it needs only floor recurrences.
+Item 2.3 is now formalized (section 1). Of the rest, item 2.5 matters most: none of the
+three follow-ups has a Comparator run.
 
 ## 3. Candidates that need new work inside the determinant argument
 
 None of these is proved. The 5 December audit read them. Its corrections are folded in
 below and marked as the audit's where I have not redone them.
 
-### 3.1 Partly smooth denominators: threshold 1 + δ (**heuristic**)
+### 3.1 Partly smooth denominators: threshold 1 + δ (**hand-checked**)
+
+**Update.** A full paper-and-pencil check is in `docs/partly-smooth-proof-check.md`. Its
+verdict: the argument closes. The share bound U ≥ 1 − δ is exact for every denominator in
+the family, so no compactness step is needed. It is still not formalized and not audited.
+The bullets below are the earlier sketch.
 
 **Candidate statement.** Fix g ≥ 2 and δ in [0, 1]. For denominators `q = c·gⁿ` with
 `1 ≤ c ≤ q^δ`, and every ν > 1 + δ, `|π − p/q| > q^(−ν)` for all large q.
@@ -186,7 +193,8 @@ audit confirmed that this theorem applies here.
 
 ## 6. Suggested order
 
-1. Item 2.5, so the two follow-ups have the same standing as `main`.
-2. Item 2.3, the mixed-radix corollary.
-3. A paper-and-pencil check of item 3.1 before any Lean.
-4. Item 3.2 if 3.1 holds up, since both need the same parameter layer opened.
+1. Item 2.5, so the three follow-ups have the same standing as `main`.
+2. An independent audit of `docs/partly-smooth-proof-check.md`, then item 3.1 in Lean.
+3. Item 3.2 after 3.1, since both need the same parameter layer opened.
+
+Done since the first version: item 2.3 (formalized) and the paper check of item 3.1.

@@ -1,0 +1,5 @@
+✔ [9804/9805] Built OAI.NumberTheory.PiExponent.SameBase.MixedRadix (1377s)
+✔ [9805/9805] Built OAI.NumberTheory.PiExponent.SameBase.MixedRadixMain (655s)
+Build completed successfully (9805 jobs).
+taskpolicy -b lake build OAI.NumberTheory.PiExponent.SameBase.MixedRadixMain  47.69s user 331.45s system 16% cpu 37:57.91 total
+exit=0
