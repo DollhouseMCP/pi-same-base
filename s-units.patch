@@ -1,0 +1,399 @@
+From b3455fba6a967ae9f4960a6878b07bc7efc3af19 Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 14:01:03 -0500
+Subject: [PATCH] Deduce the lower bound for finite S-unit denominators
+
+Two new modules under SameBase/. No existing file is modified, so
+OAI.PiExponent.SameBase.main, its Comparator challenge and the
+periodic-block modules are unchanged.
+
+- SameBase/SUnits.lean, for any real x:
+  * exists_base_of_prime_factors (rounded base): if every prime factor
+    of q >= 2 divides m, then for N = log2(q) / T + 1 there is a base
+    2 <= G <= m^T with q | G^N and G^N <= q * m^N. G rounds each
+    exponent of q up to a multiple of N.
+  * primeFactorLowerBound_of_powerBaseLowerBound: PowerBaseLowerBound x
+    implies |x - p/q| > q^(-nu) for every nu > 1 and all large q whose
+    prime factors divide a fixed m, by applying the hypothesis in the
+    finitely many bases G <= m^T with T large.
+  * sUnitLowerBound_of_powerBaseLowerBound: the same for q with prime
+    factors in a fixed finite set S.
+  * mixedPowerLowerBound_of_powerBaseLowerBound: the special case of
+    denominators g^a * h^b with independent exponents.
+- SameBase/SUnitsMain.lean: the two statements for pi, and s_units_main,
+  which writes them out in Mathlib terms only.
+
+Nothing is claimed for unbounded prime sets or for exponents below 1.
+
+No sorry; axioms are propext, Classical.choice and Quot.sound
+(checks/SUnitsChecks.lean). Built with
+lake build OAI.NumberTheory.PiExponent.SameBase.SUnitsMain.
+Not run through Comparator.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../PiExponent/SameBase/SUnits.lean           | 298 ++++++++++++++++++
+ .../PiExponent/SameBase/SUnitsMain.lean       |  46 +++
+ 2 files changed, 344 insertions(+)
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/SUnits.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/SUnitsMain.lean
+
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/SUnits.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/SUnits.lean
+new file mode 100644
+index 000000000..1c236252e
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/SUnits.lean
+@@ -0,0 +1,298 @@
++import OAI.NumberTheory.PiExponent.SameBase.Statement
++
++/-!
++# Denominators with prime factors in a fixed finite set
++
++A consequence of `PowerBaseLowerBound x`, for an arbitrary real `x`. It uses nothing about `π`
++or about the determinant argument: it is deduced from the statement of Theorem A.
++
++**Claim** (`sUnitLowerBound_of_powerBaseLowerBound`). Fix a finite set `S` and an exponent
++`ν > 1`. Every fraction `p / q` whose denominator `q` is large and has all its prime factors in
++`S` is further from `x` than `q ^ (-ν)`.
++
++**Proof idea** (base inflation with rounded exponents). Let `m` be a nonzero integer divisible
++by every prime factor of `q`, let `L = ⌊log₂ q⌋`, fix a large integer `T`, and put
++`N = L / T + 1`. Round every exponent in the factorization of `q` up to a multiple of `N`:
++`G = ∏ r ^ ⌈e_r / N⌉`. Then
++
++* `q ∣ G ^ N`, so `p / q` is a fraction with denominator `G ^ N`;
++* `G ∣ m ^ T`, so `G` is one of the finitely many bases `2 ≤ G ≤ m ^ T`;
++* `G ^ N ∣ q * m ^ N`, and `m ^ N` is at most about `q ^ (log₂ m / T)`.
++
++So Theorem A in the base `G`, with `T` large and with the largest of the finitely many
++thresholds, gives the claim.
++
++The special case of denominators `g ^ a * h ^ b` is `mixedPowerLowerBound_of_powerBaseLowerBound`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- The lower bound for fractions `p / q` whose denominator has all its prime factors in a
++fixed finite set `S` (the denominators that are `S`-units). The set `S` may contain numbers
++that are not prime; they play no role. -/
++def SUnitLowerBound (x : ℝ) : Prop :=
++  ∀ S : Finset ℕ, ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q →
++    (∀ r : ℕ, r.Prime → r ∣ q → r ∈ S) → ∀ p : ℤ,
++      (q : ℝ) ^ (-ν) < |x - (p : ℝ) / (q : ℝ)|
++
++/-- The lower bound for fractions with denominator `g ^ a * h ^ b`, where the two exponents
++vary independently. -/
++def MixedPowerLowerBound (x : ℝ) : Prop :=
++  ∀ g h : ℕ, 2 ≤ g → 2 ≤ h → ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ a b : ℕ, Q ≤ g ^ a * h ^ b →
++    ∀ p : ℤ, ((g : ℝ) ^ a * (h : ℝ) ^ b) ^ (-ν) <
++      |x - (p : ℝ) / ((g : ℝ) ^ a * (h : ℝ) ^ b)|
++
++/-- Rounding `t` up to a multiple of `N` does not decrease it. -/
++theorem le_mul_ceilDiv (N t : ℕ) (hN : 0 < N) : t ≤ N * ((t + (N - 1)) / N) := by
++  have h := Nat.lt_mul_div_succ (t + (N - 1)) hN
++  rw [Nat.mul_add, Nat.mul_one] at h
++  omega
++
++/-- **Rounded base.** If every prime factor of `q ≥ 2` divides `m ≠ 0`, then for
++`N = log₂ q / T + 1` there is a base `2 ≤ G ≤ m ^ T` with `q ∣ G ^ N` and `G ^ N ≤ q * m ^ N`. -/
++theorem exists_base_of_prime_factors (m q T : ℕ) (hm : m ≠ 0) (hq : 2 ≤ q) (hT : 0 < T)
++    (hS : ∀ r : ℕ, r.Prime → r ∣ q → r ∣ m) :
++    ∃ G : ℕ, 2 ≤ G ∧ G ≤ m ^ T ∧ q ∣ G ^ (Nat.log 2 q / T + 1) ∧
++      G ^ (Nat.log 2 q / T + 1) ≤ q * m ^ (Nat.log 2 q / T + 1) := by
++  classical
++  have hq0 : q ≠ 0 := by omega
++  obtain ⟨N, hN⟩ : ∃ N, N = Nat.log 2 q / T + 1 := ⟨_, rfl⟩
++  rw [← hN]
++  have hNpos : 0 < N := by
++    rw [hN]
++    exact Nat.succ_pos _
++  have hLN : Nat.log 2 q < N * T := by
++    rw [hN, mul_comm]
++    exact Nat.lt_mul_div_succ _ hT
++  -- every exponent in the factorization of `q` is at most `log₂ q`
++  have hexp : ∀ r, q.factorization r ≤ Nat.log 2 q := by
++    intro r
++    by_cases hr : r.Prime
++    · apply (Nat.le_log_iff_pow_le (by norm_num) hq0).mpr
++      calc 2 ^ q.factorization r ≤ r ^ q.factorization r := Nat.pow_le_pow_left hr.two_le _
++        _ ≤ q := Nat.le_of_dvd (by omega) (Nat.ordProj_dvd q r)
++    · rw [Nat.factorization_eq_zero_of_not_prime q hr]
++      exact Nat.zero_le _
++  have hround0 : (0 + (N - 1)) / N = 0 := by
++    rw [Nat.zero_add]
++    exact Nat.div_eq_of_lt (by omega)
++  -- the rounded exponents `f r = ⌈e_r / N⌉`
++  obtain ⟨f, hfapp⟩ : ∃ f : ℕ →₀ ℕ, ∀ r, f r = (q.factorization r + (N - 1)) / N :=
++    ⟨q.factorization.mapRange (fun t => (t + (N - 1)) / N) hround0,
++      fun r => Finsupp.mapRange_apply⟩
++  have hfprime : ∀ r ∈ f.support, r.Prime := by
++    intro r hr
++    by_contra hnp
++    have h0 : f r = 0 := by
++      rw [hfapp, Nat.factorization_eq_zero_of_not_prime q hnp]
++      exact hround0
++    exact (Finsupp.mem_support_iff.mp hr) h0
++  obtain ⟨G, hGdef⟩ : ∃ G : ℕ, G = f.prod (· ^ ·) := ⟨_, rfl⟩
++  have hGfac : G.factorization = f := by
++    rw [hGdef]
++    exact Nat.prod_pow_factorization_eq_self hfprime
++  have hG0 : G ≠ 0 := by
++    rw [hGdef]
++    exact Finsupp.prod_ne_zero_iff.mpr (fun r hr => pow_ne_zero _ (hfprime r hr).ne_zero)
++  -- a prime that divides `q` divides `m`
++  have hpos : ∀ r, q.factorization r ≠ 0 → 1 ≤ m.factorization r := by
++    intro r hr
++    have hrp : r.Prime := by
++      by_contra hnp
++      exact hr (Nat.factorization_eq_zero_of_not_prime q hnp)
++    exact hrp.factorization_pos_of_dvd hm (hS r hrp (Nat.dvd_of_factorization_pos hr))
++  have hdvd : q ∣ G ^ N := by
++    rw [← Nat.factorization_le_iff_dvd hq0 (pow_ne_zero N hG0), Nat.factorization_pow, hGfac]
++    refine Finsupp.le_def.mpr fun r => ?_
++    simp only [Finsupp.smul_apply, smul_eq_mul, hfapp]
++    exact le_mul_ceilDiv N _ hNpos
++  have hGm : G ∣ m ^ T := by
++    rw [← Nat.factorization_le_iff_dvd hG0 (pow_ne_zero T hm), Nat.factorization_pow, hGfac]
++    refine Finsupp.le_def.mpr fun r => ?_
++    simp only [Finsupp.smul_apply, smul_eq_mul, hfapp]
++    by_cases hr : q.factorization r = 0
++    · rw [hr, hround0]
++      exact Nat.zero_le _
++    · have h1 := hpos r hr
++      have h2 : (q.factorization r + (N - 1)) / N ≤ T := by
++        have h3 : q.factorization r + (N - 1) < (T + 1) * N := by
++          have h4 := hexp r
++          have h5 : (T + 1) * N = N * T + N := by ring
++          omega
++        exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul hNpos).mpr h3)
++      calc (q.factorization r + (N - 1)) / N ≤ T := h2
++        _ = T * 1 := (Nat.mul_one T).symm
++        _ ≤ T * m.factorization r := Nat.mul_le_mul_left T h1
++  have hGN : G ^ N ∣ q * m ^ N := by
++    rw [← Nat.factorization_le_iff_dvd (pow_ne_zero N hG0)
++      (Nat.mul_ne_zero hq0 (pow_ne_zero N hm)), Nat.factorization_pow, hGfac,
++      Nat.factorization_mul hq0 (pow_ne_zero N hm), Nat.factorization_pow]
++    refine Finsupp.le_def.mpr fun r => ?_
++    simp only [Finsupp.smul_apply, Finsupp.add_apply, smul_eq_mul, hfapp]
++    by_cases hr : q.factorization r = 0
++    · rw [hr, hround0]
++      exact Nat.zero_le _
++    · have h1 := hpos r hr
++      have h2 := Nat.mul_div_le (q.factorization r + (N - 1)) N
++      have h3 : N * 1 ≤ N * m.factorization r := Nat.mul_le_mul_left N h1
++      omega
++  have hmpos : 0 < m := Nat.pos_of_ne_zero hm
++  refine ⟨G, ?_, Nat.le_of_dvd (pow_pos hmpos T) hGm, hdvd,
++    Nat.le_of_dvd (Nat.mul_pos (by omega) (pow_pos hmpos N)) hGN⟩
++  by_contra hlt
++  have hG1 : G = 1 := by omega
++  rw [hG1, one_pow] at hdvd
++  have hq1 := Nat.le_of_dvd one_pos hdvd
++  omega
++
++/-- **Base inflation with rounded exponents.** The lower bound for the denominators `G ^ n` in
++every base implies the lower bound for all large denominators whose prime factors divide a
++fixed nonzero integer `m`. -/
++theorem primeFactorLowerBound_of_powerBaseLowerBound (x : ℝ) (h : PowerBaseLowerBound x)
++    (m : ℕ) (hm : m ≠ 0) (ν : ℝ) (hν : 1 < ν) :
++    ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → (∀ r : ℕ, r.Prime → r ∣ q → r ∣ m) → ∀ p : ℤ,
++      (q : ℝ) ^ (-ν) < |x - (p : ℝ) / (q : ℝ)| := by
++  obtain ⟨δ, hδ, rfl⟩ : ∃ δ : ℝ, 0 < δ ∧ ν = 1 + 4 * δ :=
++    ⟨(ν - 1) / 4, by linarith, by ring⟩
++  -- the bound `T` on the rounded exponents
++  obtain ⟨T0, hT0⟩ := exists_nat_ge ((1 + 2 * δ) * m / δ)
++  obtain ⟨T, hT, hTT0⟩ : ∃ T : ℕ, 0 < T ∧ T0 ≤ T := ⟨T0 + 1, by omega, by omega⟩
++  have hT' : (1 + 2 * δ) * m ≤ δ * T := by
++    have h1 : (1 + 2 * δ) * m / δ ≤ T := hT0.trans (by exact_mod_cast hTT0)
++    rw [div_le_iff₀ hδ] at h1
++    linarith
++  -- the thresholds of the finitely many bases `2 ≤ G ≤ m ^ T`
++  choose! F hF using fun (G : ℕ) (hG : 2 ≤ G) => h G hG (1 + 2 * δ) (by linarith)
++  obtain ⟨Nmax, hNmax⟩ : ∃ Nmax : ℕ, ∀ G ∈ Finset.Icc 2 (m ^ T), F G ≤ Nmax :=
++    ⟨(Finset.Icc 2 (m ^ T)).sup F, fun G hG => Finset.le_sup hG⟩
++  refine ⟨2 ^ (T * (Nmax + 1)), fun q hq hS p => ?_⟩
++  have hq2 : 2 ≤ q :=
++    calc 2 = 2 ^ 1 := rfl
++      _ ≤ 2 ^ (T * (Nmax + 1)) :=
++        Nat.pow_le_pow_right (by norm_num) (Nat.mul_pos hT (Nat.succ_pos _))
++      _ ≤ q := hq
++  have hq0 : q ≠ 0 := by omega
++  obtain ⟨G, hG2, hGm, hdvd, hGN⟩ := exists_base_of_prime_factors m q T hm hq2 hT hS
++  obtain ⟨L, hL⟩ : ∃ L, L = Nat.log 2 q := ⟨_, rfl⟩
++  rw [← hL] at hdvd hGN
++  have hLq : T * (Nmax + 1) ≤ L := by
++    rw [hL]
++    exact (Nat.le_log_iff_pow_le (by norm_num) hq0).mpr hq
++  have hpowL : 2 ^ L ≤ q := by
++    rw [hL]
++    exact Nat.pow_log_le_self 2 hq0
++  obtain ⟨N, hN⟩ : ∃ N, N = L / T + 1 := ⟨_, rfl⟩
++  rw [← hN] at hdvd hGN
++  have hNmaxN : Nmax ≤ N := by
++    have h1 : Nmax + 1 ≤ L / T :=
++      (Nat.le_div_iff_mul_le hT).mpr (by rw [mul_comm]; exact hLq)
++    omega
++  have hNT : N * T ≤ L + T := by
++    rw [hN, Nat.add_mul, Nat.one_mul]
++    exact Nat.add_le_add_right (Nat.div_mul_le_self L T) T
++  have hTL : T ≤ L := le_trans (Nat.le_mul_of_pos_right T (Nat.succ_pos _)) hLq
++  obtain ⟨u, hu⟩ := hdvd
++  have key := hF G hG2 N ((hNmax G (Finset.mem_Icc.mpr ⟨hG2, hGm⟩)).trans hNmaxN)
++    (p * (u : ℤ))
++  -- the fraction `p / q` has denominator `G ^ N`
++  have hqR : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
++  have hu0 : u ≠ 0 := by
++    rintro rfl
++    rw [mul_zero] at hu
++    exact absurd hu (pow_ne_zero N (by omega))
++  have huR : (0 : ℝ) < u := by exact_mod_cast Nat.pos_of_ne_zero hu0
++  have hGNR : (G : ℝ) ^ N = (q : ℝ) * (u : ℝ) := by exact_mod_cast hu
++  have hfrac : ((p * (u : ℤ) : ℤ) : ℝ) / (G : ℝ) ^ N = (p : ℝ) / (q : ℝ) := by
++    rw [hGNR]
++    push_cast
++    rw [div_eq_div_iff (by positivity) (by positivity)]
++    ring
++  rw [hfrac] at key
++  refine lt_of_le_of_lt ?_ key
++  -- it remains to compare the two thresholds
++  have hGNle : (G : ℝ) ^ N ≤ (q : ℝ) * (2 : ℝ) ^ (m * N) := by
++    have h1 : G ^ N ≤ q * (2 ^ m) ^ N :=
++      hGN.trans (Nat.mul_le_mul_left q (Nat.pow_le_pow_left Nat.lt_two_pow_self.le N))
++    rw [← pow_mul] at h1
++    exact_mod_cast h1
++  have hGNpos : (0 : ℝ) < (G : ℝ) ^ N := by
++    rw [hGNR]
++    positivity
++  have hstep : ((q : ℝ) * (2 : ℝ) ^ (m * N)) ^ (-(1 + 2 * δ)) ≤
++      ((G : ℝ) ^ N) ^ (-(1 + 2 * δ)) :=
++    Real.rpow_le_rpow_of_nonpos hGNpos hGNle (by linarith)
++  refine le_trans ?_ hstep
++  have h2pos : (0 : ℝ) < (2 : ℝ) ^ (m * N) := by positivity
++  rw [Real.mul_rpow hqR.le h2pos.le]
++  have hsplit : (q : ℝ) ^ (-(1 + 4 * δ)) =
++      (q : ℝ) ^ (-(1 + 2 * δ)) * (q : ℝ) ^ (-(2 * δ)) := by
++    rw [← Real.rpow_add hqR]
++    congr 1
++    ring
++  rw [hsplit]
++  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hqR.le _)
++  have hpowLR : (2 : ℝ) ^ L ≤ q := by exact_mod_cast hpowL
++  have h1 : (q : ℝ) ^ (-(2 * δ)) ≤ ((2 : ℝ) ^ L) ^ (-(2 * δ)) :=
++    Real.rpow_le_rpow_of_nonpos (by positivity) hpowLR (by linarith)
++  refine h1.trans ?_
++  have e1 : ((2 : ℝ) ^ L) ^ (-(2 * δ)) = (2 : ℝ) ^ ((L : ℝ) * (-(2 * δ))) := by
++    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
++  have e2 : ((2 : ℝ) ^ (m * N)) ^ (-(1 + 2 * δ)) =
++      (2 : ℝ) ^ (((m * N : ℕ) : ℝ) * (-(1 + 2 * δ))) := by
++    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
++  rw [e1, e2]
++  apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
++  push_cast
++  have hNTR : (N : ℝ) * T ≤ L + T := by exact_mod_cast hNT
++  have hTLR : (T : ℝ) ≤ L := by exact_mod_cast hTL
++  have hTR : (0 : ℝ) < T := by exact_mod_cast hT
++  have hA : (1 + 2 * δ) * m * ((N : ℝ) * T) ≤ δ * T * ((L : ℝ) + T) :=
++    calc (1 + 2 * δ) * m * ((N : ℝ) * T) ≤ δ * T * ((N : ℝ) * T) :=
++          mul_le_mul_of_nonneg_right hT' (by positivity)
++      _ ≤ δ * T * ((L : ℝ) + T) := mul_le_mul_of_nonneg_left hNTR (by positivity)
++  have hB : δ * T * ((L : ℝ) + T) ≤ δ * T * (2 * L) :=
++    mul_le_mul_of_nonneg_left (by linarith) (by positivity)
++  have hC : (1 + 2 * δ) * m * N * T ≤ 2 * δ * L * T := by linarith
++  have hD : (1 + 2 * δ) * m * N ≤ 2 * δ * L := le_of_mul_le_mul_right hC hTR
++  linarith
++
++/-- **Finite `S`-unit denominators.** The lower bound for the denominators `G ^ n` in every base
++implies the lower bound for all large denominators with prime factors in a fixed finite set. -/
++theorem sUnitLowerBound_of_powerBaseLowerBound (x : ℝ) (h : PowerBaseLowerBound x) :
++    SUnitLowerBound x := by
++  intro S ν hν
++  have hm : (∏ r ∈ S.filter Nat.Prime, r) ≠ 0 :=
++    Finset.prod_ne_zero_iff.mpr (fun r hr => (Finset.mem_filter.mp hr).2.ne_zero)
++  obtain ⟨Q, hQ⟩ := primeFactorLowerBound_of_powerBaseLowerBound x h _ hm ν hν
++  exact ⟨Q, fun q hq hS p => hQ q hq (fun r hr hrq =>
++    Finset.dvd_prod_of_mem (fun r => r) (Finset.mem_filter.mpr ⟨hS r hr hrq, hr⟩)) p⟩
++
++/-- **Denominators `g ^ a * h ^ b`.** The two exponents vary independently. -/
++theorem mixedPowerLowerBound_of_powerBaseLowerBound (x : ℝ) (h : PowerBaseLowerBound x) :
++    MixedPowerLowerBound x := by
++  intro g₁ g₂ hg₁ hg₂ ν hν
++  obtain ⟨Q, hQ⟩ := primeFactorLowerBound_of_powerBaseLowerBound x h (g₁ * g₂)
++    (Nat.mul_ne_zero (by omega) (by omega)) ν hν
++  refine ⟨Q, fun a b hab p => ?_⟩
++  have hprime : ∀ r : ℕ, r.Prime → r ∣ g₁ ^ a * g₂ ^ b → r ∣ g₁ * g₂ := by
++    intro r hr hrq
++    rcases (Nat.Prime.dvd_mul hr).mp hrq with h1 | h1
++    · exact Dvd.dvd.mul_right (hr.dvd_of_dvd_pow h1) _
++    · exact Dvd.dvd.mul_left (hr.dvd_of_dvd_pow h1) _
++  have key := hQ (g₁ ^ a * g₂ ^ b) hab hprime p
++  have hcast : ((g₁ ^ a * g₂ ^ b : ℕ) : ℝ) = (g₁ : ℝ) ^ a * (g₂ : ℝ) ^ b := by
++    rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_pow]
++  rw [hcast] at key
++  exact key
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/SUnitsMain.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/SUnitsMain.lean
+new file mode 100644
+index 000000000..d1f010dd7
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/SUnitsMain.lean
+@@ -0,0 +1,46 @@
++import OAI.NumberTheory.PiExponent.SameBase.Main
++import OAI.NumberTheory.PiExponent.SameBase.SUnits
++
++/-!
++# Denominators with prime factors in a fixed finite set, for `π`
++
++`SUnits.lean` deduces two statements from `PowerBaseLowerBound x` for any real `x`. This file
++applies them to `π`, using Theorem A (`pi_power_base_lower_bound`), and restates the result in
++Mathlib terms only.
++
++Nothing here changes `OAI.PiExponent.SameBase.main` or any file it depends on.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- Fractions `p / q` whose denominator is large and has all its prime factors in a fixed
++finite set `S` are further from `π` than `q ^ (-ν)`, for every exponent `ν > 1`. -/
++theorem pi_sUnit_lower_bound : SUnitLowerBound Real.pi :=
++  sUnitLowerBound_of_powerBaseLowerBound Real.pi pi_power_base_lower_bound
++
++/-- Fractions `p / (g ^ a * h ^ b)` with large denominator are further from `π` than
++`(g ^ a * h ^ b) ^ (-ν)`, for all bases `g, h ≥ 2` and every exponent `ν > 1`. -/
++theorem pi_mixed_power_lower_bound : MixedPowerLowerBound Real.pi :=
++  mixedPowerLowerBound_of_powerBaseLowerBound Real.pi pi_power_base_lower_bound
++
++/-- The two statements for `π`, written out in Mathlib terms only. -/
++theorem s_units_main :
++  (∀ S : Finset ℕ, ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q →
++    (∀ r : ℕ, r.Prime → r ∣ q → r ∈ S) → ∀ p : ℤ,
++      (q : ℝ) ^ (-ν) < |Real.pi - (p : ℝ) / (q : ℝ)|) ∧
++  (∀ g h : ℕ, 2 ≤ g → 2 ≤ h → ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ a b : ℕ, Q ≤ g ^ a * h ^ b →
++    ∀ p : ℤ, ((g : ℝ) ^ a * (h : ℝ) ^ b) ^ (-ν) <
++      |Real.pi - (p : ℝ) / ((g : ℝ) ^ a * (h : ℝ) ^ b)|) :=
++  ⟨pi_sUnit_lower_bound, pi_mixed_power_lower_bound⟩
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+

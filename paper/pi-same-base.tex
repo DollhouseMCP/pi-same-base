@@ -56,7 +56,7 @@ We establish and formally verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.main
 \]
 In the restricted-denominator exponent notation $v_g(\xi)$ of Amou and Bugeaud, this is equivalent to $v_g(\pi) = 0$ for every integer $g \ge 2$, and we verify sharpness at $\nu = 1$ for every real number. As a consequence, for every integer $g \ge 2$ and every $\varepsilon > 0$, the base-$g$ expansion of $\pi$ has no runs of the digit $0$ or the digit $g-1$ of length $\ge \lceil \varepsilon n \rceil$ starting at position $n + 1$ for all sufficiently large $n$ (maximum run length $o(n)$).
 
-The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. We also explain, without formalization, why fixed finite sets of primes ($S$-units) are covered, whereas two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
+The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. By the same route we deduce and verify (\texttt{OAI.PiExponent.SameBase.s\us units\us main}) the lower bound $|\pi - p/q| > q^{-\nu}$ for all large denominators $q$ whose prime factors lie in a fixed finite set ($S$-units), such as $q = g^a h^b$ with independent exponents. Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
 \end{abstract}
 
 \maketitle
@@ -125,6 +125,25 @@ Let $g \ge 2$ be an integer, and write $d_j := \lfloor \pi g^j \rfloor \bmod g$ 
 \end{corollary}
 
 The case $k = 1$ of Corollary~\ref{cor:blocks} bounds runs of every single digit $d \in \{0, \dots, g-1\}$, not only $0$ and $g - 1$. For $k \ge 2$ it bounds repetitions of any block, such as $1212\ldots$ or $12341234\ldots$, starting at any phase of the block, since a rotation of a block is again a block of the same length. In each case the maximum length of the repetition starting at position $n + 1$ is $o(n)$. The threshold $N$ does not depend on the block, but it does depend on the bound $K$ for the block length; nothing is claimed when the period grows with $n$, or for digit patterns that are not periodic (Section~\ref{subsec:barriers}). Corollary~\ref{cor:blocks} is deduced in Section~\ref{subsec:blocks} from the statement of Theorem~\ref{thm:main} alone, with no further use of the determinant argument, and that deduction is formalized in Lean~4 (Section~\ref{sec:verification}).
+
+The same idea, with the exponents of the base rounded, reaches every denominator built from a fixed finite set of primes.
+
+\begin{corollary}[Finite $S$-unit denominators; \texttt{s\us units\us main}]
+\label{cor:sunits}
+Let $\nu > 1$ be a real number.
+\begin{enumerate}
+  \item \emph{(\texttt{pi\us sUnit\us lower\us bound})} For every finite set $S$ of primes there exists $Q = Q(S, \nu) \in \NN$ such that for every integer $q \ge Q$ all of whose prime factors lie in $S$, and every $p \in \ZZ$,
+  \[
+    \left|\pi - \frac{p}{q}\right| > q^{-\nu}.
+  \]
+  \item \emph{(\texttt{pi\us mixed\us power\us lower\us bound})} In particular, for all integers $g, h \ge 2$ there exists $Q = Q(g, h, \nu) \in \NN$ such that for all $a, b \in \NN$ with $g^a h^b \ge Q$ and all $p \in \ZZ$,
+  \[
+    \left|\pi - \frac{p}{g^a h^b}\right| > (g^a h^b)^{-\nu}.
+  \]
+\end{enumerate}
+\end{corollary}
+
+Equivalently, $\norm{q \pi} > q^{-\varepsilon}$ for every $\varepsilon > 0$ and all sufficiently large $S$-units $q$. Theorem~\ref{thm:main} is the case $q = g^n$, and the denominator-normalized form of Corollary~\ref{cor:blocks}(1) is the case $q = c\, g^n$. In part~(2) the exponents $a$ and $b$ vary independently, so the denominators are not powers of any one base. Corollary~\ref{cor:sunits} is deduced in Section~\ref{subsec:sunit-proof}, again from the statement of Theorem~\ref{thm:main} alone, and that deduction is formalized in Lean~4 (Section~\ref{sec:verification}). The set $S$ must be fixed and finite (Section~\ref{subsec:barriers}).
 
 \subsection{Historical context and comparison with prior work}
 \label{subsec:history}
@@ -732,10 +751,53 @@ For part~(3), let $n \ge N$, $1 \le k \le K$, and let $w$ be a block of length $
 The lower bound in a single base $g$ does not imply Corollary~\ref{cor:blocks} in that base. For example, let $\eta := \sum_{j \ge 1} e_j 10^{-2^j}$ with $(e_j)_{j \ge 1} = (1, 1, 2, 1, 2, 1, 2, \dots)$, so that no partial sum $e_1 + \dots + e_J$ is divisible by $3$, and let $\xi := \eta/3$. For every $n \ge 2$, the integer $\lfloor 10^n \eta \rfloor$ is congruent to such a partial sum modulo $3$, and the fractional part of $10^n \eta$ is less than $0.21$; hence $\norm{10^n \xi} > 1/4$ for all $n \ge 2$, so $v_{10}(\xi) = 0$. Nevertheless the decimal digits of $\xi$ in positions $2^J + 1, \dots, 2^{J+1} - 1$ are all equal to $3$ or all equal to $6$, a run of length $2^J - 1$ starting at position $2^J + 1$. This remark is not formalized.
 \end{remark}
 
+\subsection{Finite $S$-unit denominators: proof of Corollary~\ref{cor:sunits}}
+\label{subsec:sunit-proof}
+
+Lemma~\ref{lem:inflation} absorbs a fixed multiplier $c$ into the base. For a denominator $q = \prod_r r^{e_r}$ supported on a fixed finite set of primes, the exponent vector $(e_r)$ is unbounded in every direction, so no single base will do. Instead we round the exponents of $q$ up to multiples of a common integer $N$, which leaves only finitely many candidate bases.
+
+\begin{lemma}[Rounded base; \texttt{exists\us base\us of\us prime\us factors}]
+\label{lem:rounded-base}
+Let $m, T \ge 1$ be integers, and let $q \ge 2$ be an integer all of whose prime factors divide $m$. Put $L := \lfloor \log_2 q \rfloor$ and $N := \lfloor L/T \rfloor + 1$. Then there exists an integer $G$ with
+\[
+  2 \le G \le m^T, \qquad q \mid G^N, \qquad G^N \le q\, m^N.
+\]
+\end{lemma}
+
+\begin{proof}
+Write $q = \prod_r r^{e_r}$ over the primes $r$ dividing $q$. Since $2^{e_r} \le r^{e_r} \le q$, every exponent satisfies $e_r \le L < NT$. Put $G := \prod_r r^{\lceil e_r / N \rceil}$. From $e_r \le N \lceil e_r/N \rceil$ we get $q \mid G^N$. From $\lceil e_r/N \rceil \le T$ and $r \mid m$ we get $G \mid m^T$, hence $G \le m^T$. From $N \lceil e_r/N \rceil \le e_r + N - 1$ and $r \mid m$ we get $G^N \mid q\, m^N$, hence $G^N \le q\, m^N$. Finally $G \ge 2$, because $q \ge 2$ divides $G^N$.
+\end{proof}
+
+\begin{lemma}[Rounded base inflation; \texttt{primeFactorLowerBound\us of\us powerBaseLowerBound}]
+\label{lem:sunit-inflation}
+Let $x \in \RR$ satisfy the conclusion of Theorem~\ref{thm:main} in every integer base, with thresholds $N_0(G, \nu_0)$ as in Lemma~\ref{lem:inflation}. Then for every integer $m \ge 1$ and every real $\nu > 1$ there exists $Q \in \NN$ such that for every integer $q \ge Q$ all of whose prime factors divide $m$, and every $p \in \ZZ$,
+\[
+  \left|x - \frac{p}{q}\right| > q^{-\nu}.
+\]
+\end{lemma}
+
+\begin{proof}
+Write $\nu = 1 + 4\delta$ with $\delta > 0$, and choose an integer $T \ge 1$ with $(1 + 2\delta)\, m \le \delta T$. Let $N_{\max}$ be the largest of the finitely many thresholds $N_0(G, 1 + 2\delta)$ with $2 \le G \le m^T$, and put $Q := 2^{T(N_{\max} + 1)}$. Let $q \ge Q$ have all its prime factors dividing $m$, and let $L$, $N$, and $G$ be as in Lemma~\ref{lem:rounded-base}. Then $L \ge T(N_{\max} + 1)$, so $N \ge N_{\max} \ge N_0(G, 1 + 2\delta)$ and $T \le L$, whence $NT \le L + T \le 2L$. Write $G^N = q u$ with $u \in \NN$. For $p \in \ZZ$ we have $p/q = pu/G^N$, so the hypothesis in the base $G$, together with $G^N \le q\, m^N$ and $m \le 2^m$, gives
+\[
+  \left|x - \frac{p}{q}\right| > (G^N)^{-(1 + 2\delta)} \ge \bigl(q\, 2^{mN}\bigr)^{-(1 + 2\delta)}.
+\]
+By the choice of $T$,
+\[
+  (1 + 2\delta)\, m N T \le \delta T \cdot N T \le 2 \delta T L,
+\]
+so $(1 + 2\delta)\, m N \le 2\delta L$ and therefore $2^{(1 + 2\delta) m N} \le 2^{2\delta L} \le q^{2\delta}$. Hence $(q\, 2^{mN})^{1 + 2\delta} \le q^{1 + 4\delta} = q^{\nu}$, which is the claim.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:sunits}]
+Both parts are Lemma~\ref{lem:sunit-inflation} applied to $x = \pi$, whose hypothesis is Theorem~\ref{thm:main}: for part~(1) take $m := \prod_{r \in S} r$, and for part~(2) take $m := g h$, which every prime factor of $g^a h^b$ divides.
+\end{proof}
+
+As in Lemma~\ref{lem:inflation}, the proof uses Theorem~\ref{thm:main} in composite bases, here the bases $G \le m^T$ with $T$ growing as $\nu \downarrow 1$, and the threshold $Q$ is ineffective. The Lean statement of part~(1) takes $S$ to be any finite set of natural numbers and asks that every prime factor of $q$ lie in $S$; non-prime members of $S$ play no role.
+
 \section{Remarks on Extensions and Limitations}
 \label{sec:extensions}
 
-To clarify the scope of the row-expansion divisibility mechanism, we record how Lemma~C itself accommodates two wider families of denominators and note the settings that lie outside its current hypotheses. \emph{Nothing in this section has been formalized in Lean~4; all claims below are mathematical remarks deduced by the methods of Sections~\ref{sec:lemmaC}--\ref{sec:digits}.} The one formalized statement about wider denominators is Corollary~\ref{cor:blocks}, proved in Section~\ref{subsec:blocks}.
+To clarify the scope of the row-expansion divisibility mechanism, we record how Lemma~C itself accommodates two wider families of denominators and note the settings that lie outside its current hypotheses. \emph{Nothing in this section has been formalized in Lean~4; all claims below are mathematical remarks deduced by the methods of Sections~\ref{sec:lemmaC}--\ref{sec:digits}.} The formalized statements about wider denominators are Corollaries~\ref{cor:blocks} and~\ref{cor:sunits}, proved in Sections~\ref{subsec:blocks} and~\ref{subsec:sunit-proof}.
 
 \subsection{Constant multiples $q = c \cdot g^n$ inside the determinant argument}
 \label{subsec:cgn}
@@ -748,10 +810,10 @@ Fix an integer $c \ge 1$ and a base $g \ge 2$. Suppose one replaces the predicat
 \]
 which replaces the rounding error $1/w_*$ in Proposition~\ref{prop:lemmaC-finite} by $\kappa := (1 + \log c)/w_*$. Because $c$ is fixed, choosing $Q_0 > \exp(8(1 + \log c)/\gamma)$ enforces $\kappa \le \gamma/8$. Setting $\tau_1 := \tau + \kappa$ in both the approximation and collision branches of the proof of Theorem~\ref{thm:main} (replacing $1/w_*$ by $\kappa$ throughout~\eqref{eq:main-lower}--\eqref{eq:collision-check}) transfers the contradiction verbatim to yield $|\pi - p/(c g^n)| > (c g^n)^{-\nu}$ for every $g \ge 2$, $c \ge 1$, and $\nu > 1$, all sufficiently large $n$, and all $p \in \ZZ$. This is the denominator-normalized consequence of Corollary~\ref{cor:blocks}(1), that is, the comparison of its two outer terms.
 
-\subsection{Fixed finite $S$-unit denominators}
+\subsection{Fixed finite $S$-unit denominators inside the determinant argument}
 \label{subsec:sunits}
 
-Lemma~C also extends to denominators drawn from any fixed finite set of primes $S = \{p_1,\dots,p_s\}$ (one-sided $S$-units $q = \prod_{r=1}^s p_r^{e_r}$), yielding $|\pi - p/q| > q^{-\nu}$ for every $\nu > 1$ and all sufficiently large $S$-units $q$.
+The lower bound for $S$-unit denominators is Corollary~\ref{cor:sunits}, which follows from the statement of Theorem~\ref{thm:main} by base inflation with rounded exponents (Lemma~\ref{lem:sunit-inflation}). We record that the determinant argument also yields that bound directly: Lemma~C extends to denominators drawn from any fixed finite set of primes $S = \{p_1,\dots,p_s\}$ (one-sided $S$-units $q = \prod_{r=1}^s p_r^{e_r}$), yielding $|\pi - p/q| > q^{-\nu}$ for every $\nu > 1$ and all sufficiently large $S$-units $q$.
 
 Indeed, fix $\nu > 1$, let $P = (\theta, A, B, C, \eta, \tau) \in \texttt{Parameters}\,\nu$ and $\gamma \in (0, B]$ be given by Lemma~\ref{lem:E} (with $\tau = B - \gamma/2$), and suppose infinitely many pairs $(p, q)$ with $S$-unit denominators $q = \prod_{r=1}^s p_r^{e_r} \ge 2$ violate $|\pi - p/q| > q^{-\nu}$. Since $\pi \notin \QQ$, there are only finitely many violating pairs with bounded $q$, so $q \to \infty$ along the violating pairs. Map each such $q$ to the normalized logarithmic vector
 \[
@@ -782,15 +844,6 @@ Because $U \ge 1 - s\varepsilon_S > 1 - \gamma/(4B)$, $2(m+1)K B^m < \gamma/8$, 
 \]
 Hence the lower bound~\eqref{eq:main-lower} holds for large $H$, and the contradiction with~\eqref{eq:analytic-aggregate} proceeds verbatim as in Theorem~\ref{thm:main}.
 
-\begin{remark}[Finite $S$-units by base inflation]
-\label{rem:sunit-inflation}
-The same conclusion also follows from the statement of Theorem~\ref{thm:main}, in the manner of Lemma~\ref{lem:inflation}. Fix an integer $T \ge 1$ and consider the finitely many bases $G_a := \prod_{r=1}^s p_r^{a_r}$ with $a \in \{1, \dots, T\}^s$. Given an $S$-unit $q = \prod_{r=1}^s p_r^{e_r}$ with $E := \max_r e_r \ge 1$, put $a_r := \max(1, \lceil T e_r / E \rceil)$ and $N := \lceil E/T \rceil$. Then $e_r \le a_r N \le e_r + E/T + T + 1$ for every $r$, so $q$ divides $G_a^N$ and, since $E \log 2 \le \log q$,
-\[
-  \log G_a^N \le \Bigl(1 + \frac{\sum_{r=1}^s \log p_r}{T \log 2}\Bigr) \log q + (T + 1) \sum_{r=1}^s \log p_r.
-\]
-Writing $p/q = P/G_a^N$ and applying Theorem~\ref{thm:main} in the base $G_a$, with $T$ large and with the largest of the finitely many thresholds, gives $|\pi - p/q| > q^{-\nu}$ for every $\nu > 1$ and all sufficiently large $S$-units $q$. This remark is not formalized.
-\end{remark}
-
 \subsection{Limitations and open extensions}
 \label{subsec:barriers}
 
@@ -801,8 +854,8 @@ Four natural generalizations lie outside the reach of the present argument:
     \left|\pi - \frac{p}{q}\right| < \frac{1}{q\, g^k} < q^{-(1 + k/(n+k))},
   \]
   which beats the rounding scale $1/q$ by a fixed power of $q$ (the exponent is $3/2$ at $k = n$). Measured in the unreduced denominator $q$ this exponent stays below $2$, so the displayed estimate alone is not in conflict with $\mu(\pi) = 2$; when $p/q$ is not in lowest terms the reduced denominator can be much smaller, and $\mu(\pi) = 2$ then does exclude particular blocks for large $n$ (for $w = 0^n (g-1)^n$, with $k = 2n$, the factor $g^n - 1$ cancels from $g^{2n} - 1$ and the exponent in the reduced denominator is at least $5/2 - o(1)$). In general the obstacle is that the multiplier $c = g^k - 1$ varies with $n$, whereas the threshold in Corollary~\ref{cor:blocks}(1) is supplied only after $c$ is fixed. For digit stretches that are not periodic, agreement with a prescribed non-periodic word gives no general guarantee of a strong rational approximation with denominator $c \cdot g^n$ for bounded $c$, so such a stretch as a whole is not addressed. Corollaries~\ref{cor:digits} and~\ref{cor:blocks} still apply to any long periodic sub-window it contains. For example, Champernowne's sequence $123456789101112\ldots$ contains the word $0^{L-1}1$ across the join of $10^{L-1}$ and $10^{L-1} + 1$; that word has no period shorter than its length $L$, yet its $L - 1$ zeros alone force an approximation with $c = 1$. Runs of sublinear length, such as $\log n$, also remain open, as noted after Proposition~\ref{prop:sharpness}.
-  \item \emph{Two-sided $S$-units below $\nu = 1$.} For two-sided $S$-unit fractions $p/q = g_1^a / g_2^b$, the range $\nu > 1$ is already covered by Section~\ref{subsec:sunits}. Descending to Ridout's full two-sided threshold $0 < \nu \le 1$~\cite{Ridout1957} is not achieved by the present estimates: Lemma~C extracts only the denominator powers $q_i^{k_i}$ from the binomial shift and supplies no uniform numerator gain across row choices $f \in \mathcal{F}$ from the coupled factors $(2\ii j p_i)^{\alpha_i - b_i}$ inside $\mathrm{pureEntry}$.
-  \item \emph{Unbounded prime sets $S$.} When $S$ is infinite (for example, $S$-smooth denominators or arbitrary $q$), denominators supported on successively distinct primes map to standard basis vectors in $\ell^1(S)$ with no $\ell^1$-convergent subsequence (converging coordinatewise to $0$ and losing all normalized mass), so the finite-$S$ compactness step used in Section~\ref{subsec:sunits} to extract a common logarithmic prime-weight profile $u^*$ breaks down.
+  \item \emph{Two-sided $S$-units below $\nu = 1$.} For two-sided $S$-unit fractions $p/q = g_1^a / g_2^b$, the range $\nu > 1$ is already covered by Corollary~\ref{cor:sunits}. Descending to Ridout's full two-sided threshold $0 < \nu \le 1$~\cite{Ridout1957} is not achieved by the present estimates: Lemma~C extracts only the denominator powers $q_i^{k_i}$ from the binomial shift and supplies no uniform numerator gain across row choices $f \in \mathcal{F}$ from the coupled factors $(2\ii j p_i)^{\alpha_i - b_i}$ inside $\mathrm{pureEntry}$.
+  \item \emph{Unbounded prime sets $S$.} When $S$ is infinite (for example, $S$-smooth denominators or arbitrary $q$), denominators supported on successively distinct primes map to standard basis vectors in $\ell^1(S)$ with no $\ell^1$-convergent subsequence (converging coordinatewise to $0$ and losing all normalized mass), so the finite-$S$ compactness step used in Section~\ref{subsec:sunits} to extract a common logarithmic prime-weight profile $u^*$ breaks down. The formalized route fails for the same reason: the family of bases $2 \le G \le m^T$ in Lemma~\ref{lem:sunit-inflation} is finite only when the primes are confined to the divisors of a fixed $m$.
   \item \emph{Other classical constants.} For $e$ and $\zeta(3)$, no weighted-interpolation $\mu = 2$ determinant framework analogous to~\cite{OAI2026} is presently formalized. For $\log(a/b)$ with $a/b \in \QQ_{>0}\setminus\{1\}$, Liu, Jiang, and Zhang~\cite[Lemmas~7--9 and Corollary~4]{LiuJiangZhang2026} use moving-centre interpolation with clearing factor $a^{jh} b^{(K-1-j)h}$ (which preserves equality of pure rows with equal labels and adds at most $(K-1)\log b / w_0 \to 0$ as $m \to \infty$ to the normalized clearing cost) and state moving-centre surjectivity without an approximation exponent; this paper leaves the full restricted-denominator comparison for $\log(a/b)$ to be checked.
 \end{enumerate}
 
@@ -813,9 +866,11 @@ The Lean~4 formalization is hosted publicly on the \texttt{same-base} branch of 
 
 Corollary~\ref{cor:blocks} is formalized in two further modules under \texttt{SameBase/}, listed at the end of Table~\ref{tab:lean-map} (364 lines together). They are added by a single follow-up commit (\texttt{07459f2f\allowbreak 0a5ba29c\allowbreak 0d1f3b12\allowbreak 7c53001f\allowbreak 856f5540}) on top of the pinned commit and supplied in~\cite{Darling2026} as \texttt{periodic-blocks.patch} (21,801~bytes, SHA-256 \texttt{1d7229f1\allowbreak 095f3601\allowbreak 875abae0\allowbreak e4c2cee8\allowbreak 61bb4f66\allowbreak 26bc2b35\allowbreak f0bb29c6\allowbreak d7d0c40e}), to be applied after \texttt{same-base.patch}. The follow-up commit adds these two files and modifies no existing file, so \texttt{OAI.PiExponent.SameBase.main}, its challenge declaration, and every module in the pinned patch are unchanged.
 
+Corollary~\ref{cor:sunits} is formalized in two more modules under \texttt{SameBase/}, also listed in Table~\ref{tab:lean-map} (344 lines together). They are added by a second follow-up commit (\texttt{b3455fba\allowbreak 6a967ae9\allowbreak f4960a68\allowbreak 78b07bc7\allowbreak efc3af19}) on top of the first and supplied in~\cite{Darling2026} as \texttt{s-units.patch} (18,929~bytes, SHA-256 \texttt{a28411c6\allowbreak c240b793\allowbreak c0938716\allowbreak a28bc716\allowbreak 87779728\allowbreak 8c5fca19\allowbreak a8ffba95\allowbreak edd34f2c}), to be applied after \texttt{periodic-blocks.patch}. This commit too adds files only and modifies no existing file.
+
 \begin{table}[htbp]
   \centering
-  \caption{Module inventory under \texttt{OAI/NumberTheory/PiExponent/SameBase/} (1,711 lines in the pinned patch, plus 364 lines in the follow-up commit).}
+  \caption{Module inventory under \texttt{OAI/NumberTheory/PiExponent/SameBase/} (1,711 lines in the pinned patch, plus 364 and 344 lines in the two follow-up commits).}
   \label{tab:lean-map}
   \footnotesize
   \begin{tabularx}{\textwidth}{@{}lrX@{}}
@@ -836,11 +891,13 @@ Corollary~\ref{cor:blocks} is formalized in two further modules under \texttt{Sa
     \texttt{ParametersNonempty.lean}$^\dagger$ & 46 & Direct proof of \texttt{Nonempty (Parameters $\nu$)} for all $\nu > 0$ \\
     \texttt{PeriodicBlocks.lean}$^\ddagger$ & 311 & Base inflation (Lemma~\ref{lem:inflation}), periodic stretches (Lemma~\ref{lem:periodic}), and the two digit statements for any real $x \ge 0$ \\
     \texttt{PeriodicBlocksMain.lean}$^\ddagger$ & 53 & Corollary~\ref{cor:blocks} for $\pi$; \texttt{periodic\us blocks\us main} \\
+    \texttt{SUnits.lean}$^\S$ & 298 & Rounded base (Lemma~\ref{lem:rounded-base}), rounded base inflation (Lemma~\ref{lem:sunit-inflation}), and the two denominator statements for any real $x$ \\
+    \texttt{SUnitsMain.lean}$^\S$ & 46 & Corollary~\ref{cor:sunits} for $\pi$; \texttt{s\us units\us main} \\
     \bottomrule
   \end{tabularx}
   \medskip
 
-  \noindent\scriptsize $^\dagger$Auxiliary check modules compiled in the full build, not imported by \texttt{SameBase.Main}. $^\ddagger$Added by the follow-up commit; not part of \texttt{same-base.patch}, and not covered by the Comparator replay or the zero-cache rebuild of Section~\ref{subsec:checks}.
+  \noindent\scriptsize $^\dagger$Auxiliary check modules compiled in the full build, not imported by \texttt{SameBase.Main}. $^\ddagger$Added by the first follow-up commit and $^\S$by the second; neither is part of \texttt{same-base.patch}, and neither is covered by the Comparator replay or the zero-cache rebuild of Section~\ref{subsec:checks}.
 \end{table}
 
 \subsection{Axiom hygiene, semantic audit, and verification runs}
@@ -858,7 +915,7 @@ Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}
   \item \emph{Semantic and boundary audit.} As confirmed by inspecting \texttt{Statement.lean}, \texttt{Main.lean}, \texttt{Digits.lean}, and the full-elaboration check recorded in~\cite{Darling2026}, every constant and typeclass instance in \texttt{OAI.PiExponent.SameBase.main} resolves to standard Mathlib declarations. In Part~1, $(g : \RR)^n \ge 1 > 0$ for all $g \ge 2$ and $n \in \NN$, avoiding $0^x$ or negative-base \texttt{Real.rpow} pitfalls and avoiding Lean's $x/0 = 0$ convention; $p$ ranges over all $\ZZ$; and at $n = 0$, $p = 3$ forces $N \ge 1$. In Part~2, $\pi \cdot g^k > 0$ prevents negative-input clamping of \texttt{Nat.floor} ($\lfloor \cdot \rfloor_+$); irrationality of $\pi$ avoids terminating-expansion ambiguity; at $n = 0$, $\lceil \varepsilon \cdot 0 \rceil_+ = 0$ makes $0 < k \le 0$ impossible and forces $N \ge 1$; and $g \ge 2$ avoids \texttt{Nat} subtraction underflow in $g - 1$.
   \item \emph{Clean zero-cache rebuild (author-reported build statistics).} After \texttt{lake clean}, a full from-scratch source rebuild covering \texttt{OAI.\allowbreak NumberTheory.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak Main}, the two standalone auxiliary modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean}, and all dependencies (8,530 Mathlib modules, 881 \texttt{PiExponent}/\texttt{SameBase} modules---879 in \texttt{SameBase.Main}'s closure plus the 2 standalone modules---192 Batteries modules, 132 Aesop modules, and supporting packages; 9,811 jobs in 4,563.60~s) completed with exit code~$0$, followed by \texttt{FinalChecks.lean} exiting~$0$ (summarized as author-reported build statistics in \texttt{RESULT.md} of~\cite{Darling2026}; the raw rebuild transcript is not archived in \texttt{evidence/}).
   \item \emph{Linux Comparator replay (with positive and negative controls).} On a fresh clone of \texttt{openai/math} at commit \texttt{3344da59991ed94f\allowbreak 9ba711217b29c1d7\allowbreak 60badfa6} patched with \texttt{same-base.patch} inside an unprivileged Linux container (\texttt{aarch64}, Ubuntu~24.04, Lean~4.34.1, Lean's Comparator~\texttt{v4.34.0} at commit \texttt{d03acab15}, exporter \texttt{lean4export}~\texttt{076e8e577}, \texttt{landrun}~\texttt{573aa723a}, \texttt{-{}-network none}; historical replay transcripts archived in \texttt{evidence/\allowbreak comparator-*.log} of~\cite{Darling2026}, with subsequent exit-propagation and mismatch-diagnostic hardening in \texttt{comparator/\allowbreak run.sh} and \texttt{comparator/\allowbreak negative-control.sh} statically inspected), Lean's Comparator tool was run on three challenges:
-  \begin{itemize}
+  \begin{itemize}[itemsep=3pt plus 3pt]
     \item \texttt{PiExponent.json} (positive control): \emph{accepted} (exit $0$), confirming that the exported theorem statement of \texttt{OAI.PiExponent.main} still matches its original challenge on the patched tree (while noting that its transitive proof dependencies now include the five generalized \texttt{Approximation/} files).
     \item \texttt{PiSameBase.json} (target): \emph{accepted} (exit $0$), confirming exported theorem-type and declaration equality between \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} and \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, permitted axioms, and from-scratch kernel replay of the exported solution.
     \item \texttt{PiSameBaseNegativeControl.json} (weakening $1 < \nu$ to $1 \le \nu$): \emph{rejected} (exit $1$ with diagnostic \emph{``Challenge and solution theorem statement do not match''}), confirming statement discrimination.
@@ -870,12 +927,18 @@ Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}
   ${} \land \bigl(\forall g \in \NN,\, 2 \le g \to \forall K \in \NN,\, \forall \varepsilon \in \RR,\, 0 < \varepsilon \to \exists N \in \NN,\, \forall n \in \NN,\, N \le n \to \forall k \in \NN,\, 1 \le k \to k \le K \to \forall w : \NN \to \NN,\, \exists i \in \NN,\, n < i \land i \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot (g : \RR)^{i} \rfloor_+ \bmod g \ne w\bigl((i - (n + 1)) \bmod k\bigr)\bigr)$.
   \end{quote}
   In the third conjunct the block is $w(0), \dots, w(k-1)$, and $i - (n+1)$ is a natural-number subtraction that never truncates because $n < i$. In the second conjunct the existential quantifier over $j$ makes the statement non-vacuous for every $n \ge N$. As in Corollary~\ref{cor:digits}, $\lfloor \pi g^i \rfloor_+ \bmod g$ is the $i$-th digit for $i \ge 1$. This corollary has no Comparator challenge yet, and it was not part of the zero-cache rebuild or of the Comparator replay above.
+  \item \emph{Finite $S$-unit corollary (second follow-up commit; incremental local build only).}\enlargethispage{\baselineskip} In the same way, with both follow-up commits applied, the command \texttt{lake build} on the module \texttt{SUnitsMain} completed with exit code~$0$ (log in \texttt{evidence/\allowbreak s-units-build.log}). The check file \texttt{checks/\allowbreak SUnitsChecks.lean} (output in \texttt{evidence/\allowbreak s-units-checks.log}) reports only the three standard axioms for \texttt{s\us units\us main}, for its two components, and for the four general deductions in \texttt{SUnits.lean}. It re-confirms the same three axioms for \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, and it type-checks the statement below together with two special cases at exponent $1.01$ (denominators $2^a 3^b$, and $S = \{2, 3, 5\}$). The two modules contain no \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms. The statement proved by \texttt{s\us units\us main}, in Mathlib terms only, is:
+  \begin{quote}\small
+  $\bigl(\forall S : \mathrm{Finset}\ \NN,\, \forall \nu \in \RR,\, 1 < \nu \to \exists Q \in \NN,\, \forall q \in \NN,\, Q \le q \to (\forall r \in \NN,\, r\ \mathrm{prime} \to r \mid q \to r \in S) \to \forall p \in \ZZ,\, (q : \RR)^{-\nu} < |\mathrm{Real.pi} - (p : \RR) / (q : \RR)|\bigr)$\\
+  ${} \land \bigl(\forall g, h \in \NN,\, 2 \le g \to 2 \le h \to \forall \nu \in \RR,\, 1 < \nu \to \exists Q \in \NN,\, \forall a, b \in \NN,\, Q \le g^a h^b \to \forall p \in \ZZ,\, ((g : \RR)^a (h : \RR)^b)^{-\nu} < |\mathrm{Real.pi} - (p : \RR) / ((g : \RR)^a (h : \RR)^b)|\bigr)$.
+  \end{quote}
+  In the first conjunct, $q = 0$ is excluded by the hypothesis itself, since every prime divides $0$ and $S$ is finite, and the condition is non-vacuous as soon as $S$ contains a prime. This corollary also has no Comparator challenge yet, and it was not part of the zero-cache rebuild or of the Comparator replay above.
 \end{enumerate}
 
 \subsection{Verification caveats}
 \label{subsec:caveats}
 
-Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the periodic-block corollary (Corollary~\ref{cor:blocks}) rests on a lighter verification than Theorem~\ref{thm:main}: an incremental macOS build of two added modules and an axiom check, by the same author, with no Comparator run and no from-scratch rebuild.
+Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the two follow-up corollaries (Corollaries~\ref{cor:blocks} and~\ref{cor:sunits}) rest on a lighter verification than Theorem~\ref{thm:main}: incremental macOS builds of four added modules and axiom checks, by the same author, with no Comparator run and no from-scratch rebuild.
 
 \section*{Acknowledgments}
 

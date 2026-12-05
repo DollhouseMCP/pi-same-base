@@ -338,5 +338,82 @@ Check file: `checks/PeriodicBlocksChecks.lean`. Logs: `evidence/periodic-blocks-
 - **No Comparator run.** There is no challenge file for `periodic_blocks_main` yet.
 - **No from-scratch rebuild.** The two modules were compiled against the existing build.
 - **No independent replay and no human review**, as for the main theorem.
-- **The paper's remarks on finite S-units and on a single base not sufficing** (Remarks 5.4
-  and 6.1 of the preprint) are hand arguments. They are not formalized.
+- **The paper's remark on a single base not sufficing** (Remark 5.4 of the preprint) is a
+  hand argument. It is not formalized. The remark on finite S-units has since been
+  formalized; see the second follow-up below.
+
+## Second follow-up, 5 December 2026: finite S-unit denominators
+
+Added after the first follow-up. Nothing above is changed by it.
+
+### What is proved
+
+Lean accepts a proof of `OAI.PiExponent.SameBase.s_units_main`, with no `sorry`, depending
+only on `propext`, `Classical.choice` and `Quot.sound`.
+
+```lean
+theorem OAI.PiExponent.SameBase.s_units_main :
+  (∀ S : Finset ℕ, ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q →
+    (∀ r : ℕ, r.Prime → r ∣ q → r ∈ S) → ∀ p : ℤ,
+      (q : ℝ) ^ (-ν) < |Real.pi - (p : ℝ) / (q : ℝ)|) ∧
+  (∀ g h : ℕ, 2 ≤ g → 2 ≤ h → ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ a b : ℕ, Q ≤ g ^ a * h ^ b →
+    ∀ p : ℤ, ((g : ℝ) ^ a * (h : ℝ) ^ b) ^ (-ν) <
+      |Real.pi - (p : ℝ) / ((g : ℝ) ^ a * (h : ℝ) ^ b)|)
+```
+
+In words:
+
+1. **Finite S-unit denominators.** Fix a finite set S and ν > 1. Every fraction p/q whose
+   denominator q is large and has all its prime factors in S is further from π than q^(−ν).
+2. **Denominators gᵃ·hᵇ.** The special case of two bases with independent exponents.
+
+Not covered: prime sets that grow with q, and exponents ν ≤ 1.
+
+### How the proof goes
+
+Deduced from the statement of Theorem A, for any real number that satisfies it. The
+determinant argument is not used again.
+
+| Step | Theorem in `SameBase/SUnits.lean` | Content |
+|---|---|---|
+| Rounded base | `exists_base_of_prime_factors` | If every prime factor of q divides m, then for N = ⌊log₂ q / T⌋ + 1 there is a base 2 ≤ G ≤ m^T with q ∣ G^N and G^N ≤ q·m^N. G rounds each exponent of q up to a multiple of N |
+| Rounded base inflation | `primeFactorLowerBound_of_powerBaseLowerBound` | Theorem A in the finitely many bases G ≤ m^T, with T large, gives the bound for all large q whose prime factors divide m |
+| S-unit form | `sUnitLowerBound_of_powerBaseLowerBound` | Conjunct 1, with m the product of the primes in S |
+| Two bases | `mixedPowerLowerBound_of_powerBaseLowerBound` | Conjunct 2, with m = g·h |
+
+`SameBase/SUnitsMain.lean` applies these to π and writes the statement out in Mathlib
+terms only.
+
+### Files and commit
+
+| Item | Value |
+|---|---|
+| New files | `SameBase/SUnits.lean` (298 lines), `SameBase/SUnitsMain.lean` (46 lines) |
+| Existing files modified | none |
+| Commit | `b3455fba6a967ae9f4960a6878b07bc7efc3af19`, one commit on `07459f2f0`, local branch `feat/s-units-extension`, not pushed as of this report |
+| Tree | `aedd735c8d1b306ea5ee6d64e367716969db7095` |
+| Patch | `s-units.patch`, 18,929 bytes, SHA-256 `a28411c6c240b793c0938716a28bc716877797288c5fca19a8ffba95edd34f2c`. Applied with `git apply` after `periodic-blocks.patch` on `62252c6d5`, it reproduces the tree above (checked) |
+
+### Checks run
+
+| Check | Outcome |
+|---|---|
+| `lake build OAI.NumberTheory.PiExponent.SameBase.SUnitsMain` (macOS, background priority) | Succeeded: 9,803 jobs, the 2 new modules compiled, the rest up to date |
+| `#print axioms` on `s_units_main`, its two components and the four general deductions | `propext`, `Classical.choice`, `Quot.sound` |
+| `#print axioms OAI.PiExponent.SameBase.main` | Same three, as before |
+| Search of the two new files for `sorry`, `admit`, `native_decide`, new axioms | None |
+| The statement above as an `example` | Type-checks |
+| Special cases at exponent 1.01: denominators 2ᵃ·3ᵇ; S = {2, 3, 5} | Type-check |
+
+Check file: `checks/SUnitsChecks.lean`. Logs: `evidence/s-units-build.log`,
+`evidence/s-units-checks.log`.
+
+### What has not been done for the second follow-up
+
+- **No Comparator run**, no from-scratch rebuild, no independent replay and no human
+  review, as for the first follow-up.
+- **No audit yet.** The first follow-up was audited by a second model before this work
+  began. This one has not been.
+
+What might be proved next is mapped in `docs/next-provable-extensions.md`. That note is a
+plan, not a result.

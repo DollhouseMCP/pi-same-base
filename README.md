@@ -55,6 +55,31 @@ So repetitions of any fixed digit (the case $k = 1$, covering `1` … `g-2` as w
 
 **Verification status of the follow-up (lighter than for `main`):** `lake build OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain` succeeded on macOS, and `checks/PeriodicBlocksChecks.lean` reports only `[propext, Classical.choice, Quot.sound]` with zero `sorry`. It has **not** been run through Comparator and was not part of the zero-cache rebuild. It is supplied as `periodic-blocks.patch`, one commit (`07459f2f0`) on top of `62252c6d5`.
 
+### Second follow-up (5 December 2026): finite S-unit denominators
+
+A further Lean theorem, `OAI.PiExponent.SameBase.s_units_main`, is also deduced from the statement of Part 1 alone. It changes no existing file.
+
+```lean
+theorem OAI.PiExponent.SameBase.s_units_main :
+  (∀ S : Finset ℕ, ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q →
+    (∀ r : ℕ, r.Prime → r ∣ q → r ∈ S) → ∀ p : ℤ,
+      (q : ℝ) ^ (-ν) < |Real.pi - (p : ℝ) / (q : ℝ)|) ∧
+  (∀ g h : ℕ, 2 ≤ g → 2 ≤ h → ∀ ν : ℝ, 1 < ν → ∃ Q : ℕ, ∀ a b : ℕ, Q ≤ g ^ a * h ^ b →
+    ∀ p : ℤ, ((g : ℝ) ^ a * (h : ℝ) ^ b) ^ (-ν) <
+      |Real.pi - (p : ℝ) / ((g : ℝ) ^ a * (h : ℝ) ^ b)|)
+```
+
+- **Conjunct 1:** for a fixed finite set $S$, every fraction $p/q$ whose denominator is large and has all its prime factors in $S$ satisfies $|\pi - p/q| > q^{-\nu}$, for every $\nu > 1$.
+- **Conjunct 2:** the special case $q = g^a h^b$, where the two exponents vary independently.
+
+**Not covered:** prime sets that grow with $q$, and exponents $\nu \le 1$.
+
+**How it is proved:** round each exponent of $q$ up to a multiple of a common integer $N$. That gives a base $G$ with $q \mid G^N$, and only finitely many such $G$ occur. Part 1 in those bases gives the bound.
+
+**Verification status (same as the first follow-up):** `lake build OAI.NumberTheory.PiExponent.SameBase.SUnitsMain` succeeded on macOS, and `checks/SUnitsChecks.lean` reports only `[propext, Classical.choice, Quot.sound]` with zero `sorry`. It has **not** been run through Comparator and was not part of the zero-cache rebuild. It is supplied as `s-units.patch`, one commit (`b3455fba6`) on top of `07459f2f0`.
+
+What might be proved next, and what cannot, is mapped in [`docs/next-provable-extensions.md`](docs/next-provable-extensions.md).
+
 ---
 
 ## Method & Dependency Surface
@@ -67,7 +92,7 @@ This extension changes only the **arithmetic lower bound** when all denominators
 2. **Parameter regime (`Lemma E`):** Allowing $\tau = B - \gamma/2$ separates the arithmetic gap from $\theta$ and yields valid parameters for every $\nu > 1$ as $\delta \to 0^+$.
 3. **Minimal upstream diff:** Exactly **5 files** under `Approximation/` are modified (`+76 / -29` lines) to generalize the parameter layer from `2 < ν` to `1 < ν`. OpenAI's `OAI.PiExponent.main`, `Statement.lean`, `ComparatorChallenges/PiExponent.lean`, and all downstream algebraic-geometry and analytic modules are untouched.
 
-**Extensibility note:** The bound for denominators $q = c \cdot g^n$, and with it the $o(n)$ bound for *all* digits $0, \dots, g-1$ and fixed-period blocks, is now a formalized corollary (see the follow-up above and Corollary 1.4 / Section 5.1 of [`paper/pi-same-base.tex`](paper/pi-same-base.tex)). As documented in Section 6 of the paper, without formalization, the result also extends to fixed finite $S$-unit denominators $q = \prod_{p \in S} p^{e_p}$, whereas two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
+**Extensibility note:** The bound for denominators $q = c \cdot g^n$, and with it the $o(n)$ bound for *all* digits $0, \dots, g-1$ and fixed-period blocks, is now a formalized corollary (see the follow-up above and Corollary 1.4 / Section 5.1 of [`paper/pi-same-base.tex`](paper/pi-same-base.tex)). The bound for fixed finite $S$-unit denominators $q = \prod_{p \in S} p^{e_p}$ is likewise a formalized corollary (second follow-up above; Corollary 1.5 / Section 5.2 of the paper). Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument (Section 6.3 of the paper).
 
 ---
 
@@ -107,9 +132,19 @@ lake build OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain
 lake env lean ../../checks/PeriodicBlocksChecks.lean
 ```
 
+To also build the S-unit follow-up, apply the third patch (`s-units.patch`, `18,929` bytes, SHA-256 `a28411c6c240b793c0938716a28bc716877797288c5fca19a8ffba95edd34f2c`) on top of the second. It reproduces commit `b3455fba6` (tree `aedd735c8d1b306ea5ee6d64e367716969db7095`):
+
+```sh
+cd ..                       # back to the openai-math root
+git apply ../s-units.patch
+cd lean
+lake build OAI.NumberTheory.PiExponent.SameBase.SUnitsMain
+lake env lean ../../checks/SUnitsChecks.lean
+```
+
 ### 2. Replay OpenAI's Linux Comparator (with positive & negative controls)
 
-This replay covers `same-base.patch` only. The periodic-block follow-up has no Comparator challenge yet.
+This replay covers `same-base.patch` only. The two follow-ups have no Comparator challenge yet.
 
 From the root of this repository (~40 minutes total, including Docker image build and Mathlib cache fetch):
 
@@ -139,8 +174,10 @@ Expected outcomes:
 | [`RESULT.md`](RESULT.md) | Complete technical report: statement, file-by-file proof architecture, upstream diff, zero-cache rebuild log summary, and Comparator verification details |
 | [`same-base.patch`](same-base.patch) | Standalone 4-commit git patch over `openai/math@3344da599` (12 new `SameBase/*.lean` files totaling 1,711 lines + 1 challenge file `PiSameBase.lean` of 30 lines = 13 new `.lean` files totaling 1,741 lines, `PiSameBase.json`, and 5 modified `Approximation/` files) |
 | [`periodic-blocks.patch`](periodic-blocks.patch) | Follow-up 1-commit git patch over `62252c6d5`: 2 new files, `SameBase/PeriodicBlocks.lean` (311 lines) and `SameBase/PeriodicBlocksMain.lean` (53 lines); no existing file modified |
-| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`), plus the follow-up's macOS build and axiom-check logs (`periodic-blocks-build.log`, `periodic-blocks-checks.log`) |
-| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`, `PeriodicBlocksChecks.lean`) and Python numerical/parameter checks |
+| [`s-units.patch`](s-units.patch) | Second follow-up 1-commit git patch over `07459f2f0`: 2 new files, `SameBase/SUnits.lean` (298 lines) and `SameBase/SUnitsMain.lean` (46 lines); no existing file modified |
+| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`), plus the follow-ups' macOS build and axiom-check logs (`periodic-blocks-build.log`, `periodic-blocks-checks.log`, `s-units-build.log`, `s-units-checks.log`) |
+| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`, `PeriodicBlocksChecks.lean`, `SUnitsChecks.lean`) and Python numerical/parameter checks |
+| [`docs/next-provable-extensions.md`](docs/next-provable-extensions.md) | Planning note: which further extensions look provable, which are heuristic candidates, and which are barriers. Not a result |
 | [`comparator/`](comparator/) | Reproducible Docker + `landrun` Comparator harness and negative control (`PiSameBaseNegativeControl.{lean,json}`) |
 | [`audits/PRIOR_WORK_AUDIT.md`](audits/PRIOR_WORK_AUDIT.md) | Prior-work & novelty literature survey (classical Ridout/Bugeaud/Rivoal literature + post-Sept 2026 `PiExponent` follow-ups) |
 | [`audits/GEMINI_AUDIT.md`](audits/GEMINI_AUDIT.md) | Independent second-model AI-assisted review of the Lean formalization (verdict: `PASS`) |
