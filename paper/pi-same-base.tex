@@ -143,7 +143,7 @@ Let $\nu > 1$ be a real number.
 \end{enumerate}
 \end{corollary}
 
-Equivalently, $\norm{q \pi} > q^{-\varepsilon}$ for every $\varepsilon > 0$ and all sufficiently large $S$-units $q$. Theorem~\ref{thm:main} is the case $q = g^n$, and the denominator-normalized form of Corollary~\ref{cor:blocks}(1) is the case $q = c\, g^n$. In part~(2) the exponents $a$ and $b$ vary independently, so the denominators are not powers of any one base. Corollary~\ref{cor:sunits} is deduced in Section~\ref{subsec:sunit-proof}, again from the statement of Theorem~\ref{thm:main} alone, and that deduction is formalized in Lean~4 (Section~\ref{sec:verification}). The set $S$ must be fixed and finite (Section~\ref{subsec:barriers}).
+Equivalently, $\norm{q \pi} > q^{-\varepsilon}$ for every $\varepsilon > 0$ and all sufficiently large $S$-units $q$. Theorem~\ref{thm:main} is the case $q = g^n$, and the denominator-normalized form of Corollary~\ref{cor:blocks}(1) is the case $q = c\, g^n$. In part~(2) the exponents $a$ and $b$ vary independently, so the denominators need not be powers of one base (they are when $g$ and $h$ are powers of a common integer, for example $g = 2$ and $h = 4$). Corollary~\ref{cor:sunits} is deduced in Section~\ref{subsec:sunit-proof}, again from the statement of Theorem~\ref{thm:main} alone, and that deduction is formalized in Lean~4 (Section~\ref{sec:verification}). The set $S$ must be fixed and finite (Section~\ref{subsec:barriers}).
 
 \subsection{Historical context and comparison with prior work}
 \label{subsec:history}
@@ -754,7 +754,7 @@ The lower bound in a single base $g$ does not imply Corollary~\ref{cor:blocks} i
 \subsection{Finite $S$-unit denominators: proof of Corollary~\ref{cor:sunits}}
 \label{subsec:sunit-proof}
 
-Lemma~\ref{lem:inflation} absorbs a fixed multiplier $c$ into the base. For a denominator $q = \prod_r r^{e_r}$ supported on a fixed finite set of primes, the exponent vector $(e_r)$ is unbounded in every direction, so no single base will do. Instead we round the exponents of $q$ up to multiples of a common integer $N$, which leaves only finitely many candidate bases.
+Lemma~\ref{lem:inflation} absorbs a fixed multiplier $c$ into the base. For a denominator $q = \prod_r r^{e_r}$ supported on a fixed finite set of primes, the exponent vector $(e_r)$ is arbitrary. If only one prime $r$ occurs, then $q$ is a power of $r$ and Theorem~\ref{thm:main} applies directly. With two or more primes the exponents vary independently, and in general no single base will do. The construction below treats every finite support in the same way: we round the exponents of $q$ up to multiples of a common integer $N$, which leaves only finitely many candidate bases.
 
 \begin{lemma}[Rounded base; \texttt{exists\us base\us of\us prime\us factors}]
 \label{lem:rounded-base}
@@ -777,7 +777,11 @@ Let $x \in \RR$ satisfy the conclusion of Theorem~\ref{thm:main} in every intege
 \end{lemma}
 
 \begin{proof}
-Write $\nu = 1 + 4\delta$ with $\delta > 0$, and choose an integer $T \ge 1$ with $(1 + 2\delta)\, m \le \delta T$. Let $N_{\max}$ be the largest of the finitely many thresholds $N_0(G, 1 + 2\delta)$ with $2 \le G \le m^T$, and put $Q := 2^{T(N_{\max} + 1)}$. Let $q \ge Q$ have all its prime factors dividing $m$, and let $L$, $N$, and $G$ be as in Lemma~\ref{lem:rounded-base}. Then $L \ge T(N_{\max} + 1)$, so $N \ge N_{\max} \ge N_0(G, 1 + 2\delta)$ and $T \le L$, whence $NT \le L + T \le 2L$. Write $G^N = q u$ with $u \in \NN$. For $p \in \ZZ$ we have $p/q = pu/G^N$, so the hypothesis in the base $G$, together with $G^N \le q\, m^N$ and $m \le 2^m$, gives
+Write $\nu = 1 + 4\delta$ with $\delta > 0$, and choose an integer $T \ge 1$ with $(1 + 2\delta)\, m \le \delta T$. Put
+\[
+  N_{\max} := \max\bigl(\{0\} \cup \{N_0(G, 1 + 2\delta) : 2 \le G \le m^T\}\bigr), \qquad Q := 2^{T(N_{\max} + 1)} \ge 2.
+\]
+The set of bases $G$ is finite. It is empty when $m = 1$, and then $N_{\max} = 0$. Let $q \ge Q$ have all its prime factors dividing $m$. Then $q \ge 2$, and we let $L$, $N$, and $G$ be as in Lemma~\ref{lem:rounded-base}. (When $m = 1$ there is no such $q$, because every integer $q \ge 2$ has a prime factor and no prime divides $1$; the statement is then vacuous.) Then $L \ge T(N_{\max} + 1)$, so $N \ge N_{\max} \ge N_0(G, 1 + 2\delta)$ and $T \le L$, whence $NT \le L + T \le 2L$. Write $G^N = q u$ with $u \in \NN$. For $p \in \ZZ$ we have $p/q = pu/G^N$, so the hypothesis in the base $G$, together with $G^N \le q\, m^N$ and $m \le 2^m$, gives
 \[
   \left|x - \frac{p}{q}\right| > (G^N)^{-(1 + 2\delta)} \ge \bigl(q\, 2^{mN}\bigr)^{-(1 + 2\delta)}.
 \]
@@ -862,6 +866,11 @@ Four natural generalizations lie outside the reach of the present argument:
 \section{Formal Verification, Artifact Audit, and Reproducibility}
 \label{sec:verification}
 
+% NOTE before publishing: \cite{Darling2026} points at the companion repository root and at the
+% original Lean pin 62252c6d5. The two follow-up patches (periodic-blocks.patch, s-units.patch) and
+% their evidence logs are so far only on the local branch feat/s-units-extension. Once they are
+% public, cite a companion commit or release permalink that contains both patches and the logs,
+% here and in references.bib.
 The Lean~4 formalization is hosted publicly on the \texttt{same-base} branch of \texttt{mickdarling/math} (commit \texttt{62252c6d51594ee2\allowbreak 3edd5665c7f1c5ba\allowbreak 0762b440}, tree \texttt{95822deb95d16495\allowbreak 32c53a0d729d7fed\allowbreak 889b01d7}, 4 commits ahead of \texttt{openai/math} at commit \texttt{3344da59991ed94f\allowbreak 9ba711217b29c1d7\allowbreak 60badfa6}), with verification scripts, replay logs, and AI-assisted review records archived in the companion repository~\cite{Darling2026}. The entire patch (\texttt{same-base.patch}, 115,209~bytes, SHA-256 \texttt{b6ce2bdee1c66933\allowbreak d082f8da73e0b921\allowbreak 6a5b754eac0c3caf\allowbreak 45871ef1696608bc}) touches 19 files ($+1{,}831 / -29$ lines): 12 new files under \texttt{SameBase/} totaling 1,711 lines (\texttt{SameBase.Main} and its 9 transitive \texttt{SameBase} imports totaling 1,628 lines, plus two standalone verification modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean} totaling 83 lines), the challenge declaration \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} (30 lines; 13 new \texttt{.lean} files totaling 1,741 lines) and \texttt{PiSameBase.json} (14 lines), and the 5 modified files under \texttt{Approximation/} listed in Table~\ref{tab:upstream-diff}. Table~\ref{tab:lean-map} summarizes the 12 \texttt{SameBase/} files.
 
 Corollary~\ref{cor:blocks} is formalized in two further modules under \texttt{SameBase/}, listed at the end of Table~\ref{tab:lean-map} (364 lines together). They are added by a single follow-up commit (\texttt{07459f2f\allowbreak 0a5ba29c\allowbreak 0d1f3b12\allowbreak 7c53001f\allowbreak 856f5540}) on top of the pinned commit and supplied in~\cite{Darling2026} as \texttt{periodic-blocks.patch} (21,801~bytes, SHA-256 \texttt{1d7229f1\allowbreak 095f3601\allowbreak 875abae0\allowbreak e4c2cee8\allowbreak 61bb4f66\allowbreak 26bc2b35\allowbreak f0bb29c6\allowbreak d7d0c40e}), to be applied after \texttt{same-base.patch}. The follow-up commit adds these two files and modifies no existing file, so \texttt{OAI.PiExponent.SameBase.main}, its challenge declaration, and every module in the pinned patch are unchanged.

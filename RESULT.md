@@ -376,8 +376,8 @@ determinant argument is not used again.
 
 | Step | Theorem in `SameBase/SUnits.lean` | Content |
 |---|---|---|
-| Rounded base | `exists_base_of_prime_factors` | If every prime factor of q divides m, then for N = ⌊log₂ q / T⌋ + 1 there is a base 2 ≤ G ≤ m^T with q ∣ G^N and G^N ≤ q·m^N. G rounds each exponent of q up to a multiple of N |
-| Rounded base inflation | `primeFactorLowerBound_of_powerBaseLowerBound` | Theorem A in the finitely many bases G ≤ m^T, with T large, gives the bound for all large q whose prime factors divide m |
+| Rounded base | `exists_base_of_prime_factors` | Let m ≥ 1, T ≥ 1 and q ≥ 2 be natural numbers. If every prime factor of q divides m, then for N = ⌊log₂ q / T⌋ + 1 there is a base 2 ≤ G ≤ m^T with q ∣ G^N and G^N ≤ q·m^N. G rounds each exponent of q up to a multiple of N |
+| Rounded base inflation | `primeFactorLowerBound_of_powerBaseLowerBound` | For every natural number m ≥ 1 and every ν > 1: Theorem A in the finitely many bases 2 ≤ G ≤ m^T, with T large, gives the bound for all large q whose prime factors divide m. For m = 1 there is no such q ≥ 2 and the statement is empty |
 | S-unit form | `sUnitLowerBound_of_powerBaseLowerBound` | Conjunct 1, with m the product of the primes in S |
 | Two bases | `mixedPowerLowerBound_of_powerBaseLowerBound` | Conjunct 2, with m = g·h |
 
@@ -412,8 +412,10 @@ Check file: `checks/SUnitsChecks.lean`. Logs: `evidence/s-units-build.log`,
 
 - **No Comparator run**, no from-scratch rebuild, no independent replay and no human
   review, as for the first follow-up.
-- **No audit yet.** The first follow-up was audited by a second model before this work
-  began. This one has not been.
+- **One static audit, no replay.** A second model read the two new modules, the check logs
+  and the patch on 5 December 2026. It found no problem in the Lean and asked for
+  corrections to the paper's proof of the rounded base inflation lemma (the case m = 1) and
+  to the prose, which are applied. It ran no build.
 
 What might be proved next is mapped in `docs/next-provable-extensions.md`. That note is a
 plan, not a result.
