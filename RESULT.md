@@ -252,3 +252,91 @@ docker run --rm --network none -v pi-same-base-comparator-work:/work \
 
 That takes about 40 minutes: 2 to build the image, 13 to clone and fetch the cache, 25 to
 run Comparator.
+
+## Follow-up, 5 December 2026: denominators c·gⁿ and periodic digit blocks
+
+Added after the report above. Nothing above is changed by it.
+
+### What is proved
+
+Lean accepts a proof of `OAI.PiExponent.SameBase.periodic_blocks_main`, with no `sorry`,
+depending only on `propext`, `Classical.choice` and `Quot.sound`.
+
+```lean
+theorem OAI.PiExponent.SameBase.periodic_blocks_main :
+  (∀ g : ℕ, 2 ≤ g → ∀ c : ℕ, 1 ≤ c → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
+    ((g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)|) ∧
+  (∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
+    ∀ k : ℕ, 1 ≤ k → k ≤ K →
+      ∃ j : ℕ, n < j ∧ j + k ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * (g : ℝ) ^ (j + k)⌋₊ % g ≠ ⌊Real.pi * (g : ℝ) ^ j⌋₊ % g) ∧
+  (∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
+    ∀ k : ℕ, 1 ≤ k → k ≤ K → ∀ w : ℕ → ℕ,
+      ∃ i : ℕ, n < i ∧ i ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * (g : ℝ) ^ i⌋₊ % g ≠ w ((i - (n + 1)) % k))
+```
+
+In words:
+
+1. **Denominators c·gⁿ.** For every base g ≥ 2, every fixed integer c ≥ 1 and every ν > 1,
+   every fraction p/(c·gⁿ) with n large is further from π than g^(−νn).
+2. **No long periodic stretches.** For every bound K and every ε > 0, for all large n, the
+   base-g digits of π in positions n+1 to n+⌈εn⌉ are not k-periodic for any period k ≤ K.
+3. **No long repeated blocks.** The same in block form: those digits are not the repetition
+   of any block of length k ≤ K. The threshold does not depend on the block.
+
+The case k = 1 covers runs of every digit, not only 0 and g−1. Blocks such as `1212…` or
+`12341234…` are covered at any phase.
+
+Not covered: block lengths that grow with n, and patterns that are not periodic.
+
+### How the proof goes
+
+Both steps are deduced from the statement of Theorem A, for any real number that satisfies
+it. The determinant argument is not used again.
+
+| Step | Theorem in `SameBase/PeriodicBlocks.lean` | Content |
+|---|---|---|
+| Base inflation | `scaledPowerBaseLowerBound_of_powerBaseLowerBound` | p/(c·gⁿ) has denominator G^N for the base G = g^a·c, N = ⌊n/a⌋+1. Theorem A in the base G, with a large, gives the bound |
+| Floor recurrence | `shift_sub_of_periodic` | Along a k-periodic stretch, ⌊x g^(j+k)⌋ − ⌊x g^j⌋ is multiplied by g at each step |
+| Periodic stretch | `abs_sub_lt_of_periodic_digits` | A k-periodic stretch of digits puts x within g^−(n+t) of a fraction with denominator (g^k − 1)·gⁿ |
+| Periodic form | `periodicRunBound_of_scaled` | Conjunct 2, uniformly over periods up to K |
+| Block form | `blockRunBound_of_periodicRunBound` | Conjunct 3 |
+
+`SameBase/PeriodicBlocksMain.lean` applies these to π and writes the statement out in
+Mathlib terms only.
+
+Theorem A in the single base g is not enough for this. The proof needs it in the larger
+composite bases g^a·c.
+
+### Files and commit
+
+| Item | Value |
+|---|---|
+| New files | `SameBase/PeriodicBlocks.lean` (311 lines), `SameBase/PeriodicBlocksMain.lean` (53 lines) |
+| Existing files modified | none; `OAI.PiExponent.SameBase.main` and its challenge file are unchanged |
+| Commit | `07459f2f0a5ba29c0d1f3b127c53001f856f5540`, one commit on `62252c6d5`, local branch `feat/periodic-digit-blocks`, not pushed as of this report |
+| Tree | `4199b832dceb641b775a3f988e7a1130b9387e76` |
+| Patch | `periodic-blocks.patch`, 21,801 bytes, SHA-256 `1d7229f1095f3601875abae0e4c2cee861bb4f6626bc2b35f0bb29c6d7d0c40e`. Applied with `git apply` to `62252c6d5`, it reproduces the tree above (checked) |
+
+### Checks run
+
+| Check | Outcome |
+|---|---|
+| `lake build OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain` (macOS, background priority) | Succeeded: 9,803 jobs, the 2 new modules compiled, the rest up to date |
+| `#print axioms` on `periodic_blocks_main`, its three components and the two general deductions | `propext`, `Classical.choice`, `Quot.sound` |
+| `#print axioms OAI.PiExponent.SameBase.main` | Same three, as before |
+| Search of the two new files for `sorry`, `admit`, `native_decide`, new axioms | None |
+| The statement above as an `example` | Type-checks |
+| Special cases: base 10, digit 7; base 10, block 12 | Type-check |
+
+Check file: `checks/PeriodicBlocksChecks.lean`. Logs: `evidence/periodic-blocks-build.log`,
+`evidence/periodic-blocks-checks.log`.
+
+### What has not been done for the follow-up
+
+- **No Comparator run.** There is no challenge file for `periodic_blocks_main` yet.
+- **No from-scratch rebuild.** The two modules were compiled against the existing build.
+- **No independent replay and no human review**, as for the main theorem.
+- **The paper's remarks on finite S-units and on a single base not sufficing** (Remarks 5.4
+  and 6.1 of the preprint) are hand arguments. They are not formalized.

@@ -25,6 +25,36 @@ Part 1 is equivalent to **$v_g(\pi) = 0$ for every integer base $g \ge 2$** (und
 
 Part 2 (`DigitRunBound`) shows that for every integer base $g \ge 2$ and every $\varepsilon > 0$, all sufficiently large $n$ have no run of `0` or `g - 1` of length $\ge \lceil \varepsilon n \rceil$ starting at digit position $n + 1$ (i.e. $o(n)$ maximum run length for `0` and `g - 1`). This is logically distinct from subword-complexity bounds deduced from $\mu(\pi) = 2$ alone (Bugeaud–Kim 2017/2026), which do not exclude sparse linear-length runs of zeros.
 
+### Follow-up (5 December 2026): denominators `c · gⁿ` and periodic digit blocks
+
+A further Lean theorem, `OAI.PiExponent.SameBase.periodic_blocks_main`, is deduced from the statement of Part 1 alone. It uses no further determinant work and changes no existing file.
+
+```lean
+theorem OAI.PiExponent.SameBase.periodic_blocks_main :
+  (∀ g : ℕ, 2 ≤ g → ∀ c : ℕ, 1 ≤ c → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
+    ((g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)|) ∧
+  (∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
+    ∀ k : ℕ, 1 ≤ k → k ≤ K →
+      ∃ j : ℕ, n < j ∧ j + k ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * (g : ℝ) ^ (j + k)⌋₊ % g ≠ ⌊Real.pi * (g : ℝ) ^ j⌋₊ % g) ∧
+  (∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
+    ∀ k : ℕ, 1 ≤ k → k ≤ K → ∀ w : ℕ → ℕ,
+      ∃ i : ℕ, n < i ∧ i ≤ n + ⌈ε * n⌉₊ ∧
+        ⌊Real.pi * (g : ℝ) ^ i⌋₊ % g ≠ w ((i - (n + 1)) % k))
+```
+
+- **Conjunct 1:** the lower bound of Part 1 holds for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$.
+- **Conjunct 2:** for all large $n$, the digits in positions $n+1, \dots, n + \lceil \varepsilon n \rceil$ are not $k$-periodic, for any period $k \le K$.
+- **Conjunct 3:** the same in block form. Those digits are not the repetition of any block `w 0, …, w (k-1)` of length $k \le K$.
+
+So repetitions of any fixed digit (the case $k = 1$, covering `1` … `g-2` as well as `0` and `g-1`) and of any fixed block such as `1212…` or `12341234…`, at any phase, have length $o(n)$. The threshold depends on the bound $K$ but not on the block.
+
+**Not covered:** block lengths that grow with $n$, and digit patterns that are not periodic (for example a Champernowne-like stretch `123456789101112…`).
+
+**How it is proved:** a fraction $p / (c \cdot g^n)$ has denominator $G^N$ for the base $G = g^a \cdot c$, and $G^N$ exceeds $g^n$ by a factor that is negligible once $a$ is large. So Part 1 in the base $G$ gives the bound. A $k$-periodic stretch of digits gives a fraction with denominator $(g^k - 1) \cdot g^n$.
+
+**Verification status of the follow-up (lighter than for `main`):** `lake build OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain` succeeded on macOS, and `checks/PeriodicBlocksChecks.lean` reports only `[propext, Classical.choice, Quot.sound]` with zero `sorry`. It has **not** been run through Comparator and was not part of the zero-cache rebuild. It is supplied as `periodic-blocks.patch`, one commit (`07459f2f0`) on top of `62252c6d5`.
+
 ---
 
 ## Method & Dependency Surface
@@ -37,7 +67,7 @@ This extension changes only the **arithmetic lower bound** when all denominators
 2. **Parameter regime (`Lemma E`):** Allowing $\tau = B - \gamma/2$ separates the arithmetic gap from $\theta$ and yields valid parameters for every $\nu > 1$ as $\delta \to 0^+$.
 3. **Minimal upstream diff:** Exactly **5 files** under `Approximation/` are modified (`+76 / -29` lines) to generalize the parameter layer from `2 < ν` to `1 < ν`. OpenAI's `OAI.PiExponent.main`, `Statement.lean`, `ComparatorChallenges/PiExponent.lean`, and all downstream algebraic-geometry and analytic modules are untouched.
 
-**Extensibility note:** As documented in [`paper/pi-same-base.tex`](paper/pi-same-base.tex) (Section 6), the same divisibility mechanism extends directly to denominators $q = c \cdot g^n$ (yielding maximum run length $o(n)$ for *all* digits $0, \dots, g-1$ and fixed-period blocks) and to fixed finite $S$-unit denominators $q = \prod_{p \in S} p^{e_p}$, whereas two-sided $S$-unit approximations below $\nu = 1$ and unbounded prime sets lie outside the finite-$S$ compactness mechanism.
+**Extensibility note:** The bound for denominators $q = c \cdot g^n$, and with it the $o(n)$ bound for *all* digits $0, \dots, g-1$ and fixed-period blocks, is now a formalized corollary (see the follow-up above and Corollary 1.4 / Section 5.1 of [`paper/pi-same-base.tex`](paper/pi-same-base.tex)). As documented in Section 6 of the paper, without formalization, the result also extends to fixed finite $S$-unit denominators $q = \prod_{p \in S} p^{e_p}$, whereas two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
 
 ---
 
@@ -67,7 +97,19 @@ lake build OAI.NumberTheory.PiExponent.SameBase.Main
 lake env lean ../../checks/FinalChecks.lean
 ```
 
+To also build the periodic-block follow-up, apply the second patch (`periodic-blocks.patch`, `21,801` bytes, SHA-256 `1d7229f1095f3601875abae0e4c2cee861bb4f6626bc2b35f0bb29c6d7d0c40e`) on top. It reproduces commit `07459f2f0` (tree `4199b832dceb641b775a3f988e7a1130b9387e76`):
+
+```sh
+cd ..                       # back to the openai-math root
+git apply ../periodic-blocks.patch
+cd lean
+lake build OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain
+lake env lean ../../checks/PeriodicBlocksChecks.lean
+```
+
 ### 2. Replay OpenAI's Linux Comparator (with positive & negative controls)
+
+This replay covers `same-base.patch` only. The periodic-block follow-up has no Comparator challenge yet.
 
 From the root of this repository (~40 minutes total, including Docker image build and Mathlib cache fetch):
 
@@ -96,8 +138,9 @@ Expected outcomes:
 |---|---|
 | [`RESULT.md`](RESULT.md) | Complete technical report: statement, file-by-file proof architecture, upstream diff, zero-cache rebuild log summary, and Comparator verification details |
 | [`same-base.patch`](same-base.patch) | Standalone 4-commit git patch over `openai/math@3344da599` (12 new `SameBase/*.lean` files totaling 1,711 lines + 1 challenge file `PiSameBase.lean` of 30 lines = 13 new `.lean` files totaling 1,741 lines, `PiSameBase.json`, and 5 modified `Approximation/` files) |
-| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`) |
-| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`) and Python numerical/parameter checks |
+| [`periodic-blocks.patch`](periodic-blocks.patch) | Follow-up 1-commit git patch over `62252c6d5`: 2 new files, `SameBase/PeriodicBlocks.lean` (311 lines) and `SameBase/PeriodicBlocksMain.lean` (53 lines); no existing file modified |
+| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`), plus the follow-up's macOS build and axiom-check logs (`periodic-blocks-build.log`, `periodic-blocks-checks.log`) |
+| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`, `PeriodicBlocksChecks.lean`) and Python numerical/parameter checks |
 | [`comparator/`](comparator/) | Reproducible Docker + `landrun` Comparator harness and negative control (`PiSameBaseNegativeControl.{lean,json}`) |
 | [`audits/PRIOR_WORK_AUDIT.md`](audits/PRIOR_WORK_AUDIT.md) | Prior-work & novelty literature survey (classical Ridout/Bugeaud/Rivoal literature + post-Sept 2026 `PiExponent` follow-ups) |
 | [`audits/GEMINI_AUDIT.md`](audits/GEMINI_AUDIT.md) | Independent second-model AI-assisted review of the Lean formalization (verdict: `PASS`) |

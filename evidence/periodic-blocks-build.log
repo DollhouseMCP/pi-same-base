@@ -1,0 +1,5 @@
+✔ [9802/9803] Built OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocks (968s)
+✔ [9803/9803] Built OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain (1486s)
+Build completed successfully (9803 jobs).
+taskpolicy -b lake build   46.29s user 296.48s system 13% cpu 42:30.68 total
+exit=0

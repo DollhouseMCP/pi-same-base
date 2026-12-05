@@ -1,0 +1,36 @@
+OAI.PiExponent.SameBase.periodic_blocks_main : (∀ (g : ℕ),
+    2 ≤ g →
+      ∀ (c : ℕ),
+        1 ≤ c →
+          ∀ (ν : ℝ), 1 < ν → ∃ N, ∀ (n : ℕ), N ≤ n → ∀ (p : ℤ), (↑g ^ n) ^ (-ν) < |Real.pi - ↑p / (↑c * ↑g ^ n)|) ∧
+  (∀ (g : ℕ),
+      2 ≤ g →
+        ∀ (K : ℕ) (ε : ℝ),
+          0 < ε →
+            ∃ N,
+              ∀ (n : ℕ),
+                N ≤ n →
+                  ∀ (k : ℕ),
+                    1 ≤ k →
+                      k ≤ K →
+                        ∃ j, n < j ∧ j + k ≤ n + ⌈ε * ↑n⌉₊ ∧ ⌊Real.pi * ↑g ^ (j + k)⌋₊ % g ≠ ⌊Real.pi * ↑g ^ j⌋₊ % g) ∧
+    ∀ (g : ℕ),
+      2 ≤ g →
+        ∀ (K : ℕ) (ε : ℝ),
+          0 < ε →
+            ∃ N,
+              ∀ (n : ℕ),
+                N ≤ n →
+                  ∀ (k : ℕ),
+                    1 ≤ k →
+                      k ≤ K →
+                        ∀ (w : ℕ → ℕ), ∃ i, n < i ∧ i ≤ n + ⌈ε * ↑n⌉₊ ∧ ⌊Real.pi * ↑g ^ i⌋₊ % g ≠ w ((i - (n + 1)) % k)
+'OAI.PiExponent.SameBase.periodic_blocks_main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.pi_scaled_power_base_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.pi_periodic_run_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.pi_block_run_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.scaledPowerBaseLowerBound_of_powerBaseLowerBound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OAI.PiExponent.SameBase.periodicRunBound_of_scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.main' depends on axioms: [propext, Classical.choice, Quot.sound]

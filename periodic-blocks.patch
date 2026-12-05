@@ -1,0 +1,419 @@
+From 07459f2f0a5ba29c0d1f3b127c53001f856f5540 Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 12:26:49 -0500
+Subject: [PATCH] Deduce the c * g^n lower bound and the periodic digit-block
+ corollary
+
+Two new modules under SameBase/. No existing file is modified, so
+OAI.PiExponent.SameBase.main and its Comparator challenge are unchanged.
+
+- SameBase/PeriodicBlocks.lean, for any real x:
+  * scaledPowerBaseLowerBound_of_powerBaseLowerBound (base inflation):
+    PowerBaseLowerBound x implies the same lower bound for fractions
+    p / (c * g^n), every fixed integer c >= 1, by applying the hypothesis
+    in the base g^a * c with a large.
+  * periodicRunBound_of_scaled: for x >= 0 the base-g digits in positions
+    n+1 .. n+ceil(eps*n) are, for all large n, not k-periodic for any
+    period 1 <= k <= K. A k-periodic stretch gives a fraction with
+    denominator (g^k - 1) * g^n.
+  * blockRunBound_of_periodicRunBound: the same in block form, for every
+    block of length at most K, with a threshold independent of the block.
+- SameBase/PeriodicBlocksMain.lean: the three statements for pi, and
+  periodic_blocks_main, which writes them out in Mathlib terms only.
+
+The case k = 1 covers runs of every digit, not only 0 and g - 1.
+Nothing is claimed for periods growing with n or for non-periodic
+patterns.
+
+No sorry; axioms are propext, Classical.choice and Quot.sound
+(checks/PeriodicBlocksChecks.lean). Built with
+lake build OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain.
+Not run through Comparator.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../PiExponent/SameBase/PeriodicBlocks.lean   | 311 ++++++++++++++++++
+ .../SameBase/PeriodicBlocksMain.lean          |  53 +++
+ 2 files changed, 364 insertions(+)
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocks.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocksMain.lean
+
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocks.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocks.lean
+new file mode 100644
+index 000000000..e82cc1df0
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocks.lean
+@@ -0,0 +1,311 @@
++import OAI.NumberTheory.PiExponent.SameBase.Digits
++
++/-!
++# Denominators `c * g ^ n` and periodic digit blocks
++
++Two consequences of `PowerBaseLowerBound x`, for an arbitrary real `x`. Neither uses anything
++about `π` or about the determinant argument: both are deduced from the statement of Theorem A.
++
++* **Base inflation** (`scaledPowerBaseLowerBound_of_powerBaseLowerBound`). The lower bound for
++  fractions `p / g ^ n` in every base implies the same lower bound for fractions
++  `p / (c * g ^ n)`, for every fixed integer `c ≥ 1`. The fraction `p / (c * g ^ n)` has
++  denominator `G ^ N` for the base `G = g ^ a * c` and `N = n / a + 1`, and `G ^ N` exceeds
++  `g ^ n` only by the factor `c ^ N * g ^ (a * N - n)`, which is negligible on the exponential
++  scale once `a` is large. So Theorem A in the base `G` gives the claim.
++
++* **Periodic digit blocks** (`periodicRunBound_of_scaled`, `blockRunBound_of_periodicRunBound`).
++  If the base-`g` digits of `x` in positions `n + 1, …, n + L` are periodic with period `k`,
++  then `x` is within `(g ^ (n + L - k))⁻¹` of a fraction with denominator `(g ^ k - 1) * g ^ n`.
++  With the first result this bounds `L` by `ε * n` for all large `n`. A constant run of any
++  digit is the case `k = 1`; a repeated block such as `1212…` or `12341234…`, at any phase, is
++  a `k`-periodic stretch with `k` the block length.
++
++The threshold `N` depends on `g`, on the bound `K` for the period and on `ε`. Nothing is
++claimed for periods that grow with `n`, or for patterns that are not periodic.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- The lower bound of `PowerBaseLowerBound` for fractions `p / (c * g ^ n)` with a fixed
++integer `c ≥ 1`. The threshold `(g ^ n) ^ (-ν)` is at least `(c * g ^ n) ^ (-ν)`. -/
++def ScaledPowerBaseLowerBound (x : ℝ) : Prop :=
++  ∀ g : ℕ, 2 ≤ g → ∀ c : ℕ, 1 ≤ c → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++    ((g : ℝ) ^ n) ^ (-ν) < |x - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)|
++
++/-- No long periodic stretches. For every bound `K` on the period and every `ε > 0`, for all
++large `n` and every period `1 ≤ k ≤ K`, the base-`g` digits of `x` in positions
++`n + 1, …, n + ⌈ε * n⌉₊` are not `k`-periodic: some position `j` in that window, with `j + k`
++still in the window, carries a digit different from the digit at `j + k`. -/
++def PeriodicRunBound (x : ℝ) : Prop :=
++  ∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
++    ∀ k : ℕ, 1 ≤ k → k ≤ K →
++      ∃ j : ℕ, n < j ∧ j + k ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊x * (g : ℝ) ^ (j + k)⌋₊ % g ≠ ⌊x * (g : ℝ) ^ j⌋₊ % g
++
++/-- No long repetitions of a block. A block of length `k` is `w 0, …, w (k - 1)`; its periodic
++repetition puts `w (t % k)` at position `n + 1 + t`. For every bound `K` on the block length
++and every `ε > 0`, for all large `n`, every block length `1 ≤ k ≤ K` and every block `w`, the
++digits of `x` in positions `n + 1, …, n + ⌈ε * n⌉₊` differ somewhere from that repetition.
++The threshold does not depend on the block. -/
++def BlockRunBound (x : ℝ) : Prop :=
++  ∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
++    ∀ k : ℕ, 1 ≤ k → k ≤ K → ∀ w : ℕ → ℕ,
++      ∃ i : ℕ, n < i ∧ i ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊x * (g : ℝ) ^ i⌋₊ % g ≠ w ((i - (n + 1)) % k)
++
++/-- **Base inflation.** The lower bound for the denominators `g ^ n` in every base implies the
++lower bound for the denominators `c * g ^ n`. -/
++theorem scaledPowerBaseLowerBound_of_powerBaseLowerBound (x : ℝ)
++    (h : PowerBaseLowerBound x) : ScaledPowerBaseLowerBound x := by
++  intro g hg c hc ν hν
++  obtain ⟨δ, hδ, rfl⟩ : ∃ δ : ℝ, 0 < δ ∧ ν = 1 + 4 * δ :=
++    ⟨(ν - 1) / 4, by linarith, by ring⟩
++  have hg0 : (0 : ℝ) < g := by exact_mod_cast (by omega : 0 < g)
++  have hg1 : (1 : ℝ) ≤ g := by exact_mod_cast (by omega : 1 ≤ g)
++  have hc0 : (0 : ℝ) < c := by exact_mod_cast (by omega : 0 < c)
++  -- `c ≤ g ^ c`, so the base `g ^ a * c` is at most `g ^ (a + c)`
++  have hcg : (c : ℝ) ≤ (g : ℝ) ^ c := by
++    exact_mod_cast (Nat.lt_two_pow_self.le.trans (Nat.pow_le_pow_left hg c))
++  -- the exponent `a` of `g` in the inflated base
++  obtain ⟨a0, ha0⟩ := exists_nat_ge ((1 + 2 * δ) * c / δ)
++  obtain ⟨a, ha, haa0⟩ : ∃ a : ℕ, 0 < a ∧ a0 ≤ a := ⟨a0 + 1, by omega, by omega⟩
++  have ha' : (1 + 2 * δ) * c ≤ δ * a := by
++    have h1 : (1 + 2 * δ) * c / δ ≤ a := ha0.trans (by exact_mod_cast haa0)
++    rw [div_le_iff₀ hδ] at h1
++    linarith
++  have hG : 2 ≤ g ^ a * c :=
++    calc 2 ≤ g := hg
++      _ = g ^ 1 := (pow_one g).symm
++      _ ≤ g ^ a := Nat.pow_le_pow_right (by omega) ha
++      _ ≤ g ^ a * c := Nat.le_mul_of_pos_right _ (by omega)
++  obtain ⟨N0, hN0⟩ := h (g ^ a * c) hG (1 + 2 * δ) (by linarith)
++  obtain ⟨n1, hn1⟩ := exists_nat_ge ((1 + 3 * δ) * a / δ)
++  refine ⟨max (a * N0) n1, fun n hn p => ?_⟩
++  have hn0 : a * N0 ≤ n := (le_max_left _ _).trans hn
++  have hn1' : (1 + 3 * δ) * a ≤ δ * n := by
++    have h1 : (1 + 3 * δ) * a / δ ≤ n :=
++      hn1.trans (by exact_mod_cast (le_max_right _ _).trans hn)
++    rw [div_le_iff₀ hδ] at h1
++    linarith
++  -- the exponent `N = M + 1` of the inflated base, with `n ≤ a * N ≤ n + a`
++  obtain ⟨M, hM⟩ : ∃ M : ℕ, M = n / a := ⟨_, rfl⟩
++  have hN0M : N0 ≤ M + 1 := by
++    have h1 : N0 ≤ n / a := (Nat.le_div_iff_mul_le ha).mpr (by rw [mul_comm]; exact hn0)
++    omega
++  have hlo : n ≤ a * (M + 1) := by
++    rw [hM]
++    exact (Nat.lt_mul_div_succ n ha).le
++  have hhi : a * (M + 1) ≤ n + a := by
++    rw [hM, Nat.mul_add, Nat.mul_one]
++    exact Nat.add_le_add_right (Nat.mul_div_le n a) a
++  have key := hN0 (M + 1) hN0M (p * (g : ℤ) ^ (a * (M + 1) - n) * (c : ℤ) ^ M)
++  have hGcast : ((g ^ a * c : ℕ) : ℝ) = (g : ℝ) ^ a * c := by
++    push_cast
++    ring
++  have hsplit : (g : ℝ) ^ (a * (M + 1)) = (g : ℝ) ^ n * (g : ℝ) ^ (a * (M + 1) - n) := by
++    rw [← pow_add, Nat.add_sub_cancel' hlo]
++  -- the fraction `p / (c * g ^ n)` has denominator `(g ^ a * c) ^ (M + 1)`
++  have hfrac : ((p * (g : ℤ) ^ (a * (M + 1) - n) * (c : ℤ) ^ M : ℤ) : ℝ) /
++      ((g ^ a * c : ℕ) : ℝ) ^ (M + 1) = (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n) := by
++    rw [hGcast, mul_pow, ← pow_mul, hsplit, pow_succ]
++    push_cast
++    rw [div_eq_div_iff (by positivity) (by positivity)]
++    ring
++  rw [hfrac] at key
++  refine lt_of_le_of_lt ?_ key
++  -- it remains to compare the two thresholds
++  have hpowle : ((g ^ a * c : ℕ) : ℝ) ^ (M + 1) ≤ (g : ℝ) ^ ((a + c) * (M + 1)) := by
++    rw [hGcast, pow_mul]
++    apply pow_le_pow_left₀ (by positivity)
++    rw [pow_add]
++    exact mul_le_mul_of_nonneg_left hcg (by positivity)
++  have hpos : (0 : ℝ) < ((g ^ a * c : ℕ) : ℝ) ^ (M + 1) := by
++    rw [hGcast]
++    positivity
++  have hstep : ((g : ℝ) ^ ((a + c) * (M + 1))) ^ (-(1 + 2 * δ)) ≤
++      (((g ^ a * c : ℕ) : ℝ) ^ (M + 1)) ^ (-(1 + 2 * δ)) :=
++    Real.rpow_le_rpow_of_nonpos hpos hpowle (by linarith)
++  refine le_trans ?_ hstep
++  have e1 : ((g : ℝ) ^ n) ^ (-(1 + 4 * δ)) = (g : ℝ) ^ ((n : ℝ) * (-(1 + 4 * δ))) := by
++    rw [← Real.rpow_natCast, ← Real.rpow_mul hg0.le]
++  have e2 : ((g : ℝ) ^ ((a + c) * (M + 1))) ^ (-(1 + 2 * δ)) =
++      (g : ℝ) ^ ((((a + c) * (M + 1) : ℕ) : ℝ) * (-(1 + 2 * δ))) := by
++    rw [← Real.rpow_natCast, ← Real.rpow_mul hg0.le]
++  rw [e1, e2]
++  apply Real.rpow_le_rpow_of_exponent_le hg1
++  have hhiR : (a : ℝ) * ((M : ℝ) + 1) ≤ n + a := by exact_mod_cast hhi
++  have h1 : (1 + 2 * δ) * ((a : ℝ) + c) ≤ (1 + 3 * δ) * a := by linarith
++  have hM0 : (0 : ℝ) ≤ (M : ℝ) + 1 := by positivity
++  have h2 := mul_le_mul_of_nonneg_right h1 hM0
++  have h3 := mul_le_mul_of_nonneg_left hhiR (by linarith : (0 : ℝ) ≤ 1 + 3 * δ)
++  push_cast
++  linarith
++
++/-- The same bound with the threshold written in terms of the denominator `c * g ^ n`. -/
++theorem scaled_denominator_lower_bound (x : ℝ) (h : ScaledPowerBaseLowerBound x)
++    (g : ℕ) (hg : 2 ≤ g) (c : ℕ) (hc : 1 ≤ c) (ν : ℝ) (hν : 1 < ν) :
++    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++      ((c : ℝ) * (g : ℝ) ^ n) ^ (-ν) < |x - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)| := by
++  obtain ⟨N, hN⟩ := h g hg c hc ν hν
++  refine ⟨N, fun n hn p => lt_of_le_of_lt ?_ (hN n hn p)⟩
++  have hg0 : (0 : ℝ) < (g : ℝ) ^ n := pow_pos (by exact_mod_cast (by omega : 0 < g)) n
++  have hc1 : (1 : ℝ) ≤ c := by exact_mod_cast hc
++  exact Real.rpow_le_rpow_of_nonpos hg0 (le_mul_of_one_le_left hg0.le hc1) (by linarith)
++
++/-- Along a stretch where a sequence of floors has `k`-periodic digits, the difference of two
++floors `k` places apart is multiplied by `g` at each step. -/
++theorem shift_sub_of_periodic (F : ℕ → ℕ) (g : ℕ)
++    (hF : ∀ j, F (j + 1) = g * F j + F (j + 1) % g) (k n t : ℕ)
++    (hper : ∀ j, n < j → j ≤ n + t → F (j + k) % g = F j % g) :
++    (F (n + t + k) : ℤ) - F (n + t) = (g : ℤ) ^ t * ((F (n + k) : ℤ) - F n) := by
++  induction t with
++  | zero => simp
++  | succ t ih =>
++    have ih' := ih (fun j hj hj' => hper j hj (by omega))
++    have h1 : (F (n + t + k + 1) : ℤ) =
++        g * F (n + t + k) + ((F (n + t + k + 1) % g : ℕ) : ℤ) := by
++      exact_mod_cast hF (n + t + k)
++    have h2 : (F (n + t + 1) : ℤ) = g * F (n + t) + ((F (n + t + 1) % g : ℕ) : ℤ) := by
++      exact_mod_cast hF (n + t)
++    have h3 : F (n + t + k + 1) % g = F (n + t + 1) % g := by
++      have h := hper (n + t + 1) (by omega) (by omega)
++      rwa [show n + t + 1 + k = n + t + k + 1 by omega] at h
++    rw [h3] at h1
++    have e1 : n + (t + 1) + k = n + t + k + 1 := by omega
++    have e2 : n + (t + 1) = n + t + 1 := by omega
++    rw [e1, e2, pow_succ]
++    linear_combination h1 - h2 + (g : ℤ) * ih'
++
++/-- If the digits of `x` in positions `n + 1, …, n + t + k` are `k`-periodic, then `x` is
++within `(g ^ (n + t))⁻¹` of a fraction with denominator `(g ^ k - 1) * g ^ n`. -/
++theorem abs_sub_lt_of_periodic_digits (x : ℝ) (hx : 0 ≤ x) (g : ℕ) (hg : 2 ≤ g)
++    (k : ℕ) (hk : 1 ≤ k) (n t : ℕ)
++    (hper : ∀ j, n < j → j ≤ n + t →
++      ⌊x * (g : ℝ) ^ (j + k)⌋₊ % g = ⌊x * (g : ℝ) ^ j⌋₊ % g) :
++    |x - (((⌊x * (g : ℝ) ^ (n + k)⌋₊ : ℤ) - (⌊x * (g : ℝ) ^ n⌋₊ : ℤ) : ℤ) : ℝ) /
++        (((g ^ k - 1 : ℕ) : ℝ) * (g : ℝ) ^ n)| < ((g : ℝ) ^ (n + t))⁻¹ := by
++  have hg0 : 0 < g := by omega
++  have hgR : (0 : ℝ) < g := by exact_mod_cast hg0
++  have hgk : (2 : ℝ) ≤ (g : ℝ) ^ k := by
++    have h2 : 2 ≤ g ^ k := hg.trans (Nat.le_self_pow (by omega) g)
++    exact_mod_cast h2
++  have hc : (0 : ℝ) < (g : ℝ) ^ k - 1 := by linarith
++  have hcne : (g : ℝ) ^ k - 1 ≠ 0 := hc.ne'
++  have hgne : (g : ℝ) ≠ 0 := hgR.ne'
++  have hcast : ((g ^ k - 1 : ℕ) : ℝ) = (g : ℝ) ^ k - 1 := by
++    rw [Nat.cast_pred (pow_pos hg0 k), Nat.cast_pow]
++  have hpcast : (((⌊x * (g : ℝ) ^ (n + k)⌋₊ : ℤ) - (⌊x * (g : ℝ) ^ n⌋₊ : ℤ) : ℤ) : ℝ) =
++      (⌊x * (g : ℝ) ^ (n + k)⌋₊ : ℝ) - (⌊x * (g : ℝ) ^ n⌋₊ : ℝ) := by
++    simp
++  have hint := shift_sub_of_periodic (fun j => ⌊x * (g : ℝ) ^ j⌋₊) g
++    (fun j => floor_mul_pow_succ x g hg0 j) k n t hper
++  beta_reduce at hint
++  have hE : (⌊x * (g : ℝ) ^ (n + t + k)⌋₊ : ℝ) - (⌊x * (g : ℝ) ^ (n + t)⌋₊ : ℝ) =
++      (g : ℝ) ^ t * ((⌊x * (g : ℝ) ^ (n + k)⌋₊ : ℝ) - (⌊x * (g : ℝ) ^ n⌋₊ : ℝ)) := by
++    exact_mod_cast hint
++  have hGt : (0 : ℝ) < (g : ℝ) ^ (n + t) := pow_pos hgR _
++  have ha1 := Nat.floor_le (mul_nonneg hx (pow_pos hgR (n + t + k)).le)
++  have ha2 := Nat.lt_floor_add_one (x * (g : ℝ) ^ (n + t + k))
++  have hb1 := Nat.floor_le (mul_nonneg hx hGt.le)
++  have hb2 := Nat.lt_floor_add_one (x * (g : ℝ) ^ (n + t))
++  have hab : x * (g : ℝ) ^ (n + t + k) = x * (g : ℝ) ^ (n + t) * (g : ℝ) ^ k := by
++    rw [pow_add (g : ℝ) (n + t) k]
++    ring
++  have hrew : x - ((⌊x * (g : ℝ) ^ (n + k)⌋₊ : ℝ) - (⌊x * (g : ℝ) ^ n⌋₊ : ℝ)) /
++        (((g : ℝ) ^ k - 1) * (g : ℝ) ^ n) =
++      (x * (g : ℝ) ^ (n + t) * ((g : ℝ) ^ k - 1) -
++        (g : ℝ) ^ t * ((⌊x * (g : ℝ) ^ (n + k)⌋₊ : ℝ) - (⌊x * (g : ℝ) ^ n⌋₊ : ℝ))) /
++        (((g : ℝ) ^ k - 1) * (g : ℝ) ^ (n + t)) := by
++    rw [pow_add (g : ℝ) n t]
++    field_simp
++  have hone : ((g : ℝ) ^ (n + t))⁻¹ * (((g : ℝ) ^ k - 1) * (g : ℝ) ^ (n + t)) =
++      (g : ℝ) ^ k - 1 := by
++    rw [mul_comm ((g : ℝ) ^ k - 1), ← mul_assoc, inv_mul_cancel₀ hGt.ne', one_mul]
++  rw [hcast, hpcast, hrew, ← hE, abs_div, abs_of_pos (mul_pos hc hGt),
++    div_lt_iff₀ (mul_pos hc hGt), hone, abs_lt]
++  constructor
++  · linarith
++  · linarith
++
++/-- No long `k`-periodic stretch, for one period `k`. -/
++theorem exists_digit_ne_shift (x : ℝ) (hx : 0 ≤ x) (h : ScaledPowerBaseLowerBound x)
++    (g : ℕ) (hg : 2 ≤ g) (k : ℕ) (hk : 1 ≤ k) (ε : ℝ) (hε : 0 < ε) :
++    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ j : ℕ, n < j ∧ j + k ≤ n + ⌈ε * n⌉₊ ∧
++      ⌊x * (g : ℝ) ^ (j + k)⌋₊ % g ≠ ⌊x * (g : ℝ) ^ j⌋₊ % g := by
++  have hc : 1 ≤ g ^ k - 1 := by
++    have h2 : 2 ≤ g ^ k := hg.trans (Nat.le_self_pow (by omega) g)
++    omega
++  obtain ⟨N1, hN1⟩ := h g hg (g ^ k - 1) hc (1 + ε / 2) (by linarith)
++  obtain ⟨N2, hN2⟩ := exists_nat_ge (2 * (k : ℝ) / ε)
++  refine ⟨max N1 N2, fun n hn => ?_⟩
++  by_contra hcon
++  push Not at hcon
++  -- the window is longer than twice the period
++  have hkn : 2 * (k : ℝ) ≤ ε * n := by
++    have h1 : 2 * (k : ℝ) / ε ≤ n :=
++      hN2.trans (by exact_mod_cast (le_max_right _ _).trans hn)
++    rw [div_le_iff₀ hε] at h1
++    linarith
++  have hceil : ε * n ≤ (⌈ε * (n : ℝ)⌉₊ : ℝ) := Nat.le_ceil _
++  have hkL : k ≤ ⌈ε * (n : ℝ)⌉₊ := by
++    have h1 : (k : ℝ) ≤ (⌈ε * (n : ℝ)⌉₊ : ℝ) := by
++      linarith [Nat.cast_nonneg (α := ℝ) k]
++    exact_mod_cast h1
++  obtain ⟨t, ht⟩ : ∃ t : ℕ, ⌈ε * (n : ℝ)⌉₊ = t + k := ⟨⌈ε * (n : ℝ)⌉₊ - k, by omega⟩
++  have happrox := abs_sub_lt_of_periodic_digits x hx g hg k hk n t
++    (fun j hj hj' => hcon j hj (by omega))
++  have hlow := hN1 n ((le_max_left _ _).trans hn)
++    ((⌊x * (g : ℝ) ^ (n + k)⌋₊ : ℤ) - (⌊x * (g : ℝ) ^ n⌋₊ : ℤ))
++  have htR : ε / 2 * n ≤ t := by
++    have h1 : (⌈ε * (n : ℝ)⌉₊ : ℝ) = (t : ℝ) + k := by exact_mod_cast ht
++    linarith
++  have hexp := inv_pow_add_le_rpow g hg n t (ε / 2) htR
++  linarith
++
++/-- **Periodic digit blocks.** The lower bound for the denominators `c * g ^ n` implies that
++the digits have no long periodic stretches, uniformly over all periods up to a fixed bound. -/
++theorem periodicRunBound_of_scaled (x : ℝ) (hx : 0 ≤ x)
++    (h : ScaledPowerBaseLowerBound x) : PeriodicRunBound x := by
++  intro g hg K ε hε
++  induction K with
++  | zero => exact ⟨0, fun n _ k hk hk0 => absurd hk (by omega)⟩
++  | succ K ih =>
++    obtain ⟨N1, h1⟩ := ih
++    obtain ⟨N2, h2⟩ := exists_digit_ne_shift x hx h g hg (K + 1) (by omega) ε hε
++    refine ⟨max N1 N2, fun n hn k hk hkK => ?_⟩
++    rcases Nat.lt_or_ge k (K + 1) with hlt | hge
++    · exact h1 n ((le_max_left _ _).trans hn) k hk (by omega)
++    · obtain rfl : k = K + 1 := by omega
++      exact h2 n ((le_max_right _ _).trans hn)
++
++/-- A window that repeats a block of length `k` is `k`-periodic, so the block form follows from
++the periodic form. -/
++theorem blockRunBound_of_periodicRunBound (x : ℝ) (h : PeriodicRunBound x) :
++    BlockRunBound x := by
++  intro g hg K ε hε
++  obtain ⟨N, hN⟩ := h g hg K ε hε
++  refine ⟨N, fun n hn k hk hkK w => ?_⟩
++  obtain ⟨j, hj, hjk, hne⟩ := hN n hn k hk hkK
++  by_contra hcon
++  push Not at hcon
++  apply hne
++  rw [hcon (j + k) (by omega) hjk, hcon j hj (by omega)]
++  have hshift : j + k - (n + 1) = j - (n + 1) + k := by omega
++  rw [hshift, Nat.add_mod_right]
++
++/-- Both digit statements, from `PowerBaseLowerBound` alone. -/
++theorem periodicRunBound_of_powerBaseLowerBound (x : ℝ) (hx : 0 ≤ x)
++    (h : PowerBaseLowerBound x) : PeriodicRunBound x :=
++  periodicRunBound_of_scaled x hx (scaledPowerBaseLowerBound_of_powerBaseLowerBound x h)
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocksMain.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocksMain.lean
+new file mode 100644
+index 000000000..22ce8ced6
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/PeriodicBlocksMain.lean
+@@ -0,0 +1,53 @@
++import OAI.NumberTheory.PiExponent.SameBase.Main
++import OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocks
++
++/-!
++# Denominators `c * g ^ n` and periodic digit blocks, for `π`
++
++`PeriodicBlocks.lean` deduces two statements from `PowerBaseLowerBound x` for any real `x ≥ 0`.
++This file applies them to `π`, using Theorem A (`pi_power_base_lower_bound`), and restates the
++result in Mathlib terms only.
++
++Nothing here changes `OAI.PiExponent.SameBase.main` or any file it depends on.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- Fractions `p / (c * g ^ n)` with `n` large are further from `π` than `(g ^ n) ^ (-ν)`, for
++every base `g ≥ 2`, every fixed integer `c ≥ 1` and every exponent `ν > 1`. -/
++theorem pi_scaled_power_base_lower_bound : ScaledPowerBaseLowerBound Real.pi :=
++  scaledPowerBaseLowerBound_of_powerBaseLowerBound Real.pi pi_power_base_lower_bound
++
++/-- The digits of `π` have no long periodic stretches. -/
++theorem pi_periodic_run_bound : PeriodicRunBound Real.pi :=
++  periodicRunBound_of_scaled Real.pi Real.pi_pos.le pi_scaled_power_base_lower_bound
++
++/-- The digits of `π` have no long repetitions of a block. -/
++theorem pi_block_run_bound : BlockRunBound Real.pi :=
++  blockRunBound_of_periodicRunBound Real.pi pi_periodic_run_bound
++
++/-- The three statements for `π`, written out in Mathlib terms only. -/
++theorem periodic_blocks_main :
++  (∀ g : ℕ, 2 ≤ g → ∀ c : ℕ, 1 ≤ c → ∀ ν : ℝ, 1 < ν → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ p : ℤ,
++    ((g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)|) ∧
++  (∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
++    ∀ k : ℕ, 1 ≤ k → k ≤ K →
++      ∃ j : ℕ, n < j ∧ j + k ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊Real.pi * (g : ℝ) ^ (j + k)⌋₊ % g ≠ ⌊Real.pi * (g : ℝ) ^ j⌋₊ % g) ∧
++  (∀ g : ℕ, 2 ≤ g → ∀ K : ℕ, ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
++    ∀ k : ℕ, 1 ≤ k → k ≤ K → ∀ w : ℕ → ℕ,
++      ∃ i : ℕ, n < i ∧ i ≤ n + ⌈ε * n⌉₊ ∧
++        ⌊Real.pi * (g : ℝ) ^ i⌋₊ % g ≠ w ((i - (n + 1)) % k)) :=
++  ⟨pi_scaled_power_base_lower_bound, pi_periodic_run_bound, pi_block_run_bound⟩
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+
