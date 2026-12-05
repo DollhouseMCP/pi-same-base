@@ -17,7 +17,7 @@ Every row holds for all sufficiently large n (or q). The thresholds are not expl
 
 | Statement | Lean theorem | Branch |
 |---|---|---|
-| Theorem A: for every base g ≥ 2 and ν > 1, `|π − p/gⁿ| > g^(−νn)` for all sufficiently large n and all integers p | `SameBase.main` | `same-base` |
+| Theorem A: for every base g ≥ 2 and ν > 1, `\|π − p/gⁿ\| > g^(−νn)` for all sufficiently large n and all integers p | `SameBase.main` | `same-base` |
 | Runs of 0 or g−1 starting after position n are o(n) | `SameBase.main` | `same-base` |
 | Denominators c·gⁿ, fixed c ≥ 1, all sufficiently large n | `periodic_blocks_main` | `feat/periodic-digit-blocks` |
 | No long k-periodic stretch or repeated block after position n, k ≤ K, all sufficiently large n | `periodic_blocks_main` | `feat/periodic-digit-blocks` |
@@ -44,10 +44,10 @@ subject to the scope corrections now made in items 2.1 and 2.3.
 
 | # | Statement | Source | Size |
 |---|---|---|---|
-| 2.1 | **Rational affine images.** For rational α ≠ 0 and β, `απ + β` satisfies Theorem A's conclusion and every denominator corollary. So `v_g(π/4) = 0`, `v_g(π − 3) = 0`, and so on. The digit corollaries apply when `απ + β ≥ 0`. When it is negative, state them for `|απ + β| = (−α)π + (−β)`, which is again a rational affine image | c·gⁿ bound: `απ + β − p/gⁿ` is a multiple of `π − P/(c·gⁿ)`. A slightly smaller exponent absorbs the constant | Small |
+| 2.1 | **Rational affine images.** For rational α ≠ 0 and β, `απ + β` satisfies Theorem A's conclusion and every denominator corollary. So `v_g(π/4) = 0`, `v_g(π − 3) = 0`, and so on. The digit corollaries apply when `απ + β ≥ 0`. When it is negative, state them for `\|απ + β\| = (−α)π + (−β)`, which is again a rational affine image | c·gⁿ bound: `απ + β − p/gⁿ` is a multiple of `π − P/(c·gⁿ)`. A slightly smaller exponent absorbs the constant | Small |
 | 2.2 | **Digits of hᵇ·π, uniformly in b.** A run of 0 or g−1 in the base-g digits of hᵇ·π after position a has length at most ε·(a + b·log_g h), once a + b is large | gᵃ·hᵇ bound | Small |
 | 2.3 | **Mixed-radix expansions.** Take integer bases b₁, b₂, … with 2 ≤ bᵢ ≤ B for a fixed B. Put qₙ = b₁⋯bₙ and let the n-th digit of x ≥ 0 be ⌊x·qₙ⌋ mod bₙ. For x = π, a run of the digit 0, or of the top digit bᵢ − 1, starting after position n has length o(n) | S-unit bound: every prime factor of qₙ is at most B, and 2ⁿ ≤ qₙ ≤ Bⁿ. A run of length L gains a factor of at least 2^L | Medium |
-| 2.4 | **Agreement with a fixed rational.** For a fixed rational number ρ, the digits of π in positions n+1 … n+⌈εn⌉ do not copy any stretch of the digits of ρ | Block bound, after deleting the fixed preperiod of ρ | Small |
+| 2.4 | **Agreement with a fixed rational.** For each fixed rational number ρ and each ε > 0, and for all sufficiently large n, the digits of π in positions n+1 … n+⌈εn⌉ do not copy any stretch of the digits of ρ | Block bound, after deleting the fixed preperiod of ρ | Small |
 | 2.5 | **Comparator challenges** for `periodic_blocks_main` and `s_units_main`, a from-scratch rebuild, and an independent replay | Verification work, not mathematics | Medium |
 
 Item 2.3 is the one I would do first. It is a new kind of statement, it is the natural use
@@ -85,12 +85,15 @@ below and marked as the audit's where I have not redone them.
   profile, label and rounding losses must fit inside a margin reserved in advance. I have
   not redone that computation.
 - **What is missing.** A new comparison lemma that keeps `(1 − U)·b̄`, a new parameter
-  lemma, and the comparison written out with all error terms. Nobody has done that. The
-  candidate is not proved.
+  lemma, and the comparison written out with all error terms. That has not been done in
+  this repository. The candidate is not proved.
 - **Consequence if true.** A block w of length k proportional to n, repeated 2 + η times,
-  would be excluded. Two copies `ww` sit exactly on the threshold when the fraction does
-  not cancel, and would stay open. When it cancels, the reduced denominator is smaller
-  and μ(π) = 2 may already exclude the block (see item 4.5).
+  would be excluded. For two copies `ww`, when the fraction does not cancel, the
+  asymptotic exponent 1 + k/(n+k) equals the threshold 1 + δ of their own family, so
+  they would stay open. The match is in the exponent only: for finite k the multiplier
+  is g^k − 1, while the repetition gives the factor g^k. When the fraction cancels, the
+  reduced denominator is smaller and μ(π) = 2 may already exclude the block (see
+  item 4.5).
 
 This is the item with the most mathematical content. It would join Theorem A and
 μ(π) = 2 into one family.
@@ -111,8 +114,9 @@ produces bad approximations pᵢ/qᵢ with weights xᵢ = ⌈log qᵢ⌉ such th
 It gets them from the hypothesis that bad approximations exist at arbitrarily large
 denominators.
 
-**Candidate statement.** For each g and ν > 1 there are m, X and D, obtained from the
-parameter inequalities alone and not from N(g, ν), such that no m bad exponents
+**Candidate statement.** For each g and ν > 1 there are an integer m ≥ 1 and real
+constants X ≥ 1 and D ≥ 1, obtained from the parameter inequalities alone and not from
+N(g, ν), such that no m bad exponents
 n₁ < … < nₘ have weights xᵢ = ⌈nᵢ·log g⌉ with x₁ > max(X, D) and
 xᵢ > max(X, D·x₁⋯xᵢ₋₁) for i ≥ 2.
 
@@ -120,11 +124,12 @@ xᵢ > max(X, D·x₁⋯xᵢ₋₁) for i ≥ 2.
 
 1. Let e₁ be the first bad exponent with weight above max(X, D).
 2. Given e₁, …, eⱼ, let eⱼ₊₁ be the first bad exponent with weight above
-   D·x(e₁)⋯x(eⱼ), if there is one.
+   D·x(e₁)⋯x(eⱼ), if there is one. Since D ≥ 1 and every weight is at least 1, this
+   bound is at least x(eⱼ), so eⱼ₊₁ > eⱼ and no exponent is chosen twice.
 
 The candidate says the chain has at most m − 1 members. Cluster j is the set of bad
-exponents with weight between x(eⱼ) and D·x(e₁)⋯x(eⱼ). Every bad exponent with weight
-above max(X, D) lies in one of these at most m − 1 intervals.
+exponents with weight in the closed interval [x(eⱼ), D·x(e₁)⋯x(eⱼ)]. Every bad exponent
+with weight above max(X, D) lies in one of these at most m − 1 intervals.
 
 **What it would not say.**
 
@@ -149,7 +154,7 @@ what the 5 December audit reports.
 
 | Constant | State |
 |---|---|
-| log(a/b), a/b a positive rational other than 1 | The preprint of Liu, Jiang and Zhang (arXiv:2610.10192v3) states μ(log(a/b)) = 2, using a moving-centre determinant. Its Lemma 7 gives a clearing factor that depends only on the column indices, so pure rows with equal labels stay equal column by column, as Lemma C needs. The paper notes this and the audit confirmed it. The restricted-denominator comparison itself has not been done in this repository |
+| log(a/b), a/b a positive rational other than 1 | The preprint of Liu, Jiang and Zhang (arXiv:2610.10192v3) states μ(log(a/b)) = 2, using a moving-centre determinant. Its Lemma 7 gives a clearing factor that depends on the row label j as well as on the column index. Pure rows with equal labels therefore have matching factors column by column, as Lemma C needs. The paper notes this and the audit confirmed it. The restricted-denominator comparison itself has not been done in this repository |
 | Lemniscate and CM periods | Chudnovsky's preprints (arXiv:2610.26539, arXiv:2610.31112) use determinant frameworks. I have not read how the approximations enter |
 | e | μ(e) = 2 is known, from the continued fraction of e. What is missing is a determinant proof of the kind this argument builds on. The literature surveyed for the paper has none |
 | ζ(3) | Whether μ(ζ(3)) = 2 is open. Only upper bounds are known (Rhin and Viola, 2001: 5.513891; the audit points to a 2026 preprint, arXiv:2609.26980, which I have not read). There is no μ = 2 proof of any kind to build on |
@@ -162,10 +167,10 @@ sign condition from section 1 for the digit corollaries.
 | # | Target | Why it is out of reach |
 |---|---|---|
 | 4.1 | An effective N(g, ν) | The Lean proof assumes bad approximations at arbitrarily large denominators and derives a contradiction. It gives no bound on the last exception. Item 3.2 would not give one either. I have not examined whether a different argument could |
-| 4.2 | The scale ν = 1 for denominators gⁿ: liminf ‖gⁿπ‖, runs of length log n or √n | The bound `|π − p/q| > q^(−1)` itself is false for every q, by rounding to the nearest fraction. The open questions are the finer ones named here. The parameter constraints force ν > 1/B > 1, so the method does not reach them |
+| 4.2 | The scale ν = 1 for denominators gⁿ: liminf ‖gⁿπ‖, runs of length log n or √n | The bound `\|π − p/q\| > q^(−1)` itself is false for every q, by rounding to the nearest fraction. The open questions are the finer ones named here. The parameter constraints force ν > 1/B > 1, so the method does not reach them |
 | 4.3 | Two-sided S-units below ν = 1 (numerator restricted too) | The row expansion gains from denominators only |
-| 4.4 | Unbounded prime sets at every exponent ν > 1 | False for unrestricted q. Dirichlet gives infinitely many q with `|π − p/q| < q^(−2)`, so the bound fails for every ν < 2. Item 3.1 is one way to ask which restrictions keep a threshold below 2 |
-| 4.5 | One long square `ww`, period proportional to n | When the fraction does not cancel, it sits on the Dirichlet threshold of its own family, even granting 3.1. When it cancels, the reduced denominator is smaller and μ(π) = 2 can already exclude the block for large n. The paper's example is w = 0ⁿ(g−1)ⁿ |
+| 4.4 | Unbounded prime sets at every exponent ν > 1 | False for unrestricted q. Dirichlet gives infinitely many q with `\|π − p/q\| < q^(−2)`, so the bound fails for every ν < 2. Item 3.1 is one way to ask which restrictions keep a threshold below 2 |
+| 4.5 | One long square `ww`, period proportional to n | When the fraction does not cancel, its asymptotic exponent equals the Dirichlet threshold of its own family, even granting 3.1. When it cancels, the reduced denominator is smaller and μ(π) = 2 can already exclude the block for large n. The paper's example is w = 0ⁿ(g−1)ⁿ |
 | 4.6 | Non-periodic patterns, digit frequencies, normality | Agreement with a non-periodic word gives, in general, no approximation with a bounded multiplier c that beats the trivial one. A long window of bounded period inside such a word is still covered, as in the paper's 0^(L−1)1 example |
 
 ## 5. One point of context
