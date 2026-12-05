@@ -1,0 +1,231 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  privacy-and-hygiene:
+    name: Privacy, Hygiene & Patch Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check whitespace and conflict markers
+        run: |
+          EMPTY_TREE=$(git hash-object -t tree /dev/null)
+          git diff --check "$EMPTY_TREE" -- . ':(exclude)*.patch' ':(exclude)*.md'
+
+      - name: Run privacy, hygiene, and patch integrity checks
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import re
+          import subprocess
+          import sys
+
+          errors = []
+
+          # 1. Privacy, secret, and merge-conflict scan across all tracked text files
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
+          tracked = [p for p in tracked if p]
+
+          forbidden_patterns = [
+              ("local macOS user path", re.compile(r"/Users/")),
+              ("private tmp path", re.compile(r"/private/tmp/")),
+              ("session URL trailer", re.compile(r"Claude-Session:")),
+              ("GitHub token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|github_pat_[A-Za-z0-9_]{20,}")),
+              ("API secret key", re.compile(r"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}")),
+              ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+              ("private key header", re.compile(r"BEGIN [A-Z ]*PRIVATE KEY")),
+              ("merge conflict marker", re.compile(r"^(?:<{7}|={7}|>{7})(?:\s|$)")),
+          ]
+
+          for relpath in tracked:
+              if relpath == ".github/workflows/ci.yml" or relpath.endswith(".pdf"):
+                  continue
+              with open(relpath, "rb") as fh:
+                  raw = fh.read()
+              if b"\x00" in raw:
+                  continue
+              text = raw.decode("utf-8", errors="replace")
+              for lineno, line in enumerate(text.splitlines(), 1):
+                  for label, regex in forbidden_patterns:
+                      if regex.search(line):
+                          errors.append(f"[hygiene:{label}] {relpath}:{lineno}: {line[:160]}")
+
+          # 2. Patch validity, Lean proof cleanliness, and SHA-256 pin verification
+          patches = ["same-base.patch", "periodic-blocks.patch", "s-units.patch"]
+          allowed_challenge_targets = {
+              ("same-base.patch", "b/lean/ComparatorChallenges/PiSameBase.lean"),
+          }
+
+          readme_text = open("README.md", encoding="utf-8").read()
+          result_text = open("RESULT.md", encoding="utf-8").read()
+          tex_raw = open("paper/pi-same-base.tex", encoding="utf-8").read()
+          tex_norm = re.sub(r"\\allowbreak\s*", "", tex_raw)
+
+          sorry_re = re.compile(r"\b(?:sorry|admit)\b")
+          axiom_re = re.compile(r"^\s*(?:private\s+|protected\s+)?axiom\b")
+
+          for patch in patches:
+              if not os.path.isfile(patch) or os.path.getsize(patch) == 0:
+                  errors.append(f"[patch] {patch} is missing or empty")
+                  continue
+
+              with open(patch, "rb") as fh:
+                  patch_bytes = fh.read()
+              digest = hashlib.sha256(patch_bytes).hexdigest()
+
+              # Verify git apply --stat succeeds
+              res = subprocess.run(
+                  ["git", "apply", "--stat", patch],
+                  capture_output=True,
+                  text=True,
+              )
+              if res.returncode != 0:
+                  errors.append(f"[patch] git apply --stat failed on {patch}: {res.stderr.strip()}")
+
+              patch_text = patch_bytes.decode("utf-8", errors="replace")
+              if "diff --git " not in patch_text or "@@ " not in patch_text:
+                  errors.append(f"[patch] {patch} does not look like a unified git patch")
+
+              # Verify SHA-256 digests match README.md, RESULT.md, and paper/pi-same-base.tex
+              for doc_name, doc_text in [
+                  ("README.md", readme_text),
+                  ("RESULT.md", result_text),
+                  ("paper/pi-same-base.tex", tex_norm),
+              ]:
+                  if digest not in doc_text:
+                      errors.append(f"[digest] {patch} SHA-256 ({digest}) not found in {doc_name}")
+
+              # Scan added Lean lines for sorry / admit / axiom outside comments
+              current_target = None
+              in_block_comment = 0
+              for lineno, line in enumerate(patch_text.splitlines(), 1):
+                  if line.startswith("diff --git "):
+                      current_target = None
+                      in_block_comment = 0
+                      continue
+                  if line.startswith("+++ "):
+                      current_target = line[4:].strip()
+                      in_block_comment = 0
+                      continue
+                  if line.startswith("@@ "):
+                      in_block_comment = 0
+                      continue
+                  if not current_target or not current_target.endswith(".lean"):
+                      continue
+                  if (patch, current_target) in allowed_challenge_targets:
+                      continue
+                  if not line or line[0] not in ("+", " "):
+                      continue
+
+                  is_added = line[0] == "+"
+                  code = line[1:]
+                  out = []
+                  i = 0
+                  n = len(code)
+                  while i < n:
+                      if in_block_comment == 0 and code[i : i + 2] == "--":
+                          break
+                      if code[i : i + 2] == "/-":
+                          in_block_comment += 1
+                          i += 2
+                          continue
+                      if in_block_comment > 0 and code[i : i + 2] == "-/":
+                          in_block_comment -= 1
+                          i += 2
+                          continue
+                      if in_block_comment == 0:
+                          out.append(code[i])
+                      i += 1
+                  stripped = "".join(out)
+                  if is_added and (sorry_re.search(stripped) or axiom_re.search(stripped)):
+                      errors.append(
+                          f"[lean] forbidden declaration in {patch}:{lineno} ({current_target}): {line[:160]}"
+                      )
+
+              print(f"OK {patch} ({len(patch_bytes)} bytes, sha256={digest})")
+
+          if errors:
+              print("FAILED hygiene/patch checks:", file=sys.stderr)
+              for err in errors:
+                  print("  " + err, file=sys.stderr)
+              sys.exit(1)
+
+          print(f"All checks passed across {len(tracked)} tracked files and {len(patches)} patches.")
+          PY
+
+  latex-build:
+    name: LaTeX Build (Tectonic)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Tectonic bundle
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Tectonic
+          key: tectonic-0.17.0-${{ hashFiles('paper/pi-same-base.tex', 'paper/references.bib') }}
+          restore-keys: |
+            tectonic-0.17.0-
+
+      - name: Install Tectonic 0.17.0
+        run: |
+          set -euo pipefail
+          TECTONIC_VERSION="0.17.0"
+          TECTONIC_ARCHIVE="tectonic-${TECTONIC_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          TECTONIC_URL="https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/${TECTONIC_ARCHIVE}"
+          TECTONIC_SHA256="8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7"
+
+          curl -fsSL "$TECTONIC_URL" -o "/tmp/${TECTONIC_ARCHIVE}"
+          echo "${TECTONIC_SHA256}  /tmp/${TECTONIC_ARCHIVE}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "/tmp/${TECTONIC_ARCHIVE}" -C "$HOME/.local/bin" tectonic
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/tectonic" --version
+
+      - name: Compile paper and verify references
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/tex-build
+          tectonic -X compile --keep-logs --outdir /tmp/tex-build paper/pi-same-base.tex
+          test -s /tmp/tex-build/pi-same-base.pdf
+
+          python3 - <<'PY'
+          import re
+          import sys
+
+          log_path = "/tmp/tex-build/pi-same-base.log"
+          text = open(log_path, encoding="utf-8", errors="replace").read()
+
+          bad_patterns = [
+              ("undefined reference", re.compile(r"Reference `.*?' on page .* undefined")),
+              ("undefined citation", re.compile(r"Citation `.*?' on page .* undefined")),
+              ("undefined references summary", re.compile(r"There were undefined references")),
+              ("multiply-defined labels", re.compile(r"There were multiply-defined labels")),
+              ("unresolved ?? marker", re.compile(r"\?\?")),
+          ]
+
+          failures = []
+          for lineno, line in enumerate(text.splitlines(), 1):
+              for label, regex in bad_patterns:
+                  if regex.search(line):
+                      failures.append(f"[{label}] {log_path}:{lineno}: {line}")
+
+          if failures:
+              print("LaTeX reference verification failed:", file=sys.stderr)
+              for f in failures:
+                  print("  " + f, file=sys.stderr)
+              sys.exit(1)
+
+          print("LaTeX build succeeded with zero unresolved reference or citation warnings.")
+          PY
