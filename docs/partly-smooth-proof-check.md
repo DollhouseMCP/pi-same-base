@@ -9,7 +9,8 @@ Lean sources of Theorem A. No step needed a new idea, and no obstacle appeared.
 
 What that verdict does and does not cover:
 
-- **It is a hand check by one author.** It is not formalized in Lean. Nobody else has read it.
+- **It is a paper proof.** It is not formalized in Lean. No mathematician has reviewed it.
+  Two model reviews have read it (below).
 - **It adds three pieces of elementary arithmetic** to the proof of Theorem A: a weaker
   shift-cost bound, a parameter lemma, and a comparison of two linear bounds. Sections 3
   to 5 give them in full.
@@ -20,6 +21,10 @@ What that verdict does and does not cover:
 - **A second reader found no flaw in sections 1, 3, 4 and 5.** An independent read-only
   review by another model instance re-derived them against the Lean sources. Its
   corrections to sections 2, 6, 7, 8 and 10 are applied. It ran no Lean.
+- **A second-model audit judged the argument valid.** On 5 December 2026 a different model
+  audited this memo against the Lean sources and re-ran the arithmetic script. It reported
+  no error in the argument and one wording correction to section 4, which is applied. It
+  ran no Lean.
 - **One correction to the earlier plan.** The compactness step (U ≥ 1 − δ − o(1)) is not
   needed. The hypothesis gives the share bound exactly, with no limit. Section 6 explains.
 
@@ -193,7 +198,9 @@ Put γ = min(g_U, 1/2) and τ = U·B + (1 − U)·θ − γ/2. Then
 
 and so also 1 − τ < ν(A − θ). These are the only two conditions `Parameters ν` puts on τ. ∎
 
-At δ = 0 this is Lemma E with τ = B − γ/2.
+At δ = 0 this follows the same parameter path as Lemma E and gives the same comparison form
+and the same threshold ν > 1, with τ = B − γ/2. The value of γ can differ: here γ is capped
+at 1/2, while the Lean proof of Lemma E caps it at B.
 
 ## 5. Step 3: the contradiction
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Exact-arithmetic sanity checks for docs/partly-smooth-proof-check.md.
 
-This is not a proof. It tests, with exact rational numbers, the three pieces of elementary
-arithmetic that the memo adds to the proof of Theorem A:
+This is not a proof. It tests, with exact rational numbers, three selected calculations from
+the memo, listed below. The memo's new shift-cost inequality (section 3) is not tested here.
 
 1. the parameter lemma (section 4 of the memo);
 2. the comparison of the lower and upper bounds (section 5);

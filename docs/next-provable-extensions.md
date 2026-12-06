@@ -64,8 +64,10 @@ below and marked as the audit's where I have not redone them.
 
 **Update.** A full paper-and-pencil check is in `docs/partly-smooth-proof-check.md`. Its
 verdict: the argument closes. The share bound U ≥ 1 − δ is exact for every denominator in
-the family, so no compactness step is needed. It is still not formalized and not audited.
-The bullets below are the earlier sketch.
+the family, so no compactness step is needed. Status, in four separate parts: a paper proof
+exists (the memo); two model reviews read it and reported no error in the argument; it is
+not formalized in Lean; no mathematician has reviewed it. The bullets below are the
+earlier sketch.
 
 **Candidate statement.** Fix g ≥ 2 and δ in [0, 1]. For denominators `q = c·gⁿ` with
 `1 ≤ c ≤ q^δ`, and every ν > 1 + δ, `|π − p/q| > q^(−ν)` for all large q.
@@ -91,9 +93,10 @@ The bullets below are the earlier sketch.
   got 1 + δ. It notes that the compactness step gives only U ≥ 1 − δ − o(1), and that the
   profile, label and rounding losses must fit inside a margin reserved in advance. I have
   not redone that computation.
-- **What is missing.** A new comparison lemma that keeps `(1 − U)·b̄`, a new parameter
-  lemma, and the comparison written out with all error terms. That has not been done in
-  this repository. The candidate is not proved.
+- **What was missing, and what still is.** A comparison lemma that keeps `(1 − U)·b̄`, a
+  parameter lemma, and the comparison with all error terms are now written out in the
+  memo. What is still missing is the Lean formalization and review by a mathematician.
+  Until then the candidate is not to be cited as proved.
 - **Consequence if true.** A block w of length k proportional to n, repeated 2 + η times,
   would be excluded. For two copies `ww`, when the fraction does not cancel, the
   asymptotic exponent 1 + k/(n+k) equals the threshold 1 + δ of their own family, so

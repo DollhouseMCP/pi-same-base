@@ -496,8 +496,10 @@ Check file: `checks/MixedRadixChecks.lean`. Logs: `evidence/mixed-radix-build.lo
 
 - **No Comparator run**, no from-scratch rebuild, no independent replay and no human
   review, as for the earlier follow-ups.
-- **No audit yet.** The first two follow-ups were audited by a second model. This one has
-  not been.
+- **One static audit, no replay.** A second model read the two new modules, the check logs,
+  the patch and the paper on 5 December 2026. It found no problem in the Lean and asked for
+  wording and layout corrections to the paper and the notes, which are applied. It ran no
+  build.
 
 ## Proof check, 5 December 2026: partly smooth denominators (not a Lean result)
 
@@ -506,7 +508,9 @@ q = c·gⁿ with c ≤ q^δ and every ν > 1 + δ, |π − p/q| > q^(−ν) for 
 
 - **Verdict of the hand check:** the argument closes. It needs three pieces of elementary
   arithmetic beyond Theorem A's proof and no compactness step.
-- **Status:** not formalized, not audited, one author. It must not be cited as proved.
+- **Status:** a paper proof. Two model reviews read it and reported no error in the
+  argument: one by another instance of the authoring model, one by a second model on
+  5 December 2026. It is not formalized in Lean and no mathematician has reviewed it. It
+  must not be cited as proved.
 - **Sanity script:** `checks/partly_smooth_arithmetic.py` tests the arithmetic of the memo
   with exact rational samples. It is not a proof.
-
