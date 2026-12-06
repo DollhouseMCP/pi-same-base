@@ -56,7 +56,7 @@ We establish and formally verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.main
 \]
 In the restricted-denominator exponent notation $v_g(\xi)$ of Amou and Bugeaud, this is equivalent to $v_g(\pi) = 0$ for every integer $g \ge 2$, and we verify sharpness at $\nu = 1$ for every real number. As a consequence, for every integer $g \ge 2$ and every $\varepsilon > 0$, the base-$g$ expansion of $\pi$ has no runs of the digit $0$ or the digit $g-1$ of length $\ge \lceil \varepsilon n \rceil$ starting at position $n + 1$ for all sufficiently large $n$ (maximum run length $o(n)$).
 
-The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. By the same route we deduce and verify (\texttt{OAI.PiExponent.SameBase.s\us units\us main}) the lower bound $|\pi - p/q| > q^{-\nu}$ for all large denominators $q$ whose prime factors lie in a fixed finite set ($S$-units), such as $q = g^a h^b$ with independent exponents. As an application we deduce and verify (\texttt{OAI.PiExponent.SameBase.mixed\us radix\us main}) that in every mixed-radix expansion of $\pi$ with bounded bases, runs of the digit $0$ and runs of the top digit starting at position $n + 1$ have length $o(n)$. Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
+The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. By the same route we deduce and verify (\texttt{OAI.PiExponent.SameBase.s\us units\us main}) the lower bound $|\pi - p/q| > q^{-\nu}$ for all large denominators $q$ whose prime factors lie in a fixed finite set ($S$-units), such as $q = g^a h^b$ with independent exponents. As an application we deduce and verify (\texttt{OAI.PiExponent.SameBase.mixed\us radix\us main}) that in every mixed-radix expansion of $\pi$ with bounded bases, runs of the digit $0$ and runs of the top digit starting at position $n + 1$ have length $o(n)$. Finally, returning to the determinant argument, we prove and verify (\texttt{OAI.PiExponent.SameBase.partly\us smooth\us main}) a bound that joins the theorem above to $\mu(\pi) = 2$: for $0 \le \delta \le 1$ and $\nu > 1 + \delta$, one has $|\pi - p/q| > q^{-\nu}$ for all large denominators $q = c \cdot g^n$ whose cofactor $c$ is at most $q^{\delta}$, and the exponent $1 + \delta$ cannot be lowered. Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
 \end{abstract}
 
 \maketitle
@@ -158,6 +158,32 @@ Let $B \ge 2$ be an integer and let $\varepsilon > 0$. There exists $N = N(B, \v
 
 So in every such expansion, the runs of the digit $0$ and the runs of the top digit $b_k - 1$ that start at position $n + 1$ have length $o(n)$. When $b_i = g$ for all $i$ this is Corollary~\ref{cor:digits}. The threshold $N$ depends on $B$ and $\varepsilon$ only: the sequence of bases may be chosen after $N$. Nothing is claimed when the bases are unbounded. The proof uses the bound $b_i \le B$ in two ways: it confines the prime factors of $q_n$ to a fixed finite set, and it gives $q_n \le B^n$. In the factorial expansion, with $q_n = (n+1)!$, the first of these already fails. Corollary~\ref{cor:mixed} is deduced in Section~\ref{subsec:mixed-proof} from Corollary~\ref{cor:sunits}(1) alone, and that deduction is formalized in Lean~4 (Section~\ref{sec:verification}).
 
+The four corollaries above are deduced from the statement of Theorem~\ref{thm:main}. The last result of this paper is not: it returns to the determinant argument. Fix a base $g \ge 2$ and a number $0 \le \delta \le 1$, and consider the denominators $q = c\, g^n$ whose cofactor $c$ is at most $q^{\delta}$. The cofactor is not fixed; it may grow with $q$.
+
+\begin{theorem}[Partly smooth denominators; \texttt{partly\us smooth\us main}]
+\label{thm:partly}
+Let $g \ge 2$ be an integer, and let $0 \le \delta \le 1$ and $\nu > 1 + \delta$ be real numbers. There exists $Q = Q(g, \delta, \nu) \in \NN$ such that for all integers $c \ge 1$ and $n \ge 0$ with $q := c\, g^n \ge Q$ and $c \le q^{\delta}$, and all $p \in \ZZ$,
+\[
+  \left|\pi - \frac{p}{q}\right| > q^{-\nu}.
+\]
+\end{theorem}
+
+At $\delta = 0$ the condition forces $c = 1$, and Theorem~\ref{thm:partly} is Theorem~\ref{thm:main}. At $\delta = 1$ every $q \ge 1$ is allowed (take $n = 0$), and Theorem~\ref{thm:partly} is the lower bound for exponents $\nu > 2$ proved in~\cite{OAI2026}. Both specializations are checked in Lean (Section~\ref{sec:verification}). For a fixed $c$ the condition $c \le q^{\delta}$ holds for every $\delta > 0$ once $n$ is large, so Theorem~\ref{thm:partly} also contains the denominator-normalized form of Corollary~\ref{cor:blocks}(1); what is new is that $c$ may vary with $q$. The proof is in Section~\ref{subsec:partly-proof}. The exponent $1 + \delta$ cannot be lowered, for any real number in place of $\pi$:
+
+\begin{proposition}[Sharpness of $1 + \delta$; not formalized]
+\label{prop:partly-sharp}
+Let $x \in \RR$, let $g \ge 2$ be an integer, and let $0 \le \delta < 1$. For every $n \in \NN$ there exist integers $c \ge 1$ and $p$ such that $q := c\, g^n$ satisfies $c \le q^{\delta}$ and
+\[
+  \left|x - \frac{p}{q}\right| < q^{-(1 + \delta)}.
+\]
+\end{proposition}
+
+\begin{proof}
+Put $Y := g^{n\delta/(1-\delta)} \ge 1$. For $q = c\, g^n$ the condition $c \le q^{\delta}$ reads $c^{1-\delta} \le g^{n\delta}$, that is, $c \le Y$; and then $q \le Y g^n = g^{n/(1-\delta)}$, so $q^{\delta} \le Y$. Let $M := \lfloor Y \rfloor \ge 1$. By Dirichlet's theorem (the pigeonhole principle applied to the $M + 2$ points $0$, $1$ and the fractional parts of $g^n x, 2 g^n x, \dots, M g^n x$ in $[0, 1]$) there are integers $1 \le c \le M$ and $p$ with $|c\, g^n x - p| \le 1/(M+1) < 1/Y$. Dividing by $q = c\, g^n$ gives $|x - p/q| < 1/(qY) \le q^{-(1+\delta)}$.
+\end{proof}
+
+Since $q \ge g^n$, Proposition~\ref{prop:partly-sharp} gives arbitrarily large denominators in the family, so the conclusion of Theorem~\ref{thm:partly} fails at $\nu = 1 + \delta$ for every $0 \le \delta < 1$; at $\delta = 1$ it fails at $\nu = 2$ by Dirichlet's theorem for the irrational number $\pi$. The case $\delta = 0$ of Proposition~\ref{prop:partly-sharp} is contained in Proposition~\ref{prop:sharpness}.
+
 \subsection{Historical context and comparison with prior work}
 \label{subsec:history}
 
@@ -173,7 +199,7 @@ Particular care is needed to distinguish Corollary~\ref{cor:digits} from the sub
   \item Conversely, a binary Sturmian number whose expansion has bounded constant-run lengths satisfies $v_2(\xi) = 0$ (and hence Corollary~\ref{cor:digits}), yet has minimal subword complexity $p(n, \xi, 2) = n + 1$.
 \end{itemize}
 
-Finally, subsequent October--November~2026 preprints building on or adjacent to OpenAI's determinant framework---including Liu, Jiang, and Zhang~\cite{LiuJiangZhang2026} ($\mu(\log r) = 2$ for $r \in \QQ_{>0}\setminus\{1\}$, author-reported Lean verification) and the preprints of G.~V.~Chudnovsky and D.~V.~Chudnovsky~\cite{Chudnovsky2026lem,ChudnovskyChudnovsky2026cm,Chudnovsky2026lfl,Chudnovsky2026alg,ChudnovskyChudnovsky2026lfa} on the lemniscate period, CM elliptic periods, algebraic logarithms, and linear forms in logarithms---all treat unrestricted denominators or linear forms rather than restricted base-$g$ exponents $v_g$ or digit runs. Table~\ref{tab:comparison} summarizes the landscape.
+\enlargethispage{-\baselineskip}Finally, subsequent October--November~2026 preprints building on or adjacent to OpenAI's determinant framework---including Liu, Jiang, and Zhang~\cite{LiuJiangZhang2026} ($\mu(\log r) = 2$ for $r \in \QQ_{>0}\setminus\{1\}$, author-reported Lean verification) and the preprints of G.~V.~Chudnovsky and D.~V.~Chudnovsky~\cite{Chudnovsky2026lem,ChudnovskyChudnovsky2026cm,Chudnovsky2026lfl,Chudnovsky2026alg,ChudnovskyChudnovsky2026lfa} on the lemniscate period, CM elliptic periods, algebraic logarithms, and linear forms in logarithms---all treat unrestricted denominators or linear forms rather than restricted base-$g$ exponents $v_g$ or digit runs. Table~\ref{tab:comparison} summarizes the landscape.
 
 \begin{table}[htbp]
   \centering
@@ -645,6 +671,108 @@ By \texttt{AdmissibleMatrixInterpolation.\allowbreak globalInterpolation}, there
 Both branches contradict~\eqref{eq:main-lower}, completing the proof.
 \end{proof}
 
+\subsection{Partly smooth denominators: proof of Theorem~\ref{thm:partly}}
+\label{subsec:partly-proof}
+
+In this subsection the denominators of the admissible data are $q_i = c_i\, g^{n_i} \ge 2$ with integers $c_i \ge 1$ and $n_i \ge 0$, and $U \ge 0$ is a real number with
+\begin{equation}\label{eq:share}
+  n_i \log g \ge U \log q_i \qquad (1 \le i \le m).
+\end{equation}
+We say that $g$ \emph{carries at least the share $U$} of each $\log q_i$. If $c_i \le q_i^{\delta}$, then~\eqref{eq:share} holds with $U = 1 - \delta$, because $n_i \log g = \log q_i - \log c_i \ge (1 - \delta)\log q_i$. No limit is taken here: the share bound holds for every denominator of the family.
+
+Two steps of Section~\ref{sec:lemmaC} used $q_i = g^{n_i}$: Lemma~\ref{lem:shift-cost}, and the factorization at the start of the proof of Proposition~\ref{prop:lemmaC-finite}. They are replaced as follows.
+
+\begin{lemma}[Shift log-cost with a share; \texttt{shift\us log\us cost\us lower\us of\us share}]
+\label{lem:shift-cost-share}
+Assume $q_i \ge 2$ for $1 \le i \le m$, the share bound~\eqref{eq:share} with $U \ge 0$, $w_i = \lceil \log q_i \rceil \ge w_* > 0$, and let $\beta, k \in \NN^m$ satisfy $w\cdot(\beta + k) \le H$. Then
+\[
+  \Bigl(\sum_{i=1}^m n_i k_i\Bigr)\log g \ge U\Bigl(w\cdot(\beta + k) - w\cdot\beta - \frac{H}{w_*}\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+By~\eqref{eq:share}, $U \ge 0$, and $\log q_i > w_i - 1$, we have $n_i \log g \ge U \log q_i \ge U(w_i - 1)$. Multiplying by $k_i \ge 0$ and summing over $i$ gives $\bigl(\sum_i n_i k_i\bigr)\log g \ge U \sum_i k_i (w_i - 1) = U\bigl(w\cdot(\beta+k) - w\cdot\beta - \sum_i k_i\bigr)$, and $\sum_i k_i \le H/w_*$ as in the proof of Lemma~\ref{lem:shift-cost}.
+\end{proof}
+
+\begin{proposition}[Finite form with a share; \texttt{selectedMinor\us partlySmooth\us arithmetic\us lower\us bound}]
+\label{prop:partly-finite}
+Let $d \in \texttt{FixedData}\,\nu$ have denominators $q_i = c_i\, g^{n_i} \ge 2$ with integers $g \ge 2$, $c_i \ge 1$, $n_i \ge 0$, satisfying~\eqref{eq:share} for some $U \ge 0$. Let $H > 0$, $A' \ge 0$, and let $\Delta_H(\mathrm{sel}) \ne 0$ be any nonzero full-row minor of $\mathcal{M}_H$. Then
+\begin{equation}\label{eq:partly-finite}
+  \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \ge -\Bigl(1 - U A'\Bigl(1 - \frac{C_{A'}(H)}{M_H}\Bigr)\Bigr) + (1 - U)\,\bar{b}_H - \Bigl(E_{\mathrm{ar}} + \frac{U}{w_*}\Bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Follow the proof of Proposition~\ref{prop:lemmaC-finite} with two changes. First, in the expansion of the scaled minor, write $q_i^{k_i} = g^{n_i k_i} c_i^{k_i}$. The term for $t = (\sigma', k)$ becomes
+\[
+  g^{\sum_{i=1}^m n_i k_i} \Bigl(\prod_{i=1}^m c_i^{k_i}\Bigr) \mathrm{expansionScalar}(T, e, s_\rho, \beta_\rho, \sigma', k)\, \mathrm{pureEntry}(p, j_\rho, \sigma', \beta_\rho + k; h_\sigma, \alpha_\sigma).
+\]
+The factor $\prod_i c_i^{k_i}$ is a positive integer and does not depend on the column, so the coefficient $\bigl(\prod_i c_i^{k_i}\bigr)\, \mathrm{expansionScalar}$ is still a Gaussian integer, and Lemma~\ref{lem:det-div} applies with the same exponents $\sum_i n_i k_i$ and the same pure rows (\texttt{cleared\us selectedMinor\us expansion\us of\us factor}). Label injectivity and weight containment concern the pure rows only and hold as before. Second, use Lemma~\ref{lem:shift-cost-share} in place of Lemma~\ref{lem:shift-cost}. With the pigeonhole bound and $U \ge 0$, every choice with nonzero pure determinant satisfies
+\[
+  \Bigl(\sum_{\rho} \sum_{i=1}^m n_i k_{\rho,i}\Bigr) \log g \ge U\Bigl(A' H \bigl(M_H - C_{A'}(H)\bigr) - \sum_{\rho} w\cdot\beta_\rho - M_H \frac{H}{w_*}\Bigr),
+\]
+so~\eqref{eq:clearing-intermediate} holds with its first three terms multiplied by $U$ (\texttt{selectedMinor\us partlySmooth\us clearing\us bound}). Now substitute the three clearing estimates. The row cost contributes $+\sum_\rho w\cdot\beta_\rho$ and the divisibility term contributes $-U\sum_\rho w\cdot\beta_\rho$; what remains is $(1 - U)\sum_\rho w\cdot\beta_\rho = (1 - U)\, M_H H\, \bar{b}_H$. Dividing by $M_H H > 0$ yields~\eqref{eq:partly-finite}.
+\end{proof}
+
+At $U = 1$,~\eqref{eq:partly-finite} is~\eqref{eq:lemmaC-finite}. At $U = 0$ it is OpenAI's bound $-(1 - \bar{b}_H) - E_{\mathrm{ar}}$. For $0 < U < 1$ the mean row weight does not cancel; the term $(1 - U)\,\bar{b}_H$ is kept through the comparison below.
+
+\begin{lemma}[Base parameters for the share $1 - \delta$; \texttt{exists\us partlySmooth\us parameters}]
+\label{lem:partly-params}
+Let $\delta \ge 0$ and $\nu > 1 + \delta$ be real numbers. There exist base parameters $P = (\theta, A, B, C, \eta, \tau) \in \texttt{Parameters}\,\nu$ and a real number $\gamma$ with $0 < \gamma \le \frac{1}{2}$ and
+\[
+  \tau = (1 - \delta) B + \delta\,\theta - \frac{\gamma}{2}.
+\]
+\end{lemma}
+
+\begin{proof}
+Choose a rational number $t$ with
+\[
+  0 < t < \min\!\left(\frac{1}{4},\, \frac{\nu - 1 - \delta}{2(2\nu + 1 - \delta)}\right),
+\]
+and take $\theta := 1 - t$, $C := 1 + t/2$, $B := 1 - t/2 - t^2$, $A := 1 - t/2 - 2t^2$, as in Lemma~\ref{lem:E} (where the small rational is called $\delta$). The geometric constraints in~\eqref{eq:params} hold as verified there, since they involve neither $\nu$ nor $\tau$. Direct expansion gives $A - \theta = t/2 - 2t^2$ and $1 - (1-\delta)B - \delta\theta = (1 + \delta)t/2 + (1 - \delta)t^2$, so
+\[
+  g_0 := \nu(A - \theta) - \bigl(1 - (1 - \delta)B - \delta\theta\bigr) = t\Bigl(\frac{\nu - 1 - \delta}{2} - (2\nu + 1 - \delta)\,t\Bigr) > 0.
+\]
+Set $\eta := \min\bigl(\frac{1}{2},\, g_0/(2\nu A)\bigr)$. Then $0 < \eta < 1$ and $\nu A \eta \le g_0/2$, so
+\[
+  g_U := \nu\bigl(A(1 - \eta) - \theta\bigr) - \bigl(1 - (1 - \delta)B - \delta\theta\bigr) = g_0 - \nu A \eta \ge \frac{g_0}{2} > 0.
+\]
+Put $\gamma := \min(g_U, \frac{1}{2})$ and $\tau := (1 - \delta)B + \delta\theta - \gamma/2$. Then $\nu\bigl(A(1 - \eta) - \theta\bigr) - (1 - \tau) = g_U - \gamma/2 \ge \gamma/2 > 0$, and hence also $1 - \tau < \nu(A - \theta)$. These are the only two conditions that~\eqref{eq:params} places on $\tau$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:partly}]
+Fix $g \ge 2$, $0 \le \delta \le 1$ and $\nu > 1 + \delta$, and put $U := 1 - \delta \in [0, 1]$. Suppose for a contradiction that for every $Q \in \NN$ there exist integers $c \ge 1$, $n \ge 0$ and $p$ with $q = c\, g^n \ge Q$, $c \le q^{\delta}$ and $|\pi - p/q| \le q^{-\nu}$. Let $P$ and $\gamma \in (0, \frac{1}{2}]$ be given by Lemma~\ref{lem:partly-params}, so $\tau = U B + (1 - U)\theta - \gamma/2$. Choose $Q_0 \in \NN$ with $Q_0 > \exp(8/\gamma)$, and define
+\[
+  \mathrm{Good}(q) := \bigl(\exists c \ge 1,\, \exists n \in \NN,\; q = c\, g^n \ \wedge\ c \le q^{\delta}\bigr) \wedge q \ge Q_0.
+\]
+As in the proof of Theorem~\ref{thm:main}, \texttt{exists\us admissible\us parameters\us of\us base\us of\us pred} with base parameters $P$, predicate $\mathrm{Good}$ and $\delta_{\mathrm{lab}} := \gamma/8$ produces $d \in \texttt{FixedData}\,\nu$ with $d.\mathrm{base} = P$, $\mathrm{Good}(q_i)$ for all $i$, the label margin~\eqref{eq:label-margin}, and $1/w_* \le \gamma/8$ as in~\eqref{eq:wstar-bound}. For each $i$ fix one decomposition $q_i = c_i\, g^{n_i}$ with $c_i \le q_i^{\delta}$; the decomposition need not be unique. The share bound~\eqref{eq:share} holds with $U = 1 - \delta$.
+
+Put $s := B(1 - \gamma/8)$, so that $0 \le s < B\bigl(1 - 2(m+1)KB^m\bigr)$ by~\eqref{eq:label-margin}. Proposition~\ref{prop:partly-finite} with $A' = B$, Lemma~\ref{lem:counting-limit} and $U \ge 0$ give, for all sufficiently large $H$ and every nonzero full-row minor (\texttt{eventually\us partlySmooth\us lower\us bound}),
+\begin{equation}\label{eq:partly-lower}
+  \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \ge -(1 - U s) + (1 - U)\,\bar{b}_H - \Bigl(E_{\mathrm{ar}} + \frac{U}{w_*}\Bigr).
+\end{equation}
+Put $\tau_1 := \tau + U/w_*$. Since $U \le 1$ and $B < 1$, we have $U/w_* \le \gamma/8$ and $U B \gamma/8 \le \gamma/8$, so
+\begin{equation}\label{eq:partly-tau}
+  \tau_1 = U B + (1 - U)\theta - \frac{\gamma}{2} + \frac{U}{w_*} \le U B\Bigl(1 - \frac{\gamma}{8}\Bigr) + (1 - U)\theta = U s + (1 - U)\theta.
+\end{equation}
+As in~\eqref{eq:gap-check}, the term $U/w_*$ cancels in the gap: for all sufficiently large $H$,
+\begin{equation}\label{eq:partly-gap}
+  \Bigl(E_{\mathrm{ar}} + \frac{U}{w_*}\Bigr) + E_{\mathrm{an}} + \varepsilon_H < \nu\bigl(A(1 - \eta) - \theta\bigr) - (1 - \tau_1).
+\end{equation}
+As in~\eqref{eq:collision-check}, using $U/w_* \le \gamma/8 \le \frac{1}{16}$, for all sufficiently large $H$,
+\begin{equation}\label{eq:partly-collision}
+  1 + \Bigl(E_{\mathrm{ar}} + \frac{U}{w_*}\Bigr) + E_{\mathrm{an}} + \varepsilon_H < L_H^{\mathrm{col}}.
+\end{equation}
+By \texttt{AdmissibleMatrixInterpolation.\allowbreak globalInterpolation} there is an arbitrarily large $H$, at which~\eqref{eq:partly-lower},~\eqref{eq:analytic-aggregate},~\eqref{eq:partly-gap} and~\eqref{eq:partly-collision} all hold, with a full-row minor $\Delta_H(\mathrm{sel}) \ne 0$. Write $X := \log|\Delta_H(\mathrm{sel})|/(M_H H)$ and compare~\eqref{eq:partly-lower} with the two branches of the maximum in~\eqref{eq:analytic-aggregate} (\texttt{partlySmooth\us determinant\us bounds\us inconsistent}):
+\begin{itemize}
+  \item \emph{Collision branch.} Here $X \le E_{\mathrm{an}} + \varepsilon_H - L_H^{\mathrm{col}} < -1 - (E_{\mathrm{ar}} + U/w_*)$ by~\eqref{eq:partly-collision}. But $U s \ge 0$ and $(1 - U)\,\bar{b}_H \ge 0$, so~\eqref{eq:partly-lower} gives $X \ge -1 - (E_{\mathrm{ar}} + U/w_*)$.
+  \item \emph{Approximation branch.} Here $X \le E_{\mathrm{an}} + \varepsilon_H - \nu\bigl(A(1-\eta) - \bar{b}_H\bigr)$. By~\eqref{eq:partly-lower} and~\eqref{eq:partly-tau}, $X \ge -(1 - \tau_1) - (1 - U)(\theta - \bar{b}_H) - (E_{\mathrm{ar}} + U/w_*)$. Together with~\eqref{eq:partly-gap} this gives $\nu\bigl(A(1-\eta) - \bar{b}_H\bigr) - (1 - U)(\theta - \bar{b}_H) < \nu\bigl(A(1-\eta) - \theta\bigr)$, that is, $(\nu - 1 + U)(\theta - \bar{b}_H) < 0$. This is impossible, because $\nu > 1$, $U \ge 0$ and $\bar{b}_H \le \theta$.
+\end{itemize}
+Both branches are contradictory, which proves the theorem.
+\end{proof}
+
+The threshold $1 + \delta$ is what the parameter constraints allow, and no more. The comparison needs $\nu > \bigl(1 - UB - (1 - U)\theta\bigr)/(A - \theta)$, and the numerator equals $(1 - B) + \delta(B - \theta)$. Since $B^2 < \theta < A < B$ under~\eqref{eq:params}, we have $A - \theta < B(1 - B)$ and $A - \theta < B - \theta$, so the quotient exceeds $1/B + \delta > 1 + \delta$; it tends to $1 + \delta$ along the parameters of Lemma~\ref{lem:partly-params} as $t \to 0$. So the limit of the method and the barrier of Proposition~\ref{prop:partly-sharp} coincide.
+
 \section{Base-$g$ Digit Runs: Proof of Corollary~\ref{cor:digits} and Sharpness}
 \label{sec:digits}
 
@@ -859,7 +987,7 @@ The Lean statement takes $B$ to be any natural number and asks for $2 \le b_i \l
 \section{Remarks on Extensions and Limitations}
 \label{sec:extensions}
 
-To clarify the scope of the row-expansion divisibility mechanism, we record how Lemma~C itself accommodates two wider families of denominators and note the settings that lie outside its current hypotheses. \emph{Nothing in this section has been formalized in Lean~4; all claims below are mathematical remarks deduced by the methods of Sections~\ref{sec:lemmaC}--\ref{sec:digits}.} The formalized statements about wider denominators are Corollaries~\ref{cor:blocks} and~\ref{cor:sunits}, proved in Sections~\ref{subsec:blocks} and~\ref{subsec:sunit-proof}.
+To clarify the scope of the row-expansion divisibility mechanism, we record how Lemma~C itself accommodates two wider families of denominators and note the settings that lie outside its current hypotheses. \emph{Nothing in this section has been formalized in Lean~4; all claims below are mathematical remarks deduced by the methods of Sections~\ref{sec:lemmaC}--\ref{sec:digits}.} The formalized statements about wider denominators are Corollaries~\ref{cor:blocks} and~\ref{cor:sunits}, proved in Sections~\ref{subsec:blocks} and~\ref{subsec:sunit-proof}, and Theorem~\ref{thm:partly}, proved in Section~\ref{subsec:partly-proof}. Theorem~\ref{thm:partly} is the one-base case of the share estimate of Section~\ref{subsec:sunits}, with the term $(1 - U)\,\bar{b}_H$ kept instead of discarded.
 
 \subsection{Constant multiples $q = c \cdot g^n$ inside the determinant argument}
 \label{subsec:cgn}
@@ -915,7 +1043,7 @@ Four natural generalizations lie outside the reach of the present argument:
   \[
     \left|\pi - \frac{p}{q}\right| < \frac{1}{q\, g^k} < q^{-(1 + k/(n+k))},
   \]
-  which beats the rounding scale $1/q$ by a fixed power of $q$ (the exponent is $3/2$ at $k = n$). Measured in the unreduced denominator $q$ this exponent stays below $2$, so the displayed estimate alone is not in conflict with $\mu(\pi) = 2$; when $p/q$ is not in lowest terms the reduced denominator can be much smaller, and $\mu(\pi) = 2$ then does exclude particular blocks for large $n$ (for $w = 0^n (g-1)^n$, with $k = 2n$, the factor $g^n - 1$ cancels from $g^{2n} - 1$ and the exponent in the reduced denominator is at least $5/2 - o(1)$). In general the obstacle is that the multiplier $c = g^k - 1$ varies with $n$, whereas the threshold in Corollary~\ref{cor:blocks}(1) is supplied only after $c$ is fixed. For digit stretches that are not periodic, agreement with a prescribed non-periodic word gives no general guarantee of a strong rational approximation with denominator $c \cdot g^n$ for bounded $c$, so such a stretch as a whole is not addressed. Corollaries~\ref{cor:digits} and~\ref{cor:blocks} still apply to any long periodic sub-window it contains. For example, Champernowne's sequence $123456789101112\ldots$ contains the word $0^{L-1}1$ across the join of $10^{L-1}$ and $10^{L-1} + 1$; that word has no period shorter than its length $L$, yet its $L - 1$ zeros alone force an approximation with $c = 1$. Runs of sublinear length, such as $\log n$, also remain open, as noted after Proposition~\ref{prop:sharpness}.
+  which beats the rounding scale $1/q$ by a fixed power of $q$ (the exponent is $3/2$ at $k = n$). Measured in the unreduced denominator $q$ this exponent stays below $2$, so the displayed estimate alone is not in conflict with $\mu(\pi) = 2$; when $p/q$ is not in lowest terms the reduced denominator can be much smaller, and $\mu(\pi) = 2$ then does exclude particular blocks for large $n$ (for $w = 0^n (g-1)^n$, with $k = 2n$, the factor $g^n - 1$ cancels from $g^{2n} - 1$ and the exponent in the reduced denominator is at least $5/2 - o(1)$). In general the obstacle is that the multiplier $c = g^k - 1$ varies with $n$, whereas the threshold in Corollary~\ref{cor:blocks}(1) is supplied only after $c$ is fixed. Theorem~\ref{thm:partly} does allow a varying multiplier, but only above the exponent $1 + \delta$: here $c = g^k - 1 \le q^{\delta}$ with $\delta = k/(n+k)$, and the displayed estimate has exactly the exponent $1 + \delta$, so the double block $ww$ stays open. A block of length proportional to $n$ repeated more than twice gives an exponent above $1 + \delta$ by the same estimate with $t > k$; deducing a digit statement from Theorem~\ref{thm:partly} in that way needs the form of Lemma~\ref{lem:periodic} that keeps the factor $g^k - 1$ and a threshold uniform in $k$, and it has not been formalized. For digit stretches that are not periodic, agreement with a prescribed non-periodic word gives no general guarantee of a strong rational approximation with denominator $c \cdot g^n$ for bounded $c$, so such a stretch as a whole is not addressed. Corollaries~\ref{cor:digits} and~\ref{cor:blocks} still apply to any long periodic sub-window it contains. For example, Champernowne's sequence $123456789101112\ldots$ contains the word $0^{L-1}1$ across the join of $10^{L-1}$ and $10^{L-1} + 1$; that word has no period shorter than its length $L$, yet its $L - 1$ zeros alone force an approximation with $c = 1$. Runs of sublinear length, such as $\log n$, also remain open, as noted after Proposition~\ref{prop:sharpness}.
   \item \emph{Two-sided $S$-units below $\nu = 1$.} For two-sided $S$-unit fractions $p/q = g_1^a / g_2^b$, the range $\nu > 1$ is already covered by Corollary~\ref{cor:sunits}. Descending to Ridout's full two-sided threshold $0 < \nu \le 1$~\cite{Ridout1957} is not achieved by the present estimates: Lemma~C extracts only the denominator powers $q_i^{k_i}$ from the binomial shift and supplies no uniform numerator gain across row choices $f \in \mathcal{F}$ from the coupled factors $(2\ii j p_i)^{\alpha_i - b_i}$ inside $\mathrm{pureEntry}$.
   \item \emph{Unbounded prime sets $S$.} When $S$ is infinite (for example, $S$-smooth denominators or arbitrary $q$), denominators supported on successively distinct primes map to standard basis vectors in $\ell^1(S)$ with no $\ell^1$-convergent subsequence (converging coordinatewise to $0$ and losing all normalized mass), so the finite-$S$ compactness step used in Section~\ref{subsec:sunits} to extract a common logarithmic prime-weight profile $u^*$ breaks down. The formalized route fails for the same reason: the family of bases $2 \le G \le m^T$ in Lemma~\ref{lem:sunit-inflation} is finite only when the primes are confined to the divisors of a fixed $m$.
   \item \emph{Other classical constants.} For $e$ and $\zeta(3)$, no weighted-interpolation $\mu = 2$ determinant framework analogous to~\cite{OAI2026} is presently formalized in the literature surveyed here. For $\log(a/b)$ with $a/b \in \QQ_{>0}\setminus\{1\}$, Liu, Jiang, and Zhang~\cite[Lemmas~7--9 and Corollary~4]{LiuJiangZhang2026} use moving-centre interpolation with clearing factor $a^{jh} b^{(K-1-j)h}$ (which preserves equality of pure rows with equal labels and adds at most $(K-1)\log b / w_0 \to 0$ as $m \to \infty$ to the normalized clearing cost) and state moving-centre surjectivity without an approximation exponent; this paper leaves the full restricted-denominator comparison for $\log(a/b)$ to be checked.
@@ -927,7 +1055,9 @@ Four natural generalizations lie outside the reach of the present argument:
 % NOTE: \cite{Darling2026} points at the companion repository and at a fixed snapshot of it,
 % commit b756157, which contains the three follow-up patches (periodic-blocks.patch,
 % s-units.patch, mixed-radix.patch) and their evidence logs. The original Lean pin is 62252c6d5.
-% If a later follow-up adds a patch, move the snapshot here and in references.bib.
+% The fourth follow-up patch (partly-smooth.patch) and its logs are so far only on the local
+% branch feat/partly-smooth-lean. Once they are public, move the snapshot here and in
+% references.bib to a commit that contains all four patches.
 The Lean~4 formalization is hosted publicly on the \texttt{same-base} branch of \texttt{mickdarling/math} (commit \texttt{62252c6d\allowbreak 51594ee2\allowbreak 3edd5665\allowbreak c7f1c5ba\allowbreak 0762b440}, with tree \texttt{95822deb\allowbreak 95d16495\allowbreak 32c53a0d\allowbreak 729d7fed\allowbreak 889b01d7}, 4 commits ahead of \texttt{openai/math} at commit \texttt{3344da59\allowbreak 991ed94f\allowbreak 9ba71121\allowbreak 7b29c1d7\allowbreak 60badfa6}), with verification scripts, replay logs, and AI-assisted review records archived in the companion repository~\cite{Darling2026}. The entire patch (\texttt{same-base.patch}, 115,209~bytes, SHA-256 \texttt{b6ce2bdee1c66933\allowbreak d082f8da73e0b921\allowbreak 6a5b754eac0c3caf\allowbreak 45871ef1696608bc}) touches 19 files ($+1{,}831 / -29$ lines): 12 new files under \texttt{SameBase/} totaling 1,711 lines (\texttt{SameBase.Main} and its 9 transitive \texttt{SameBase} imports totaling 1,628 lines, plus two standalone verification modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean} totaling 83 lines), the challenge declaration \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} (30 lines; 13 new \texttt{.lean} files totaling 1,741 lines) and \texttt{PiSameBase.json} (14 lines), and the 5 modified files under \texttt{Approximation/} listed in Table~\ref{tab:upstream-diff}. Table~\ref{tab:lean-map} summarizes the 12 \texttt{SameBase/} files.
 
 Corollary~\ref{cor:blocks} is formalized in two further modules under \texttt{SameBase/}, listed at the end of Table~\ref{tab:lean-map} (364 lines together). They are added by a single follow-up commit (\texttt{07459f2f\allowbreak 0a5ba29c\allowbreak 0d1f3b12\allowbreak 7c53001f\allowbreak 856f5540}) on top of the pinned commit and supplied in~\cite{Darling2026} as \texttt{periodic-blocks.patch} (21,801~bytes, SHA-256 \texttt{1d7229f1\allowbreak 095f3601\allowbreak 875abae0\allowbreak e4c2cee8\allowbreak 61bb4f66\allowbreak 26bc2b35\allowbreak f0bb29c6\allowbreak d7d0c40e}), to be applied after \texttt{same-base.patch}. The follow-up commit adds these two files and modifies no existing file, so \texttt{OAI.PiExponent.SameBase.main}, its challenge declaration, and every module in the pinned patch are unchanged.
@@ -936,9 +1066,11 @@ Corollary~\ref{cor:sunits} is formalized in two more modules under \texttt{SameB
 
 Corollary~\ref{cor:mixed} is formalized in two more modules under \texttt{SameBase/}, also listed in Table~\ref{tab:lean-map} (328 lines together). They are added by a third follow-up commit (\texttt{eebcb444\allowbreak 4eda4e06\allowbreak 95a0c4cc\allowbreak a79b423a\allowbreak 6ae0425b}) on top of the second. That commit is supplied in~\cite{Darling2026} as \texttt{mixed-radix.patch}, to be applied after \texttt{s-units.patch}; the patch has 18,269~bytes and SHA-256 \texttt{b511ae21\allowbreak 3f11d6bc\allowbreak 6c51bc4a\allowbreak 10affb0c\allowbreak f5fbd4b4\allowbreak 11b81ba5\allowbreak f85f61d2\allowbreak d5932861}. This commit too adds files only and modifies no existing file.
 
+Theorem~\ref{thm:partly} is formalized in three more modules under \texttt{SameBase/}, also listed in Table~\ref{tab:lean-map} (789 lines together). They are added by a fourth follow-up commit (\texttt{2aa21de7\allowbreak ac8086bd\allowbreak 85d0c9f1\allowbreak cbcfa950\allowbreak 00ce8a73}) on top of the third. That commit is supplied in~\cite{Darling2026} as \texttt{partly-smooth.patch}, to be applied after \texttt{mixed-radix.patch}; the patch has 44,803~bytes and SHA-256 \texttt{de0b8101\allowbreak 246d797d\allowbreak f9e300d8\allowbreak ab32e9f5\allowbreak abd05f4b\allowbreak 26463dfe\allowbreak e0a66683\allowbreak 1a0636ec}. This commit too adds files only and modifies no existing file. It differs in kind from the first three follow-ups: it is not a deduction from the statement of Theorem~\ref{thm:main}. Its proof uses the interpolation statement and the analytic upper bound of~\cite{OAI2026} directly, through the same five generalized \texttt{Approximation/} files, as the proof of Theorem~\ref{thm:main} does.
+
 \begin{table}[htbp]
   \centering
-  \caption{Module inventory under \texttt{OAI/NumberTheory/PiExponent/SameBase/} (1,711 lines in the pinned patch, plus 364, 344, and 328 lines in the three follow-up commits).}
+  \caption{Module inventory under \texttt{OAI/NumberTheory/PiExponent/SameBase/} (1,711 lines in the pinned patch, plus 364, 344, 328, and 789 lines in the four follow-up commits).}
   \label{tab:lean-map}
   \footnotesize
   \begin{tabularx}{\textwidth}{@{}lrX@{}}
@@ -963,11 +1095,14 @@ Corollary~\ref{cor:mixed} is formalized in two more modules under \texttt{SameBa
     \texttt{SUnitsMain.lean}$^\S$ & 46 & Corollary~\ref{cor:sunits} for $\pi$; \texttt{s\us units\us main} \\
     \texttt{MixedRadix.lean}$^\P$ & 286 & Mixed-radix floor recurrences (Lemma~\ref{lem:mixed-recurrence}) and the digit-run statement for any real $x \ge 0$ satisfying \texttt{SUnitLowerBound}~$x$ \\
     \texttt{MixedRadixMain.lean}$^\P$ & 42 & Corollary~\ref{cor:mixed} for $\pi$; \texttt{mixed\us radix\us main} \\
+    \texttt{PartlySmoothArithmetic.lean}$^\|$ & 360 & Shift log-cost with a share (Lemma~\ref{lem:shift-cost-share}), expansion with cofactors, and the finite-degree bound (Proposition~\ref{prop:partly-finite}) \\
+    \texttt{PartlySmoothParameters.lean}$^\|$ & 124 & Base parameters for the share $1 - \delta$ (Lemma~\ref{lem:partly-params}) \\
+    \texttt{PartlySmoothMain.lean}$^\|$ & 305 & Eventual form, comparison, Theorem~\ref{thm:partly}, and its cases $\delta = 0$ and $\delta = 1$; \texttt{partly\us smooth\us main} \\
     \bottomrule
   \end{tabularx}
   \medskip
 
-  \noindent\scriptsize $^\dagger$Auxiliary check modules compiled in the full build, not imported by \texttt{SameBase.Main}. $^\ddagger$Added by the first follow-up commit, $^\S$by the second, and $^\P$by the third; none is part of \texttt{same-base.patch}, and none is covered by the Comparator replay or the zero-cache rebuild of Section~\ref{subsec:checks}.
+  \noindent\scriptsize $^\dagger$Auxiliary check modules compiled in the full build, not imported by \texttt{SameBase.Main}. $^\ddagger$Added by the first follow-up commit, $^\S$by the second, $^\P$by the third, and $^\|$by the fourth; none is part of \texttt{same-base.patch}, and none is covered by the Comparator replay or the zero-cache rebuild of Section~\ref{subsec:checks}.
 \end{table}
 
 \subsection{Axiom hygiene, semantic audit, and verification runs}
@@ -997,7 +1132,7 @@ Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}
   ${} \land \bigl(\forall g \in \NN,\, 2 \le g \to \forall K \in \NN,\, \forall \varepsilon \in \RR,\, 0 < \varepsilon \to \exists N \in \NN,\, \forall n \in \NN,\, N \le n \to \forall k \in \NN,\, 1 \le k \to k \le K \to \forall w : \NN \to \NN,\, \exists i \in \NN,\, n < i \land i \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot (g : \RR)^{i} \rfloor_+ \bmod g \ne w\bigl((i - (n + 1)) \bmod k\bigr)\bigr)$.
   \end{quote}
   In the third conjunct the block is $w(0), \dots, w(k-1)$, and $i - (n+1)$ is a natural-number subtraction that never truncates because $n < i$. In the second conjunct the existential quantifier over $j$ makes the statement non-vacuous for every $n \ge N$. As in Corollary~\ref{cor:digits}, $\lfloor \pi g^i \rfloor_+ \bmod g$ is the $i$-th digit for $i \ge 1$. This corollary has no Comparator challenge yet, and it was not part of the zero-cache rebuild or of the Comparator replay above.
-  \item \emph{Finite $S$-unit corollary (second follow-up commit; incremental local build only).}\enlargethispage{\baselineskip} In the same way, with both follow-up commits applied, the command \texttt{lake build} on the module \texttt{SUnitsMain} completed with exit code~$0$ (log in \texttt{evidence/\allowbreak s-units-build.log}). The check file \texttt{checks/\allowbreak SUnitsChecks.lean} (output in \texttt{evidence/\allowbreak s-units-checks.log}) reports only the three standard axioms for \texttt{s\us units\us main}, for its two components, and for the four general deductions in \texttt{SUnits.lean}. It re-confirms the same three axioms for \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, and it type-checks the statement below together with two special cases at exponent $1.01$ (denominators $2^a 3^b$, and $S = \{2, 3, 5\}$). The two modules contain no \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms. The statement proved by \texttt{s\us units\us main}, in Mathlib terms only, is:
+  \item \emph{Finite $S$-unit corollary (second follow-up commit; incremental local build only).} In the same way, with both follow-up commits applied, the command \texttt{lake build} on the module \texttt{SUnitsMain} completed with exit code~$0$ (log in \texttt{evidence/\allowbreak s-units-build.log}). The check file \texttt{checks/\allowbreak SUnitsChecks.lean} (output in \texttt{evidence/\allowbreak s-units-checks.log}) reports only the three standard axioms for \texttt{s\us units\us main}, for its two components, and for the four general deductions in \texttt{SUnits.lean}. It re-confirms the same three axioms for \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, and it type-checks the statement below together with two special cases at exponent $1.01$ (denominators $2^a 3^b$, and $S = \{2, 3, 5\}$). The two modules contain no \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms. The statement proved by \texttt{s\us units\us main}, in Mathlib terms only, is:
   \begin{quote}\small
   $\bigl(\forall S : \mathrm{Finset}\ \NN,\, \forall \nu \in \RR,\, 1 < \nu \to \exists Q \in \NN,\, \forall q \in \NN,\, Q \le q \to (\forall r \in \NN,\, r\ \mathrm{prime} \to r \mid q \to r \in S) \to \forall p \in \ZZ,\, (q : \RR)^{-\nu} < |\mathrm{Real.pi} - (p : \RR) / (q : \RR)|\bigr)$\\
   ${} \land \bigl(\forall g, h \in \NN,\, 2 \le g \to 2 \le h \to \forall \nu \in \RR,\, 1 < \nu \to \exists Q \in \NN,\, \forall a, b \in \NN,\, Q \le g^a h^b \to \forall p \in \ZZ,\, ((g : \RR)^a (h : \RR)^b)^{-\nu} < |\mathrm{Real.pi} - (p : \RR) / ((g : \RR)^a (h : \RR)^b)|\bigr)$.
@@ -1010,12 +1145,18 @@ Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}
   ${} \land \bigl(\exists k \in \NN,\, n < k \land k \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot q_k \rfloor_+ \bmod b(k) \ne b(k) - 1\bigr)$,
   \end{quote}
   where $q_k$ abbreviates the real cast of the natural number $\prod_{i < k} b(i + 1)$. The value $b(0)$ is not used, and $b(k) - 1$ is a natural-number subtraction that never truncates because $b(k) \ge 2$ for $k \ge 1$. This corollary too has no Comparator challenge yet, and it was not part of the zero-cache rebuild or of the Comparator replay above.
+  \item \emph{Partly smooth theorem (fourth follow-up commit; incremental local build only).} With all four follow-up commits applied, \texttt{lake build} on the module \texttt{PartlySmooth\allowbreak Main} completed with exit code~$0$ (log in \texttt{evidence/\allowbreak partly-smooth-build.log}). The check file \texttt{checks/\allowbreak PartlySmoothChecks.lean} (output in \texttt{evidence/\allowbreak partly-smooth-checks.log}) reports only the three standard axioms for \texttt{partly\us smooth\us main}, for the comparison, the eventual and finite lower bounds, the parameter lemma, and the two specializations. It re-confirms the same three axioms for \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main} and for OpenAI's \texttt{OAI.\allowbreak PiExponent.\allowbreak main}. It type-checks the statement below, the case $\delta = 0$ (which is the first conjunct of \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}), the case $\delta = 1$ (every denominator, exponents above $2$), and one case in between (base $10$, $\delta = 1/2$, exponent $8/5$). The three modules contain no \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms. The statement proved by \texttt{partly\us smooth\us main}, in Mathlib terms only, is:
+  \begin{quote}\small
+  $\forall g \in \NN,\, 2 \le g \to \forall \delta, \nu \in \RR,\, 0 \le \delta \to \delta \le 1 \to 1 + \delta < \nu \to \exists Q \in \NN,\, \forall c, n \in \NN,\, 1 \le c \to Q \le c\, g^n \to (c : \RR) \le \bigl((c : \RR)(g : \RR)^n\bigr)^{\delta} \to{}$\\
+  $\forall p \in \ZZ,\, \bigl((c : \RR)(g : \RR)^n\bigr)^{-\nu} < \bigl|\mathrm{Real.pi} - (p : \RR) / \bigl((c : \RR)(g : \RR)^n\bigr)\bigr|$.
+  \end{quote}
+  The base $(c : \RR)(g : \RR)^n$ of both real powers is at least $1$, so no convention for powers of $0$ or of negative numbers is involved. The decomposition $q = c\, g^n$ of a denominator need not be unique; the statement applies to every decomposition that satisfies the hypothesis. This theorem has no Comparator challenge yet, and it was not part of the zero-cache rebuild or of the Comparator replay above.
 \end{enumerate}
 
 \subsection{Verification caveats}
 \label{subsec:caveats}
 
-Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the three follow-up corollaries (Corollaries~\ref{cor:blocks}, \ref{cor:sunits}, and~\ref{cor:mixed}) rest on a lighter verification than Theorem~\ref{thm:main}: incremental macOS builds of six added modules and axiom checks, by the same author, with no Comparator run and no from-scratch rebuild.
+Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the four follow-up results (Corollaries~\ref{cor:blocks}, \ref{cor:sunits}, and~\ref{cor:mixed}, and Theorem~\ref{thm:partly}) rest on a lighter verification than Theorem~\ref{thm:main}: incremental macOS builds of nine added modules and axiom checks, by the same author, with no Comparator run and no from-scratch rebuild. This matters most for Theorem~\ref{thm:partly}, the only one of the four whose proof enters the determinant argument.
 
 \section*{Acknowledgments}
 

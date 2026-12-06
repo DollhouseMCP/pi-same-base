@@ -501,16 +501,101 @@ Check file: `checks/MixedRadixChecks.lean`. Logs: `evidence/mixed-radix-build.lo
   wording and layout corrections to the paper and the notes, which are applied. It ran no
   build.
 
-## Proof check, 5 December 2026: partly smooth denominators (not a Lean result)
+## Proof check, 5 December 2026: partly smooth denominators (paper proof)
 
 `docs/partly-smooth-proof-check.md` checks on paper the candidate that for denominators
 q = c·gⁿ with c ≤ q^δ and every ν > 1 + δ, |π − p/q| > q^(−ν) for all large q.
 
 - **Verdict of the hand check:** the argument closes. It needs three pieces of elementary
   arithmetic beyond Theorem A's proof and no compactness step.
-- **Status:** a paper proof. Two model reviews read it and reported no error in the
-  argument: one by another instance of the authoring model, one by a second model on
-  5 December 2026. It is not formalized in Lean and no mathematician has reviewed it. It
-  must not be cited as proved.
+- **Status of the memo:** a paper proof. Two model reviews read it and reported no error
+  in the argument: one by another instance of the authoring model, one by a second model
+  on 5 December 2026. The statement is now formalized (next section).
 - **Sanity script:** `checks/partly_smooth_arithmetic.py` tests the arithmetic of the memo
   with exact rational samples. It is not a proof.
+
+## Fourth follow-up, 5 December 2026: partly smooth denominators in Lean
+
+Added after the third follow-up. Nothing above is changed by it.
+
+### What is proved
+
+Lean accepts a proof of `OAI.PiExponent.SameBase.partly_smooth_main`, with no `sorry`,
+depending only on `propext`, `Classical.choice` and `Quot.sound`.
+
+```lean
+theorem OAI.PiExponent.SameBase.partly_smooth_main :
+  ∀ g : ℕ, 2 ≤ g → ∀ δ ν : ℝ, 0 ≤ δ → δ ≤ 1 → 1 + δ < ν → ∃ Q : ℕ, ∀ c n : ℕ, 1 ≤ c →
+    Q ≤ c * g ^ n → (c : ℝ) ≤ ((c : ℝ) * (g : ℝ) ^ n) ^ δ → ∀ p : ℤ,
+      ((c : ℝ) * (g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)|
+```
+
+In words:
+
+- **Setting.** A base g ≥ 2, a number 0 ≤ δ ≤ 1, and denominators q = c·gⁿ with
+  1 ≤ c ≤ q^δ. The cofactor c may grow with q.
+- **Statement.** For every ν > 1 + δ and all large such q, |π − p/q| > q^(−ν) for every
+  integer p.
+- **δ = 0.** Forces c = 1. The statement is Theorem A.
+- **δ = 1.** Allows every denominator. The statement is OpenAI's bound for ν > 2.
+
+Not formalized: that 1 + δ cannot be lowered. The paper proves it by Dirichlet's theorem
+(Proposition 1.8).
+
+### How the proof goes
+
+This is not a deduction from Theorem A's statement. It repeats the determinant argument of
+Theorem A with a weaker divisibility input. It uses OpenAI's interpolation statement and
+analytic upper bound exactly as Theorem A does.
+
+| Step | Theorem | Content |
+|---|---|---|
+| Share | (inside `pi_partly_smooth_lower_bound`) | c ≤ q^δ gives n·log g ≥ (1 − δ)·log q |
+| Shift cost | `shift_log_cost_lower_of_share` | The power of g attached to a shift is at least U times the shifted weight, up to rounding |
+| Expansion | `cleared_selectedMinor_expansion_of_factor` | With q = c·gⁿ, the cofactor ∏ cᵢ^kᵢ goes into the Gaussian-integer coefficient |
+| Clearing bound | `selectedMinor_partlySmooth_clearing_bound` | Lemma C's counting term, multiplied by U |
+| Finite form | `selectedMinor_partlySmooth_arithmetic_lower_bound` | −(1 − U·A′(1 − C/M)) + (1 − U)·b̄ − E_ar − U/w_* ≤ log‖det‖/(M·H) |
+| Parameters | `exists_partlySmooth_parameters` | For ν > 1 + δ: base parameters with τ = (1 − δ)·B + δ·θ − γ/2 |
+| Eventual form | `eventually_partlySmooth_lower_bound` | The finite form for all large H, with the label ratio replaced by its limit |
+| Comparison | `partlySmooth_determinant_bounds_inconsistent` | The lower bound, with (1 − U)·b̄ kept, contradicts the analytic upper bound |
+| Theorem | `pi_partly_smooth_lower_bound` | The contradiction argument |
+| δ = 0 and δ = 1 | `powerBaseLowerBound_of_partlySmooth`, `allDenominators_of_partlySmooth` | The two end cases |
+
+Here U = 1 − δ, b̄ is the mean row weight, and M is the number of rows. The first four
+theorems are in `SameBase/PartlySmoothArithmetic.lean`, the parameter lemma in
+`SameBase/PartlySmoothParameters.lean`, the rest in `SameBase/PartlySmoothMain.lean`.
+
+### Files and commit
+
+| Item | Value |
+|---|---|
+| New files | `SameBase/PartlySmoothArithmetic.lean` (360 lines), `SameBase/PartlySmoothParameters.lean` (124 lines), `SameBase/PartlySmoothMain.lean` (305 lines) |
+| Existing files modified | none |
+| Commit | `2aa21de7ac8086bd85d0c9f1cbcfa95000ce8a73`, one commit on `eebcb4444`, local branch `feat/partly-smooth-lean`, not pushed as of this report |
+| Tree | `83575067cdb462a7464433e1dbfacff2c27d1bae` |
+| Patch | `partly-smooth.patch`, 44,803 bytes, SHA-256 `de0b8101246d797df9e300d8ab32e9f5abd05f4b26463dfee0a666831a0636ec`. Applied with `git apply` after `mixed-radix.patch`, it reproduces the tree above (checked) |
+
+### Checks run
+
+| Check | Outcome |
+|---|---|
+| `lake build OAI.NumberTheory.PiExponent.SameBase.PartlySmoothMain` (macOS, background priority) | Succeeded: 9,804 jobs, the 3 new modules compiled, the rest up to date |
+| `#print axioms` on `partly_smooth_main`, `pi_partly_smooth_lower_bound`, and the nine supporting theorems in the table above | `propext`, `Classical.choice`, `Quot.sound` |
+| `#print axioms` on `OAI.PiExponent.SameBase.main` and `OAI.PiExponent.main` | Same three, as before |
+| Search of the three new files for `sorry`, `admit`, `native_decide`, new axioms | None |
+| The statement above as an `example` | Type-checks |
+| δ = 0 gives the first conjunct of `SameBase.main`; δ = 1 gives all denominators for ν > 2 | Type-check |
+| A case in between: base 10, δ = 1/2, ν = 8/5 | Type-checks |
+
+Check file: `checks/PartlySmoothChecks.lean`. Logs: `evidence/partly-smooth-build.log`,
+`evidence/partly-smooth-checks.log`.
+
+### What has not been done for the fourth follow-up
+
+- **No Comparator run**, no from-scratch rebuild, no independent replay and no human
+  review. This follow-up is the only one that enters the determinant argument, so these
+  gaps matter more here than for the first three.
+- **No audit of the Lean yet.** A second model audited the paper proof in the memo, not
+  these Lean files.
+- **Not formalized:** the sharpness of 1 + δ, and any statement about digits. The memo's
+  section 10 lists consequences for long repeated blocks; none of them is a Lean result.

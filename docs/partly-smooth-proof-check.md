@@ -9,8 +9,13 @@ Lean sources of Theorem A. No step needed a new idea, and no obstacle appeared.
 
 What that verdict does and does not cover:
 
-- **It is a paper proof.** It is not formalized in Lean. No mathematician has reviewed it.
-  Two model reviews have read it (below).
+- **It is a paper proof.** No mathematician has reviewed it. Two model reviews have read it
+  (below).
+- **The statement is now formalized.** After this memo was written, Lean accepted a proof
+  of `OAI.PiExponent.SameBase.partly_smooth_main` that follows sections 3 to 5 (see
+  `RESULT.md`, fourth follow-up). The plan in section 9 is kept as written; the files that
+  exist are `PartlySmoothArithmetic.lean`, `PartlySmoothParameters.lean` and
+  `PartlySmoothMain.lean`. Section 10 is still not formalized.
 - **It adds three pieces of elementary arithmetic** to the proof of Theorem A: a weaker
   shift-cost bound, a parameter lemma, and a comparison of two linear bounds. Sections 3
   to 5 give them in full.

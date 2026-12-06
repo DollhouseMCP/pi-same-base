@@ -1,0 +1,844 @@
+From 2aa21de7ac8086bd85d0c9f1cbcfa95000ce8a73 Mon Sep 17 00:00:00 2001
+From: Mick Darling <184286+mickdarling@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 23:52:44 -0500
+Subject: [PATCH] Prove the lower bound for partly smooth denominators c * g ^
+ n
+
+For a base g >= 2, a number 0 <= delta <= 1 and an exponent nu > 1 + delta,
+all fractions p / (c * g ^ n) with 1 <= c <= (c * g ^ n) ^ delta and
+c * g ^ n large are further from pi than (c * g ^ n) ^ (-nu).
+
+delta = 0 is Theorem A (pi_power_base_lower_bound); delta = 1 covers every
+denominator at exponents above 2. Both cases are derived from the new
+statement.
+
+Three new files under SameBase/:
+- PartlySmoothArithmetic.lean: the arithmetic lower bound when g carries at
+  least a share U of each log q_i; keeps the term (1 - U) * meanRowWeight.
+- PartlySmoothParameters.lean: base parameters with
+  tau = (1 - delta) * B + delta * theta - gamma / 2.
+- PartlySmoothMain.lean: eventual form, comparison with the analytic upper
+  bound, the theorem, and partly_smooth_main in Mathlib terms.
+
+No existing file is changed.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../SameBase/PartlySmoothArithmetic.lean      | 360 ++++++++++++++++++
+ .../PiExponent/SameBase/PartlySmoothMain.lean | 305 +++++++++++++++
+ .../SameBase/PartlySmoothParameters.lean      | 124 ++++++
+ 3 files changed, 789 insertions(+)
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothArithmetic.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothMain.lean
+ create mode 100644 lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothParameters.lean
+
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothArithmetic.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothArithmetic.lean
+new file mode 100644
+index 000000000..bfc83bd18
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothArithmetic.lean
+@@ -0,0 +1,360 @@
++import OAI.NumberTheory.PiExponent.SameBase.ArithmeticBound
++
++/-!
++# The arithmetic lower bound when a base carries a share of each denominator
++
++`ArithmeticBound.lean` (Lemma C) treats denominators `q i = g ^ n i`. Here every denominator is
++`q i = c i * g ^ n i` with an arbitrary positive integer cofactor `c i`, and the base `g`
++carries at least the share `U` of `log (q i)`:
++
++  `U * log (q i) ≤ n i * log g`,   with `0 ≤ U`.
++
++For a nonzero full-row minor of the interpolation matrix this gives, for every cutoff `A' ≥ 0`,
++
++  `-(1 - U * (A' * (1 - lowLabelCount / M))) + (1 - U) * meanRowWeight`
++      `- (arithmetic error) - U / wmin ≤ log ‖det‖ / (M * H)`,
++
++where `M` is the number of rows.
++
++* `U = 1` is the bound of Lemma C (all of `log (q i)` is carried by `g`).
++* `U = 0` is OpenAI's bound `-(1 - meanRowWeight) - (arithmetic error)`.
++
++Two steps of Lemma C used `q i = g ^ n i`, and both are replaced here:
++
++* in the row expansion of the cleared minor, the cofactor `∏ i, c i ^ k i` is a positive
++  integer and is moved into the Gaussian-integer coefficient
++  (`cleared_selectedMinor_expansion_of_factor`);
++* in the shift cost, `log (q i) = n i * log g` is replaced by the share inequality
++  (`shift_log_cost_lower_of_share`).
++
++Everything else follows `ArithmeticBound.lean`. The statements are for one fixed degree `H`; no
++limit is taken here.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open scoped BigOperators
++open MatrixArithmetic
++
++variable {m : ℕ}
++
++/-- The exponent of `g` attached to a shift `k` is at least `U` times the shifted weight, up to
++rounding, when `g` carries at least the share `U` of each `log (q i)`. Compare
++`shift_log_cost_lower`, which is the case `q i = g ^ n i` and `U = 1`. -/
++theorem shift_log_cost_lower_of_share (q : Fin m → ℕ) (g : ℕ) (n : Fin m → ℕ) (U : ℝ)
++    (hU : 0 ≤ U) (hshare : ∀ i, U * Real.log (q i) ≤ (n i : ℝ) * Real.log g)
++    (hq : ∀ i, 2 ≤ q i) (β k : Fin m → ℕ) {wmin H : ℝ}
++    (hmin : 0 < wmin) (hwmin : ∀ i, wmin ≤ logWeights q i)
++    (hbudget : ∑ i, logWeights q i * ((β i + k i : ℕ) : ℝ) ≤ H) :
++    U * ((∑ i, logWeights q i * ((β i + k i : ℕ) : ℝ)) - (∑ i, (β i : ℝ) * logWeights q i) -
++        H / wmin) ≤ ((∑ i, n i * k i : ℕ) : ℝ) * Real.log g := by
++  have hceil : ∀ i, logWeights q i - 1 ≤ Real.log (q i) := by
++    intro i
++    have hq1 : (1 : ℝ) ≤ q i := by
++      exact_mod_cast (by have := hq i; omega : 1 ≤ q i)
++    have hlt := Nat.ceil_lt_add_one (Real.log_nonneg hq1)
++    unfold logWeights
++    linarith
++  have hk : (∑ i, (k i : ℝ)) ≤ H / wmin := by
++    have h1 := Arithmetic.sum_exponents_le_weight_div Finset.univ (fun i => β i + k i)
++      (logWeights q) wmin hmin (fun i _ => hwmin i)
++    have h2 : (∑ i, ((β i + k i : ℕ) : ℝ) * logWeights q i) / wmin ≤ H / wmin := by
++      apply div_le_div_of_nonneg_right _ hmin.le
++      simpa only [mul_comm] using hbudget
++    have h3 : (∑ i, (k i : ℝ)) ≤ ∑ i, ((β i + k i : ℕ) : ℝ) := by
++      apply Finset.sum_le_sum
++      intro i _
++      push_cast
++      linarith [Nat.cast_nonneg (α := ℝ) (β i)]
++    linarith
++  have hmain : (∑ i, (k i : ℝ) * (U * (logWeights q i - 1))) ≤
++      ((∑ i, n i * k i : ℕ) : ℝ) * Real.log g := by
++    rw [Nat.cast_sum, Finset.sum_mul]
++    apply Finset.sum_le_sum
++    intro i _
++    rw [Nat.cast_mul, mul_comm (n i : ℝ), mul_assoc]
++    exact mul_le_mul_of_nonneg_left
++      ((mul_le_mul_of_nonneg_left (hceil i) hU).trans (hshare i)) (Nat.cast_nonneg _)
++  have hsplit : (∑ i, (k i : ℝ) * (U * (logWeights q i - 1))) =
++      U * ((∑ i, logWeights q i * ((β i + k i : ℕ) : ℝ)) - (∑ i, (β i : ℝ) * logWeights q i) -
++        ∑ i, (k i : ℝ)) := by
++    rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum]
++    apply Finset.sum_congr rfl
++    intro i _
++    push_cast
++    ring
++  rw [hsplit] at hmain
++  refine le_trans (mul_le_mul_of_nonneg_left ?_ hU) hmain
++  linarith
++
++variable {K : ℕ} {w0 v0 θ F H : ℝ}
++
++/-- Row expansion of the cleared selected minor, with the denominators written as
++`q i = c i * g ^ n i`. The power of `g` is separated; the cofactor `∏ i, c i ^ k i` is part of
++the Gaussian-integer coefficient. Compare `cleared_selectedMinor_expansion`, the case
++`c i = 1`. -/
++theorem cleared_selectedMinor_expansion_of_factor (p : Fin m → ℤ) (q : Fin m → ℕ) (g : ℕ)
++    (c n : Fin m → ℕ) (hqg : ∀ i, q i = c i * g ^ n i) (hq : ∀ i, 2 ≤ q i) (hw0 : 0 < w0)
++    (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
++      InterpolationMatrix.Column w0 (logWeights q) H)
++    (ρ σ : InterpolationMatrix.Row K v0 θ (logWeights q) H) :
++    (denominator q (truncationOrders q F v0) H : ℂ) *
++      (rowScale q (fun i => ρ.2.1 i.succ) : ℂ) *
++        ((columnScale q (fun i => (selection σ).1 i.succ) : ℂ) *
++          selectedMinor K w0 v0 θ F H p q selection ρ σ) =
++    ∑ t : Fin (ρ.2.1 0 + 1) × (∀ i : Fin m, Fin (⌊H / logWeights q i⌋₊ + 1)),
++      ((g : ℂ) ^ (∑ i, n i * (t.2 i : ℕ)) *
++        ((((∏ i, c i ^ (t.2 i : ℕ) : ℕ) : GaussianInt) *
++          expansionScalarInt (truncationOrders q F v0) (fun i => ⌊H / logWeights q i⌋₊)
++            (ρ.2.1 0) (fun i => ρ.2.1 i.succ) t.1 t.2 : GaussianInt) : ℂ)) *
++        ((pureEntry p ρ.1.val t.1 (fun i => ρ.2.1 i.succ + (t.2 i : ℕ))
++          ((selection σ).1 0) (fun i => (selection σ).1 i.succ) : GaussianInt) : ℂ) := by
++  have hw : ∀ i, 0 < logWeights q i := fun i => ceil_log_weight_pos (hq i)
++  have he := cleared_entry_expansion (truncationOrders q F v0) q
++    (fun i => ⌊H / logWeights q i⌋₊) p (fun i => by have := hq i; omega) ρ.1.val (ρ.2.1 0)
++    ((selection σ).1 0) (fun i => ρ.2.1 i.succ) (fun i => (selection σ).1 i.succ)
++    (column_coordinate_le_floor hw0 hw (selection σ))
++  have hL : (denominator q (truncationOrders q F v0) H : ℂ) *
++      (rowScale q (fun i => ρ.2.1 i.succ) : ℂ) *
++        ((columnScale q (fun i => (selection σ).1 i.succ) : ℂ) *
++          selectedMinor K w0 v0 θ F H p q selection ρ σ) =
++      (∏ i, (Nat.lcmUpto (truncationOrders q F v0 i) : ℂ) ^ ⌊H / logWeights q i⌋₊) *
++        (∏ i, (q i : ℂ) ^ (selection σ).1 i.succ) / (∏ i, (q i : ℂ) ^ ρ.2.1 i.succ) *
++        InterpolationMatrix.entry (fun i => 2 * Complex.I * (p i : ℂ) / (q i : ℂ))
++          (fun i => InterpolationMatrix.truncatedLog (truncationOrders q F v0 i))
++          ρ.1.val (ρ.2.1 0) (fun i => ρ.2.1 i.succ) ((selection σ).1 0)
++          (fun i => (selection σ).1 i.succ) := by
++    simp only [denominator, rowScale, columnScale, selectedMinor,
++      InterpolationMatrix.truncatedLogMatrix, InterpolationMatrix.matrix,
++      Matrix.submatrix_apply, id_eq,
++      Complex.ofReal_prod, Complex.ofReal_pow, Complex.ofReal_natCast,
++      Complex.ofReal_inv]
++    have hcenters : rationalCenters p q =
++        (fun i => 2 * Complex.I * (p i : ℂ) / (q i : ℂ)) := rfl
++    rw [hcenters]
++    ring
++  rw [hL, he, Fintype.sum_prod_type]
++  apply Finset.sum_congr rfl
++  intro σ' _
++  apply Finset.sum_congr rfl
++  intro k _
++  have hpow : (∏ i, (q i : ℂ) ^ (k i : ℕ)) =
++      (g : ℂ) ^ (∑ i, n i * (k i : ℕ)) * ((∏ i, c i ^ (k i : ℕ) : ℕ) : ℂ) := by
++    rw [← Finset.prod_pow_eq_pow_sum, Nat.cast_prod, ← Finset.prod_mul_distrib]
++    apply Finset.prod_congr rfl
++    intro i _
++    rw [hqg i, Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, mul_pow, ← pow_mul, mul_comm]
++  have hcast : ((((∏ i, c i ^ (k i : ℕ) : ℕ) : GaussianInt) *
++      expansionScalarInt (truncationOrders q F v0) (fun i => ⌊H / logWeights q i⌋₊)
++        (ρ.2.1 0) (fun i => ρ.2.1 i.succ) σ' k : GaussianInt) : ℂ) =
++      ((∏ i, c i ^ (k i : ℕ) : ℕ) : ℂ) *
++        expansionScalar (truncationOrders q F v0) (fun i => ⌊H / logWeights q i⌋₊)
++          (ρ.2.1 0) (fun i => ρ.2.1 i.succ) σ' (fun i => (k i : ℕ)) := by
++    rw [GaussianInt.toComplex_mul, expansionScalarInt_cast]
++    congr 1
++    exact map_natCast GaussianInt.toComplex _
++  rw [hpow, hcast]
++  ring
++
++/-- **Clearing form.** When `g` carries at least the share `U` of each `log (q i)`, the clearing
++bound of `MatrixArithmetic.selectedMinor_clearing_bound` improves by `U` times the counting
++term of Lemma C. Compare `selectedMinor_sameBase_clearing_bound`, the case `U = 1`. -/
++theorem selectedMinor_partlySmooth_clearing_bound (p : Fin m → ℤ) (q : Fin m → ℕ) (g : ℕ)
++    (hg : 1 ≤ g) (c n : Fin m → ℕ) (hqg : ∀ i, q i = c i * g ^ n i) (U : ℝ) (hU : 0 ≤ U)
++    (hshare : ∀ i, U * Real.log (q i) ≤ (n i : ℝ) * Real.log g) (hq : ∀ i, 2 ≤ q i)
++    (hw0 : 0 < w0) (hH : 0 < H) {wmin A' : ℝ} (hmin : 0 < wmin)
++    (hwmin : ∀ i, wmin ≤ logWeights q i) (hA' : 0 ≤ A')
++    (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
++      InterpolationMatrix.Column w0 (logWeights q) H)
++    (hdet : (selectedMinor K w0 v0 θ F H p q selection).det ≠ 0) :
++    U * (A' * H * ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++        lowLabelCount K w0 q A' H) - rowWeightedSum K v0 θ q H -
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H / wmin)) -
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) *
++        Real.log (denominator q (truncationOrders q F v0) H) -
++      columnCost q selection + rowCost K v0 θ q H ≤
++      Real.log ‖(selectedMinor K w0 v0 θ F H p q selection).det‖ := by
++  classical
++  have hqpos : ∀ i, 0 < q i := fun i => lt_of_lt_of_le (by decide) (hq i)
++  have hw : ∀ i, 0 < logWeights q i := fun i => ceil_log_weight_pos (hq i)
++  have hD : 0 < denominator q (truncationOrders q F v0) H := denominator_pos _ _ _
++  have hc := cleared_det_log_bound_with_power
++    (selectedMinor K w0 v0 θ F H p q selection)
++    (fun ρ => denominator q (truncationOrders q F v0) H * rowScale q (fun i => ρ.2.1 i.succ))
++    (fun σ => columnScale q (fun i => (selection σ).1 i.succ))
++    (fun ρ => mul_pos hD (rowScale_pos hqpos _)) (fun σ => columnScale_pos hqpos _) hdet
++    g hg
++    (U * (A' * H * ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++        lowLabelCount K w0 q A' H) - rowWeightedSum K v0 θ q H -
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H / wmin)))
++    (fun ρ (t : Fin (ρ.2.1 0 + 1) × (∀ i : Fin m, Fin (⌊H / logWeights q i⌋₊ + 1))) =>
++      ∑ i, n i * (t.2 i : ℕ))
++    (fun ρ t => ((∏ i, c i ^ (t.2 i : ℕ) : ℕ) : GaussianInt) *
++      expansionScalarInt (truncationOrders q F v0) (fun i => ⌊H / logWeights q i⌋₊)
++        (ρ.2.1 0) (fun i => ρ.2.1 i.succ) t.1 t.2)
++    (fun ρ t σ => pureEntry p ρ.1.val t.1 (fun i => ρ.2.1 i.succ + (t.2 i : ℕ))
++      ((selection σ).1 0) (fun i => (selection σ).1 i.succ))
++    (fun ρ σ => by
++      rw [Complex.ofReal_mul]
++      exact cleared_selectedMinor_expansion_of_factor p q g c n hqg hq hw0 selection ρ σ)
++    ?_
++  · simp_rw [Real.log_mul hD.ne' (rowScale_pos hqpos _).ne'] at hc
++    rw [Finset.sum_add_distrib, Finset.sum_const] at hc
++    simp only [Finset.card_univ, nsmul_eq_mul, log_rowScale hqpos, log_columnScale hqpos,
++      Finset.sum_neg_distrib] at hc
++    dsimp [columnCost, rowCost]
++    linarith
++  · intro f hf
++    let b : InterpolationMatrix.Row K v0 θ (logWeights q) H → Fin m → ℕ :=
++      fun ρ i => ρ.2.1 i.succ + ((f ρ).2 i : ℕ)
++    let label : InterpolationMatrix.Row K v0 θ (logWeights q) H → ℕ × ℕ × (Fin m → ℕ) :=
++      fun ρ => (ρ.1.val, ((f ρ).1 : ℕ), b ρ)
++    have hinj : Function.Injective label := by
++      intro ρ ρ' hρ
++      by_contra hne
++      apply hf
++      apply Matrix.det_zero_of_row_eq hne
++      funext σ
++      have h1 : ρ.1.val = ρ'.1.val := congrArg Prod.fst hρ
++      have h2 : ((f ρ).1 : ℕ) = ((f ρ').1 : ℕ) := congrArg (fun x => x.2.1) hρ
++      have h3 : b ρ = b ρ' := congrArg (fun x => x.2.2) hρ
++      show pureEntry p ρ.1.val ((f ρ).1 : ℕ) (b ρ) _ _ =
++        pureEntry p ρ'.1.val ((f ρ').1 : ℕ) (b ρ') _ _
++      rw [h1, h2, h3]
++    have hrow : ∀ ρ, ((f ρ).1 : ℕ) ≤ ⌊H / w0⌋₊ ∧
++        ∑ i, logWeights q i * (b ρ i : ℝ) ≤ H := by
++      intro ρ
++      have hex : ∃ σ, pureEntry p ρ.1.val ((f ρ).1 : ℕ) (b ρ) ((selection σ).1 0)
++          (fun i => (selection σ).1 i.succ) ≠ 0 := by
++        by_contra hall
++        push Not at hall
++        exact hf (Matrix.det_eq_zero_of_row_eq_zero ρ (fun σ => hall σ))
++      obtain ⟨σ, hσ⟩ := hex
++      obtain ⟨hσh, hbα⟩ := pureEntry_ne_zero_imp p _ _ _ _ _ hσ
++      have hcol := InterpolationMatrix.column_weight_le hw0 hw (selection σ)
++      have hsum : ∑ i, logWeights q i * (b ρ i : ℝ) ≤
++          ∑ i, logWeights q i * ((selection σ).1 i.succ : ℝ) := by
++        apply Finset.sum_le_sum
++        intro i _
++        exact mul_le_mul_of_nonneg_left (by exact_mod_cast hbα i) (hw i).le
++      have hsum0 : 0 ≤ ∑ i, logWeights q i * ((selection σ).1 i.succ : ℝ) :=
++        Finset.sum_nonneg (fun i _ => mul_nonneg (hw i).le (Nat.cast_nonneg _))
++      have hh0 : 0 ≤ w0 * ((selection σ).1 0 : ℝ) := mul_nonneg hw0.le (Nat.cast_nonneg _)
++      constructor
++      · apply Nat.le_floor
++        rw [le_div_iff₀ hw0]
++        have hcast : (((f ρ).1 : ℕ) : ℝ) ≤ ((selection σ).1 0 : ℝ) := by exact_mod_cast hσh
++        nlinarith
++      · linarith
++    let W : ℕ × ℕ × (Fin m → ℕ) → ℝ := fun x => ∑ i, logWeights q i * (x.2.2 i : ℝ)
++    let S : Finset (ℕ × ℕ × (Fin m → ℕ)) :=
++      Finset.range K ×ˢ (Finset.range (⌊H / w0⌋₊ + 1) ×ˢ
++        realWeightedSimplex (logWeights q) (A' * H))
++    have hScard : S.card = lowLabelCount K w0 q A' H := by
++      simp only [S, Finset.card_product, Finset.card_range, lowLabelCount, Nat.mul_assoc]
++    have hcount := sum_weight_ge_of_injective_labels label hinj W
++      (fun ρ => Finset.sum_nonneg (fun i _ => mul_nonneg (hw i).le (Nat.cast_nonneg _)))
++      (A' * H) (mul_nonneg hA' hH.le) S
++      (fun ρ hle => Finset.mem_product.mpr ⟨Finset.mem_range.mpr ρ.1.isLt,
++        Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hrow ρ).1),
++          (mem_realWeightedSimplex hw).mpr hle⟩⟩)
++    rw [hScard] at hcount
++    have hper : ∀ ρ : InterpolationMatrix.Row K v0 θ (logWeights q) H,
++        U * (W (label ρ) - (∑ i, (ρ.2.1 i.succ : ℝ) * logWeights q i) - H / wmin) ≤
++          ((∑ i, n i * ((f ρ).2 i : ℕ) : ℕ) : ℝ) * Real.log g := fun ρ =>
++      shift_log_cost_lower_of_share q g n U hU hshare hq (fun i => ρ.2.1 i.succ)
++        (fun i => ((f ρ).2 i : ℕ)) hmin hwmin (hrow ρ).2
++    have hsum := Finset.sum_le_sum (s := Finset.univ) (fun ρ _ => hper ρ)
++    rw [← Finset.mul_sum] at hsum
++    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
++      at hsum
++    rw [Nat.cast_sum, Finset.sum_mul]
++    refine le_trans (mul_le_mul_of_nonneg_left ?_ hU) hsum
++    unfold rowWeightedSum
++    linarith
++
++/-- **Finite form.** The arithmetic lower bound for one degree `H` when `g` carries at least the
++share `U` of each `log (q i)`. The term `(1 - U) * meanRowWeight` is what remains of OpenAI's
++main term `-(1 - meanRowWeight)`; at `U = 1` it vanishes and the bound is
++`selectedMinor_sameBase_arithmetic_lower_bound`. -/
++theorem selectedMinor_partlySmooth_arithmetic_lower_bound {wmin A' : ℝ}
++    (p : Fin m → ℤ) (q : Fin m → ℕ) (g : ℕ) (hg : 1 ≤ g) (c n : Fin m → ℕ)
++    (hqg : ∀ i, q i = c i * g ^ n i) (U : ℝ) (hU : 0 ≤ U)
++    (hshare : ∀ i, U * Real.log (q i) ≤ (n i : ℝ) * Real.log g) (hq : ∀ i, 2 ≤ q i)
++    (hK : 0 < K) (hw0 : 0 < w0) (hv0 : 0 < v0) (hθ : 0 < θ)
++    (hF : 0 ≤ F) (hH : 0 < H) (hmin : 0 < wmin)
++    (hwmin : ∀ i, wmin ≤ logWeights q i) (hA' : 0 ≤ A')
++    (selection : InterpolationMatrix.Row K v0 θ (logWeights q) H →
++      InterpolationMatrix.Column w0 (logWeights q) H)
++    (hdet : (selectedMinor K w0 v0 θ F H p q selection).det ≠ 0) :
++    -(1 - U * (A' * (1 - (lowLabelCount K w0 q A' H : ℝ) /
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ)))) +
++      (1 - U) * meanRowWeight K v0 θ q H -
++      (Arithmetic.lcmConstant * F * m / v0 +
++        Arithmetic.lcmConstant * ∑ i, 1 / logWeights q i + (θ / wmin + U / wmin)) ≤
++      Real.log ‖(selectedMinor K w0 v0 θ F H p q selection).det‖ /
++        ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H) := by
++  have hw : ∀ i, 0 < logWeights q i := fun i => ceil_log_weight_pos (hq i)
++  have hM : 0 < (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) := by
++    exact_mod_cast actual_row_card_pos hK hv0 hθ hH hw
++  have hMH : 0 < (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H :=
++    mul_pos hM hH
++  have hclear := selectedMinor_partlySmooth_clearing_bound (F := F) p q g hg c n hqg U hU
++    hshare hq hw0 hH hmin hwmin hA' selection hdet
++  have hrow (ρ : InterpolationMatrix.Row K v0 θ (logWeights q) H) :=
++    Arithmetic.row_log_cost_lower Finset.univ (fun i => ρ.2.1 i.succ) q
++      wmin (H * θ) hmin (fun i _ => hwmin i) (row_weighted_cost_le hv0 hθ hw ρ)
++  have hr := Finset.sum_le_sum (s := Finset.univ) (fun ρ _ => hrow ρ)
++  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hr
++  have hrow' : rowWeightedSum K v0 θ q H -
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H * θ / wmin) ≤
++      rowCost K v0 θ q H := by
++    simpa only [rowWeightedSum, rowCost, logWeights] using hr
++  have hden := mul_le_mul_of_nonneg_left (log_denominator_le (q := q) F v0 H hF hv0 hH hw) hM.le
++  have hcol : columnCost q selection ≤
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H :=
++    selected_column_log_cost_le q hq hw0 selection
++  have hmean : meanRowWeight K v0 θ q H *
++      ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H) =
++      rowWeightedSum K v0 θ q H := by
++    unfold meanRowWeight
++    exact div_mul_cancel₀ _ hMH.ne'
++  have hid : (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H *
++      (A' * (1 - (lowLabelCount K w0 q A' H : ℝ) /
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ))) =
++      A' * H * ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++        lowLabelCount K w0 q A' H) := by
++    field_simp
++  apply (le_div_iff₀ hMH).mpr
++  have hexpand : (-(1 - U * (A' * (1 - (lowLabelCount K w0 q A' H : ℝ) /
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ)))) +
++      (1 - U) * meanRowWeight K v0 θ q H -
++      (Arithmetic.lcmConstant * F * m / v0 +
++        Arithmetic.lcmConstant * ∑ i, 1 / logWeights q i + (θ / wmin + U / wmin))) *
++      ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H) =
++      U * (A' * H * ((Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) -
++        lowLabelCount K w0 q A' H) - rowWeightedSum K v0 θ q H -
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * (H / wmin)) -
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) *
++        (H * (Arithmetic.lcmConstant * F * m / v0 +
++          Arithmetic.lcmConstant * ∑ i, 1 / logWeights q i)) -
++      (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) * H +
++      (rowWeightedSum K v0 θ q H -
++        (Fintype.card (InterpolationMatrix.Row K v0 θ (logWeights q) H) : ℝ) *
++          (H * θ / wmin)) := by
++    rw [← hid, ← hmean]
++    ring
++  rw [hexpand]
++  linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothMain.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothMain.lean
+new file mode 100644
+index 000000000..2fa929d0b
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothMain.lean
+@@ -0,0 +1,305 @@
++import OAI.NumberTheory.PiExponent.SameBase.Main
++import OAI.NumberTheory.PiExponent.SameBase.PartlySmoothArithmetic
++import OAI.NumberTheory.PiExponent.SameBase.PartlySmoothParameters
++
++/-!
++# Partly smooth denominators: approximations of π by fractions `p / (c * g ^ n)`
++
++Fix a base `g ≥ 2` and `0 ≤ δ ≤ 1`. Consider the denominators `q = c * g ^ n` whose cofactor
++satisfies `1 ≤ c ≤ q ^ δ`. For every exponent `ν > 1 + δ`, all such fractions with `q` large
++satisfy `|π - p / q| > q ^ (-ν)`.
++
++* `δ = 0` forces `c = 1`, and the statement is Theorem A (`pi_power_base_lower_bound`); see
++  `powerBaseLowerBound_of_partlySmooth`.
++* `δ = 1` allows every denominator (take `n = 0`), and the statement is the bound for
++  exponents above `2` that OpenAI proved (`OAI.PiExponent.main`); see
++  `allDenominators_of_partlySmooth`.
++
++The proof follows `SameBase/Main.lean`. The hypothesis `c ≤ q ^ δ` says that `g` carries at
++least the share `U = 1 - δ` of `log q`: `n * log g ≥ U * log q`. The arithmetic lower bound of
++`PartlySmoothArithmetic.lean` then has main term
++
++  `-(1 - U * B * (1 - label ratio)) + (1 - U) * meanRowWeight`,
++
++and the term `(1 - U) * meanRowWeight` is kept in the comparison with OpenAI's analytic upper
++bound (`partlySmooth_determinant_bounds_inconsistent`). The interpolation statement and the
++analytic upper bound are used exactly as OpenAI proved them, for exponents above `1`.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++open Filter Topology
++open DeterminantContradiction
++
++/-- The statement for a real `x`: for every base `g ≥ 2`, every `0 ≤ δ ≤ 1` and every exponent
++`ν > 1 + δ`, all fractions `p / (c * g ^ n)` with `1 ≤ c ≤ (c * g ^ n) ^ δ` and `c * g ^ n`
++large are further from `x` than `(c * g ^ n) ^ (-ν)`. -/
++def PartlySmoothLowerBound (x : ℝ) : Prop :=
++  ∀ g : ℕ, 2 ≤ g → ∀ δ ν : ℝ, 0 ≤ δ → δ ≤ 1 → 1 + δ < ν → ∃ Q : ℕ, ∀ c n : ℕ, 1 ≤ c →
++    Q ≤ c * g ^ n → (c : ℝ) ≤ ((c : ℝ) * (g : ℝ) ^ n) ^ δ → ∀ p : ℤ,
++      ((c : ℝ) * (g : ℝ) ^ n) ^ (-ν) < |x - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)|
++
++/-- At `δ = 0` the statement is Theorem A's statement. -/
++theorem powerBaseLowerBound_of_partlySmooth (x : ℝ) (h : PartlySmoothLowerBound x) :
++    PowerBaseLowerBound x := by
++  intro g hg ν hν
++  obtain ⟨Q, hQ⟩ := h g hg 0 ν le_rfl zero_le_one (by linarith)
++  refine ⟨Q, fun n hn p => ?_⟩
++  have hpow : Q ≤ 1 * g ^ n := by
++    rw [one_mul]
++    calc Q ≤ n := hn
++      _ ≤ 2 ^ n := Nat.lt_two_pow_self.le
++      _ ≤ g ^ n := Nat.pow_le_pow_left hg n
++  have h1 := hQ 1 n le_rfl hpow (by simp) p
++  rw [Nat.cast_one, one_mul] at h1
++  exact h1
++
++/-- At `δ = 1` the statement covers every denominator, for exponents above `2`. -/
++theorem allDenominators_of_partlySmooth (x : ℝ) (h : PartlySmoothLowerBound x) :
++    ∀ ν : ℝ, 2 < ν → ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → ∀ p : ℤ,
++      (q : ℝ) ^ (-ν) < |x - (p : ℝ) / (q : ℝ)| := by
++  intro ν hν
++  obtain ⟨Q, hQ⟩ := h 2 le_rfl 1 ν zero_le_one le_rfl (by linarith)
++  refine ⟨max Q 1, fun q hq p => ?_⟩
++  have hq1 : 1 ≤ q := (le_max_right _ _).trans hq
++  have hQq : Q ≤ q * 2 ^ 0 := by
++    rw [pow_zero, mul_one]
++    exact (le_max_left _ _).trans hq
++  have h1 := hQ q 0 hq1 hQq (by simp) p
++  rw [pow_zero, mul_one] at h1
++  exact h1
++
++/-- Comparison of the lower bound for the share `U` with OpenAI's analytic upper bound. Here
++`s` stands for `B * (1 - label ratio)` and `b` for the mean row weight. The lower bound keeps
++the term `(1 - U) * b`. Compare `sameBase_determinant_bounds_inconsistent` (`U = 1`) and
++`determinant_bounds_inconsistent` (`U = 0`). -/
++theorem partlySmooth_determinant_bounds_inconsistent
++    (nu theta x tau b U s ear ean err collision d : ℝ)
++    (hnu : 1 ≤ nu) (hU0 : 0 ≤ U) (hU1 : U ≤ 1) (hs : 0 ≤ s) (hb0 : 0 ≤ b) (hb : b ≤ theta)
++    (htau : tau ≤ U * s + (1 - U) * theta)
++    (hgap : ear + ean + err < nu * (x - theta) - (1 - tau))
++    (hcollision : 1 + ear + ean + err < collision)
++    (hlower : -(1 - U * s) + (1 - U) * b - ear ≤ d)
++    (hupper : d ≤ ean + err + max (-collision) (-nu * (x - b))) : False := by
++  rcases le_total (-collision) (-nu * (x - b)) with h | h
++  · rw [max_eq_right h] at hupper
++    have hkey : 0 ≤ (nu - 1 + U) * (theta - b) := mul_nonneg (by linarith) (by linarith)
++    linarith
++  · rw [max_eq_left h] at hupper
++    have h1 : 0 ≤ U * s := mul_nonneg hU0 hs
++    have h2 : 0 ≤ (1 - U) * b := mul_nonneg (by linarith) hb0
++    linarith
++
++/-- **Eventual form of the lower bound.** For admissible data whose denominators are
++`c * g ^ n` with `g` carrying at least the share `U` of their logarithms, and any `s` below
++`B * (1 - 2 * (m + 1) * K * B ^ m)`, every nonzero full-row minor of large degree satisfies
++the arithmetic lower bound with main term `-(1 - U * s) + (1 - U) * actualMean`. -/
++theorem eventually_partlySmooth_lower_bound {nu : ℝ} (d : FixedData nu) (g : ℕ) (hg : 1 ≤ g)
++    (U : ℝ) (hU : 0 ≤ U)
++    (hshare : ∀ i, ∃ c n : ℕ, d.q i = c * g ^ n ∧
++      U * Real.log (d.q i) ≤ (n : ℝ) * Real.log g) (s : ℝ)
++    (hs : s < (d.base.B : ℝ) *
++      (1 - 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m)) :
++    ∀ᶠ H : ℝ in atTop, ∀ selection : Row d H → Column d H,
++      (actualMinor d H selection).det ≠ 0 →
++      -(1 - U * s) + (1 - U) * actualMean d H - (d.arithmeticError + U / d.wstar) ≤
++        Real.log ‖(actualMinor d H selection).det‖ / ((actualRowCount d H : ℝ) * H) := by
++  choose c n hcn hsh using fun i : Fin d.m => hshare i.val
++  have hK : 0 < d.K := Nat.zero_lt_of_lt d.K_pos
++  have hw0 : (0 : ℚ) < d.w0 := by exact_mod_cast d.w0_pos
++  have hv0 : (0 : ℚ) < d.v0 := by exact_mod_cast d.v0_pos
++  have hθ : (0 : ℚ) < d.base.theta := by exact_mod_cast d.base.theta_pos
++  have hB : (0 : ℚ) < d.base.B := by exact_mod_cast d.base.B_pos
++  have hlim := tendsto_lowLabel_ratio d.K d.w0 d.v0 d.base.theta d.base.B
++    (finiteDenominators d) hK hw0 hv0 hθ hB (finiteDenominators_two_le d)
++  rw [labelRatioLimit_eq d] at hlim
++  have hlim' : Tendsto (fun H : ℝ => (d.base.B : ℝ) *
++      (1 - (lowLabelCount d.K (d.w0 : ℝ) (finiteDenominators d) (d.base.B : ℝ) H : ℝ) /
++        MatrixCounting.rowCount d.K d.v0 d.base.theta (finiteDenominators d) H)) atTop
++      (𝓝 ((d.base.B : ℝ) *
++        (1 - 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m))) :=
++    (hlim.const_sub 1).const_mul _
++  filter_upwards [hlim'.eventually (lt_mem_nhds hs), eventually_gt_atTop (0 : ℝ)]
++    with H hratio hH
++  intro selection hdet
++  have hh := selectedMinor_partlySmooth_arithmetic_lower_bound
++    (finiteNumerators d) (finiteDenominators d) g hg c n hcn U hU hsh
++    (finiteDenominators_two_le d)
++    hK d.w0_pos d.v0_pos d.base.theta_pos d.F0_pos.le hH d.wstar_pos
++    (fun i => by rw [logWeights_eq]; exact d.wstar_lower i) d.base.B_pos.le selection hdet
++  simp only [logWeights_eq] at hh
++  have hcard : (Fintype.card (InterpolationMatrix.Row d.K (d.v0 : ℝ) (d.base.theta : ℝ)
++      (MatrixArithmetic.logWeights (finiteDenominators d)) H) : ℝ) =
++      MatrixCounting.rowCount d.K d.v0 d.base.theta (finiteDenominators d) H := rfl
++  rw [hcard] at hh
++  have hgoal : Real.log ‖(actualMinor d H selection).det‖ / ((actualRowCount d H : ℝ) * H) =
++      Real.log ‖(MatrixArithmetic.selectedMinor d.K (d.w0 : ℝ) (d.v0 : ℝ) (d.base.theta : ℝ)
++        d.F0 H (finiteNumerators d) (finiteDenominators d) selection).det‖ /
++        (MatrixCounting.rowCount d.K d.v0 d.base.theta (finiteDenominators d) H * H) := rfl
++  have hmean : actualMean d H = MatrixArithmetic.meanRowWeight d.K (d.v0 : ℝ)
++      (d.base.theta : ℝ) (finiteDenominators d) H := rfl
++  rw [hgoal, hmean]
++  have hUs := mul_le_mul_of_nonneg_left hratio.le hU
++  unfold AdmissibleParameters.arithmeticError
++  linarith
++
++/-- **Partly smooth denominators.** For every base `g ≥ 2`, every `0 ≤ δ ≤ 1` and every
++exponent `ν > 1 + δ`, all fractions `p / (c * g ^ n)` with `1 ≤ c ≤ (c * g ^ n) ^ δ` and
++`c * g ^ n` large are further from `π` than `(c * g ^ n) ^ (-ν)`. -/
++theorem pi_partly_smooth_lower_bound : PartlySmoothLowerBound Real.pi := by
++  classical
++  intro g hg δ ν hδ0 hδ1 hν
++  by_contra hcon
++  push Not at hcon
++  have hν1 : 1 < ν := by linarith
++  have hνpos : 0 < ν := by linarith
++  have hU0 : 0 ≤ 1 - δ := by linarith
++  have hU1 : 1 - δ ≤ 1 := by linarith
++  obtain ⟨P, γ, hγpos, hγhalf, hτ⟩ := exists_partlySmooth_parameters ν δ hδ0 hν
++  obtain ⟨Q0, hQ0⟩ := exists_nat_gt (Real.exp (8 / γ))
++  -- the assumed approximations have denominators in the family and are large
++  have hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
++      Q ≤ q ∧ ((∃ c n : ℕ, 1 ≤ c ∧ q = c * g ^ n ∧ (c : ℝ) ≤ (q : ℝ) ^ δ) ∧ Q0 ≤ q) ∧
++        |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-ν) := by
++    intro Q
++    obtain ⟨c, n, hc, hQ, hcδ, p, hp⟩ := hcon (max Q Q0)
++    refine ⟨p, c * g ^ n, (le_max_left _ _).trans hQ,
++      ⟨⟨c, n, hc, rfl, ?_⟩, (le_max_right _ _).trans hQ⟩, ?_⟩
++    · rw [Nat.cast_mul, Nat.cast_pow]
++      exact hcδ
++    · rw [Nat.cast_mul, Nat.cast_pow]
++      exact hp
++  obtain ⟨d, hdP, hGood, hlabel⟩ := exists_admissible_parameters_of_base_of_pred ν
++    Arithmetic.lcmConstant collisionConstant P
++    (fun q => (∃ c n : ℕ, 1 ≤ c ∧ q = c * g ^ n ∧ (c : ℝ) ≤ (q : ℝ) ^ δ) ∧ Q0 ≤ q)
++    (γ / 8) (by positivity) hνpos
++    Arithmetic.lcmConstant_pos collisionConstant_pos hbad
++  rw [← hdP] at hτ hlabel
++  have hB1 : (d.base.B : ℝ) < 1 := d.base.B_lt_one
++  have hBpos : 0 < (d.base.B : ℝ) := d.base.B_pos
++  -- the smallest weight is large: `1 / wstar ≤ γ / 8`
++  have hwstar : 1 / d.wstar ≤ γ / 8 := by
++    obtain ⟨i, hi⟩ := d.wstar_attained
++    have hqi : (Q0 : ℝ) ≤ (d.q i.val : ℝ) := by exact_mod_cast (hGood i.val).2
++    have hexp : Real.exp (8 / γ) < (d.q i.val : ℝ) := lt_of_lt_of_le hQ0 hqi
++    have hlog : 8 / γ < Real.log (d.q i.val) := by
++      simpa using Real.log_lt_log (Real.exp_pos _) hexp
++    have hceil : Real.log (d.q i.val) ≤ d.wstar := by
++      rw [hi, d.x_log i.val]
++      exact Nat.le_ceil _
++    have h8 : 8 / γ < d.wstar := lt_of_lt_of_le hlog hceil
++    have h8' : 8 < d.wstar * γ := (div_lt_iff₀ hγpos).mp h8
++    rw [div_le_iff₀ d.wstar_pos]
++    linarith
++  have hwpos : 0 < 1 / d.wstar := one_div_pos.mpr d.wstar_pos
++  -- the rounding loss of the shift cost, `(1 - δ) / wstar`, is at most `γ / 8`
++  have hw' : (1 - δ) / d.wstar ≤ γ / 8 := by
++    have h := mul_le_mul hU1 hwstar hwpos.le zero_le_one
++    rw [one_mul] at h
++    rwa [div_eq_mul_one_div]
++  have hw'0 : 0 ≤ (1 - δ) / d.wstar := div_nonneg hU0 d.wstar_pos.le
++  -- the base `g` carries at least the share `1 - δ` of each `log (d.q i)`
++  have hshare : ∀ i, ∃ c n : ℕ, d.q i = c * g ^ n ∧
++      (1 - δ) * Real.log (d.q i) ≤ (n : ℝ) * Real.log g := by
++    intro i
++    obtain ⟨⟨c, n, hc, hq, hcδ⟩, _⟩ := hGood i
++    refine ⟨c, n, hq, ?_⟩
++    have hcpos : (0 : ℝ) < c := by exact_mod_cast hc
++    have hgpos : (0 : ℝ) < g := by exact_mod_cast (by omega : 0 < g)
++    have hqnat : 0 < d.q i := by
++      rw [hq]
++      exact Nat.mul_pos hc (pow_pos (by omega) n)
++    have hqpos : (0 : ℝ) < (d.q i : ℝ) := by exact_mod_cast hqnat
++    have hlogc : Real.log c ≤ δ * Real.log (d.q i) := by
++      have h := Real.log_le_log hcpos hcδ
++      rwa [Real.log_rpow hqpos] at h
++    have hlogq : Real.log (d.q i) = Real.log c + (n : ℝ) * Real.log g := by
++      rw [hq, Nat.cast_mul, Nat.cast_pow, Real.log_mul hcpos.ne' (pow_pos hgpos n).ne',
++        Real.log_pow]
++    linarith
++  -- the main term: `s` stands for `B * (1 - label ratio)`
++  have hlabel0 : 0 ≤ 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m := by positivity
++  have hs : (d.base.B : ℝ) * (1 - γ / 8) < (d.base.B : ℝ) *
++      (1 - 2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (d.base.B : ℝ) ^ d.m) :=
++    mul_lt_mul_of_pos_left (by linarith) hBpos
++  have hs0 : 0 ≤ (d.base.B : ℝ) * (1 - γ / 8) := mul_nonneg hBpos.le (by linarith)
++  have hUB : (1 - δ) * (d.base.B : ℝ) ≤ 1 := by
++    have h := mul_le_mul hU1 hB1.le hBpos.le zero_le_one
++    rwa [one_mul] at h
++  have hUBγ : (1 - δ) * (d.base.B : ℝ) * (γ / 8) ≤ γ / 8 :=
++    mul_le_of_le_one_left (by positivity) hUB
++  have htau : d.base.tau + (1 - δ) / d.wstar ≤
++      (1 - δ) * ((d.base.B : ℝ) * (1 - γ / 8)) + (1 - (1 - δ)) * (d.base.theta : ℝ) := by
++    rw [hτ]
++    linarith
++  obtain ⟨error, herror, hupper⟩ := LiteralAnalytic.analyticAggregate ν hν1 d
++  have hlower := eventually_partlySmooth_lower_bound d g (by omega) (1 - δ) hU0 hshare
++    ((d.base.B : ℝ) * (1 - γ / 8)) hs
++  -- error bookkeeping
++  have hgap := d.error_sum_lt_gap
++  have hsum : Tendsto (fun H : ℝ =>
++      d.arithmeticError + (1 - δ) / d.wstar + d.analyticError + error H)
++      atTop (𝓝 (d.arithmeticError + (1 - δ) / d.wstar + d.analyticError + 0)) :=
++    tendsto_const_nhds.add herror
++  have hsmall : ∀ᶠ H : ℝ in atTop,
++      d.arithmeticError + (1 - δ) / d.wstar + d.analyticError + error H <
++        ν * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
++          (1 - (d.base.tau + (1 - δ) / d.wstar)) :=
++    hsum.eventually (Iio_mem_nhds (by linarith))
++  have herr_half : d.arithmeticError + d.analyticError < 1 / 2 := by
++    rw [d.error_sum_eq]
++    have h1 := d.initial_margin
++    have h2 := d.dimension_margin
++    have h3 := d.weight_margin
++    have h4 := d.epsilon_le_half
++    linarith
++  have hc2 : 2 < collisionLimit d := d.collision_margin
++  have hdiff : Tendsto (fun H : ℝ => collisionRate d H -
++      (1 + (d.arithmeticError + (1 - δ) / d.wstar) + d.analyticError + error H)) atTop
++      (𝓝 (collisionLimit d -
++        (1 + (d.arithmeticError + (1 - δ) / d.wstar) + d.analyticError + 0))) :=
++    (tendsto_collisionRate d).sub (tendsto_const_nhds.add herror)
++  have hlarge : ∀ᶠ H : ℝ in atTop, 0 < collisionRate d H -
++      (1 + (d.arithmeticError + (1 - δ) / d.wstar) + d.analyticError + error H) :=
++    hdiff.eventually (Ioi_mem_nhds (by linarith))
++  have hcontradiction : ∀ᶠ H : ℝ in atTop,
++      Function.Surjective (actualMatrix d H).mulVecLin → False := by
++    filter_upwards [hsmall, hlarge, hupper, hlower, eventually_gt_atTop (0 : ℝ)]
++      with H hsmall hlarge hupper hlower hH
++    intro hsurj
++    obtain ⟨selection, _hselection, hdet⟩ :=
++      InterpolationMatrix.exists_full_row_minor_of_surjective (actualMatrix d H) hsurj
++    have hdet' : (actualMinor d H selection).det ≠ 0 := hdet
++    have hb := actualMean_bounds d H hH
++    exact partlySmooth_determinant_bounds_inconsistent ν d.base.theta
++      ((d.base.A : ℝ) * (1 - d.base.eta)) (d.base.tau + (1 - δ) / d.wstar) (actualMean d H)
++      (1 - δ) ((d.base.B : ℝ) * (1 - γ / 8))
++      (d.arithmeticError + (1 - δ) / d.wstar) d.analyticError (error H) (collisionRate d H)
++      (Real.log ‖(actualMinor d H selection).det‖ / ((actualRowCount d H : ℝ) * H))
++      hν1.le hU0 hU1 hs0 hb.1 hb.2 htau hsmall (by linarith) (hlower selection hdet')
++      (hupper selection hdet')
++  obtain ⟨L, hL⟩ := Filter.eventually_atTop.mp hcontradiction
++  obtain ⟨H, hLH, hsurj⟩ := AdmissibleMatrixInterpolation.globalInterpolation ν hν1 d L
++  exact hL H hLH hsurj
++
++/-- The statement for `π`, written out in Mathlib terms only. For a base `g ≥ 2`, a number
++`0 ≤ δ ≤ 1` and an exponent `ν > 1 + δ`, every fraction `p / (c * g ^ n)` whose cofactor
++satisfies `1 ≤ c ≤ (c * g ^ n) ^ δ` and whose denominator is at least `Q` is further from `π`
++than `(c * g ^ n) ^ (-ν)`. -/
++theorem partly_smooth_main :
++  ∀ g : ℕ, 2 ≤ g → ∀ δ ν : ℝ, 0 ≤ δ → δ ≤ 1 → 1 + δ < ν → ∃ Q : ℕ, ∀ c n : ℕ, 1 ≤ c →
++    Q ≤ c * g ^ n → (c : ℝ) ≤ ((c : ℝ) * (g : ℝ) ^ n) ^ δ → ∀ p : ℤ,
++      ((c : ℝ) * (g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)| :=
++  pi_partly_smooth_lower_bound
++
++end SameBase
++
++end PiExponent
++
++end OAI
+diff --git a/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothParameters.lean b/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothParameters.lean
+new file mode 100644
+index 000000000..5e1d39d3e
+--- /dev/null
++++ b/lean/OAI/NumberTheory/PiExponent/SameBase/PartlySmoothParameters.lean
+@@ -0,0 +1,124 @@
++import OAI.NumberTheory.PiExponent.Approximation.Parameters
++
++/-!
++# Base parameters for partly smooth denominators
++
++In the partly smooth argument the denominators are `q = c * g ^ n` with `c ≤ q ^ δ`, so the
++base `g` carries at least the share `1 - δ` of `log q`. The arithmetic lower bound then has
++main term close to `-(1 - ((1 - δ) * B + δ * θ))`, and the gap condition of `Parameters ν` can
++be met for every `ν > 1 + δ`.
++
++The rational parameters are those of Lemma E (`SameBaseParameters.lean`): for a small rational
++`t > 0`,
++
++  `θ = 1 - t`, `C = 1 + t / 2`, `B = 1 - t / 2 - t ^ 2`, `A = 1 - t / 2 - 2 * t ^ 2`.
++
++Then
++
++  `ν * (A - θ) - (1 - (1 - δ) * B - δ * θ) = t * ((ν - 1 - δ) / 2 - (2 * ν + 1 - δ) * t)`,
++
++which is positive for small `t`. Only `eta` and `tau` are chosen differently from Lemma E.
++
++This file is an addition to OpenAI's library made on a local branch.
++-/
++
++namespace OAI
++
++namespace PiExponent
++
++namespace SameBase
++
++/-- Base parameters for the share `1 - δ`. For `δ ≥ 0` and `ν > 1 + δ` there are base
++parameters whose `tau` is `(1 - δ) * B + δ * θ - γ / 2` for some `0 < γ ≤ 1 / 2`. The gap
++conditions of `Parameters ν` then hold with room `γ / 2`. The main theorem uses this for
++`δ ≤ 1` only. -/
++theorem exists_partlySmooth_parameters (ν δ : ℝ) (hδ0 : 0 ≤ δ) (hν : 1 + δ < ν) :
++    ∃ (P : Parameters ν) (γ : ℝ), 0 < γ ∧ γ ≤ 1 / 2 ∧
++      P.tau = (1 - δ) * (P.B : ℝ) + δ * (P.theta : ℝ) - γ / 2 := by
++  have hνpos : 0 < ν := by linarith
++  have hden0 : 0 < 2 * (2 * ν + 1 - δ) := by linarith
++  have hbound : (0 : ℝ) < min (1 / 4) ((ν - 1 - δ) / (2 * (2 * ν + 1 - δ))) :=
++    lt_min (by norm_num) (div_pos (by linarith) hden0)
++  obtain ⟨t, htpos, htlt⟩ := exists_rat_btwn hbound
++  have ht4 : (t : ℝ) < 1 / 4 := lt_of_lt_of_le htlt (min_le_left _ _)
++  have htν : (t : ℝ) < (ν - 1 - δ) / (2 * (2 * ν + 1 - δ)) :=
++    lt_of_lt_of_le htlt (min_le_right _ _)
++  have htν' : (t : ℝ) * (2 * (2 * ν + 1 - δ)) < ν - 1 - δ := (lt_div_iff₀ hden0).mp htν
++  have ht2 : (0 : ℝ) < (t : ℝ) ^ 2 := by positivity
++  have ht3 : (0 : ℝ) < (t : ℝ) ^ 3 := by positivity
++  let theta : ℚ := 1 - t
++  let C : ℚ := 1 + t / 2
++  let B : ℚ := 1 - t / 2 - t ^ 2
++  let A : ℚ := 1 - t / 2 - 2 * t ^ 2
++  have hθ : (theta : ℝ) = 1 - t := by
++    simp only [theta]
++    push_cast
++    ring
++  have hC : (C : ℝ) = 1 + t / 2 := by
++    simp only [C]
++    push_cast
++    ring
++  have hB : (B : ℝ) = 1 - t / 2 - t ^ 2 := by
++    simp only [B]
++    push_cast
++    ring
++  have hA : (A : ℝ) = 1 - t / 2 - 2 * t ^ 2 := by
++    simp only [A]
++    push_cast
++    ring
++  have hθpos : 0 < (theta : ℝ) := by rw [hθ]; linarith
++  have hθA : (theta : ℝ) < A := by rw [hθ, hA]; nlinarith
++  have hAB : (A : ℝ) < B := by rw [hA, hB]; linarith
++  have hB1 : (B : ℝ) < 1 := by rw [hB]; linarith
++  have hC1 : 1 < (C : ℝ) := by rw [hC]; linarith
++  have hBC : (B : ℝ) < 1 / C := by
++    rw [lt_div_iff₀ (by linarith), hB, hC]
++    nlinarith
++  have hBCθ : (B : ℝ) < (C : ℝ) * theta := by rw [hB, hC, hθ]; nlinarith
++  have hCθ1 : (C : ℝ) * theta < 1 := by rw [hC, hθ]; nlinarith
++  have hApos : 0 < (A : ℝ) := lt_trans hθpos hθA
++  -- the gap at `eta = 0`, measured against `(1 - δ) * B + δ * θ`
++  have hg0 : 0 < ν * ((A : ℝ) - theta) - (1 - ((1 - δ) * B + δ * theta)) := by
++    have hprod := mul_pos htpos (sub_pos.mpr htν')
++    have hexp : ν * ((A : ℝ) - theta) - (1 - ((1 - δ) * B + δ * theta)) =
++        (t : ℝ) * (ν - 1 - δ - (t : ℝ) * (2 * (2 * ν + 1 - δ))) / 2 := by
++      rw [hA, hB, hθ]
++      ring
++    rw [hexp]
++    positivity
++  -- choose `eta` so that half of that gap survives
++  have hden : 0 < 2 * ν * (A : ℝ) := by positivity
++  let eta : ℝ := min (1 / 2)
++    ((ν * ((A : ℝ) - theta) - (1 - ((1 - δ) * B + δ * theta))) / (2 * ν * A))
++  have hηpos : 0 < eta := lt_min (by norm_num) (div_pos hg0 hden)
++  have hη1 : eta < 1 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
++  have hηle : eta * (2 * ν * (A : ℝ)) ≤
++      ν * ((A : ℝ) - theta) - (1 - ((1 - δ) * B + δ * theta)) :=
++    (le_div_iff₀ hden).mp (min_le_right _ _)
++  have hsplit : ν * ((A : ℝ) * (1 - eta) - theta) - (1 - ((1 - δ) * B + δ * theta)) =
++      ν * ((A : ℝ) - theta) - (1 - ((1 - δ) * B + δ * theta)) - eta * (2 * ν * (A : ℝ)) / 2 := by
++    ring
++  have hGpos : 0 < ν * ((A : ℝ) * (1 - eta) - theta) - (1 - ((1 - δ) * B + δ * theta)) := by
++    rw [hsplit]
++    linarith
++  have hGle : ν * ((A : ℝ) * (1 - eta) - theta) - (1 - ((1 - δ) * B + δ * theta)) ≤
++      ν * ((A : ℝ) - theta) - (1 - ((1 - δ) * B + δ * theta)) := by
++    rw [hsplit]
++    have : 0 < eta * (2 * ν * (A : ℝ)) := mul_pos hηpos hden
++    linarith
++  let γ : ℝ :=
++    min (ν * ((A : ℝ) * (1 - eta) - theta) - (1 - ((1 - δ) * B + δ * theta))) (1 / 2)
++  have hγpos : 0 < γ := lt_min hGpos (by norm_num)
++  have hγG : γ ≤ ν * ((A : ℝ) * (1 - eta) - theta) - (1 - ((1 - δ) * B + δ * theta)) :=
++    min_le_left _ _
++  have hγhalf : γ ≤ 1 / 2 := min_le_right _ _
++  refine ⟨⟨theta, A, B, C, eta, (1 - δ) * (B : ℝ) + δ * (theta : ℝ) - γ / 2, hθpos, hθA, hAB,
++    hB1, ?_, hC1, hBC, hBCθ, hCθ1, hηpos, hη1, ?_⟩, γ, hγpos, hγhalf, rfl⟩
++  · linarith
++  · linarith
++
++end SameBase
++
++end PiExponent
++
++end OAI
+-- 
+2.50.1 (Apple Git-155)
+

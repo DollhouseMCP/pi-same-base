@@ -1,0 +1,33 @@
+OAI.PiExponent.SameBase.partly_smooth_main : ∀ (g : ℕ),
+  2 ≤ g →
+    ∀ (δ ν : ℝ),
+      0 ≤ δ →
+        δ ≤ 1 →
+          1 + δ < ν →
+            ∃ Q,
+              ∀ (c n : ℕ),
+                1 ≤ c →
+                  Q ≤ c * g ^ n →
+                    ↑c ≤ (↑c * ↑g ^ n) ^ δ → ∀ (p : ℤ), (↑c * ↑g ^ n) ^ (-ν) < |Real.pi - ↑p / (↑c * ↑g ^ n)|
+'OAI.PiExponent.SameBase.partly_smooth_main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.pi_partly_smooth_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.eventually_partlySmooth_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.partlySmooth_determinant_bounds_inconsistent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OAI.PiExponent.SameBase.exists_partlySmooth_parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.selectedMinor_partlySmooth_arithmetic_lower_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OAI.PiExponent.SameBase.selectedMinor_partlySmooth_clearing_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OAI.PiExponent.SameBase.cleared_selectedMinor_expansion_of_factor' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OAI.PiExponent.SameBase.shift_log_cost_lower_of_share' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.powerBaseLowerBound_of_partlySmooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.allDenominators_of_partlySmooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.SameBase.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OAI.PiExponent.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0

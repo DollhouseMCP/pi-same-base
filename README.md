@@ -103,7 +103,26 @@ theorem OAI.PiExponent.SameBase.mixed_radix_main :
 
 **Verification status (same as the earlier follow-ups):** `lake build OAI.NumberTheory.PiExponent.SameBase.MixedRadixMain` succeeded on macOS, and `checks/MixedRadixChecks.lean` reports only `[propext, Classical.choice, Quot.sound]` with zero `sorry`. It has **not** been run through Comparator and was not part of the zero-cache rebuild. It is supplied as `mixed-radix.patch`, one commit (`eebcb4444`) on top of `b3455fba6`.
 
-A paper-and-pencil check of the next candidate (denominators $c \cdot g^n$ with $c \le q^\delta$, threshold $1 + \delta$) is in [`docs/partly-smooth-proof-check.md`](docs/partly-smooth-proof-check.md). It is a hand check, not a Lean result.
+### Fourth follow-up (5 December 2026): partly smooth denominators, threshold $1 + \delta$
+
+A further Lean theorem, `OAI.PiExponent.SameBase.partly_smooth_main`. Unlike the first three follow-ups it is **not** deduced from the main theorem's statement: it goes back into the determinant argument. It changes no existing file.
+
+```lean
+theorem OAI.PiExponent.SameBase.partly_smooth_main :
+  ∀ g : ℕ, 2 ≤ g → ∀ δ ν : ℝ, 0 ≤ δ → δ ≤ 1 → 1 + δ < ν → ∃ Q : ℕ, ∀ c n : ℕ, 1 ≤ c →
+    Q ≤ c * g ^ n → (c : ℝ) ≤ ((c : ℝ) * (g : ℝ) ^ n) ^ δ → ∀ p : ℤ,
+      ((c : ℝ) * (g : ℝ) ^ n) ^ (-ν) < |Real.pi - (p : ℝ) / ((c : ℝ) * (g : ℝ) ^ n)|
+```
+
+- **Setting:** a base $g \ge 2$, a number $0 \le \delta \le 1$, and denominators $q = c \cdot g^n$ whose cofactor satisfies $1 \le c \le q^\delta$. The cofactor may grow with $q$.
+- **Statement:** for every $\nu > 1 + \delta$ and all large such $q$, $|\pi - p/q| > q^{-\nu}$ for every integer $p$.
+- **$\delta = 0$:** forces $c = 1$. This is Part 1 of the main theorem (checked in Lean: `powerBaseLowerBound_of_partlySmooth`).
+- **$\delta = 1$:** allows every denominator. This is OpenAI's bound for exponents above 2 (checked in Lean: `allDenominators_of_partlySmooth`).
+- **Sharpness:** the exponent $1 + \delta$ cannot be lowered, by Dirichlet's theorem. That part is in the paper (Proposition 1.8) and is not formalized.
+
+**How it is proved:** the hypothesis $c \le q^\delta$ says that $g$ carries at least the share $1 - \delta$ of $\log q$. The divisibility bound of Lemma C is used with that share, and the leftover multiple of the mean row weight is kept through the comparison with OpenAI's analytic upper bound. The paper's Section 4.4 has the proof; [`docs/partly-smooth-proof-check.md`](docs/partly-smooth-proof-check.md) is the earlier hand check that the Lean proof follows.
+
+**Verification status (same as the earlier follow-ups, and it matters more here):** `lake build OAI.NumberTheory.PiExponent.SameBase.PartlySmoothMain` succeeded on macOS, and `checks/PartlySmoothChecks.lean` reports only `[propext, Classical.choice, Quot.sound]` with zero `sorry`. It has **not** been run through Comparator and was not part of the zero-cache rebuild. No mathematician has reviewed it. It rests on OpenAI's unrefereed proof in the same way the main theorem does. It is supplied as `partly-smooth.patch`, one commit (`2aa21de7a`) on top of `eebcb4444`.
 
 What might be proved next, and what cannot, is mapped in [`docs/next-provable-extensions.md`](docs/next-provable-extensions.md).
 
@@ -179,9 +198,19 @@ lake build OAI.NumberTheory.PiExponent.SameBase.MixedRadixMain
 lake env lean ../../checks/MixedRadixChecks.lean
 ```
 
+To also build the partly smooth follow-up, apply the fifth patch (`partly-smooth.patch`, `44,803` bytes, SHA-256 `de0b8101246d797df9e300d8ab32e9f5abd05f4b26463dfee0a666831a0636ec`) on top of the fourth. It reproduces commit `2aa21de7a` (tree `83575067cdb462a7464433e1dbfacff2c27d1bae`):
+
+```sh
+cd ..                       # back to the openai-math root
+git apply ../partly-smooth.patch
+cd lean
+lake build OAI.NumberTheory.PiExponent.SameBase.PartlySmoothMain
+lake env lean ../../checks/PartlySmoothChecks.lean
+```
+
 ### 2. Replay OpenAI's Linux Comparator (with positive & negative controls)
 
-This replay covers `same-base.patch` only. The three follow-ups have no Comparator challenge yet.
+This replay covers `same-base.patch` only. The four follow-ups have no Comparator challenge yet.
 
 From the root of this repository (~40 minutes total, including Docker image build and Mathlib cache fetch):
 
@@ -213,8 +242,9 @@ Expected outcomes:
 | [`periodic-blocks.patch`](periodic-blocks.patch) | Follow-up 1-commit git patch over `62252c6d5`: 2 new files, `SameBase/PeriodicBlocks.lean` (311 lines) and `SameBase/PeriodicBlocksMain.lean` (53 lines); no existing file modified |
 | [`s-units.patch`](s-units.patch) | Second follow-up 1-commit git patch over `07459f2f0`: 2 new files, `SameBase/SUnits.lean` (298 lines) and `SameBase/SUnitsMain.lean` (46 lines); no existing file modified |
 | [`mixed-radix.patch`](mixed-radix.patch) | Third follow-up 1-commit git patch over `b3455fba6`: 2 new files, `SameBase/MixedRadix.lean` (286 lines) and `SameBase/MixedRadixMain.lean` (42 lines); no existing file modified |
-| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`), plus the follow-ups' macOS build and axiom-check logs (`periodic-blocks-build.log`, `periodic-blocks-checks.log`, `s-units-build.log`, `s-units-checks.log`, `mixed-radix-build.log`, `mixed-radix-checks.log`) |
-| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`, `PeriodicBlocksChecks.lean`, `SUnitsChecks.lean`, `MixedRadixChecks.lean`) and Python numerical/parameter checks, including `partly_smooth_arithmetic.py` for the proof-check memo |
+| [`partly-smooth.patch`](partly-smooth.patch) | Fourth follow-up 1-commit git patch over `eebcb4444`: 3 new files, `SameBase/PartlySmoothArithmetic.lean` (360 lines), `SameBase/PartlySmoothParameters.lean` (124 lines) and `SameBase/PartlySmoothMain.lean` (305 lines); no existing file modified |
+| [`evidence/`](evidence/) | Verbatim axiom-check and Linux Comparator replay logs (`final-checks.log`, `phase3-checks.log`, `comparator-sandbox-test.log`, `comparator-prepare.log`, `comparator-run.log`), plus the follow-ups' macOS build and axiom-check logs (`periodic-blocks-build.log`, `periodic-blocks-checks.log`, `s-units-build.log`, `s-units-checks.log`, `mixed-radix-build.log`, `mixed-radix-checks.log`, `partly-smooth-build.log`, `partly-smooth-checks.log`) |
+| [`checks/`](checks/) | Lean axiom/statement checks (`FinalChecks.lean`, `Phase3Checks.lean`, `Phase4Checks.lean`, `PrintAxioms.lean`, `PeriodicBlocksChecks.lean`, `SUnitsChecks.lean`, `MixedRadixChecks.lean`, `PartlySmoothChecks.lean`) and Python numerical/parameter checks, including `partly_smooth_arithmetic.py` for the proof-check memo |
 | [`docs/next-provable-extensions.md`](docs/next-provable-extensions.md) | Planning note: which further extensions look provable, which are heuristic candidates, and which are barriers. Not a result |
 | [`docs/partly-smooth-proof-check.md`](docs/partly-smooth-proof-check.md) | Paper-and-pencil proof check of the threshold $1 + \delta$ for denominators $c \cdot g^n$ with $c \le q^\delta$. A hand check, not formalized |
 | [`comparator/`](comparator/) | Reproducible Docker + `landrun` Comparator harness and negative control (`PiSameBaseNegativeControl.{lean,json}`) |

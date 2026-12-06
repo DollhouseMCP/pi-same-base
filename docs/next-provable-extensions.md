@@ -1,11 +1,11 @@
 # What can be proved next, and what cannot
 
 Written 5 December 2026, after the finite S-unit corollary was formalized. Revised the same
-day after a second-model audit of this note, and again after item 2.3 was formalized and
-item 3.1 was checked on paper.
+day after a second-model audit of this note, again after item 2.3 was formalized and
+item 3.1 was checked on paper, and again after item 3.1 was formalized.
 
 This is a planning note, not a result. Section 1 lists what Lean has checked. Everything in
-sections 2 to 4 is unproved. Each item carries a confidence label:
+sections 2 to 4 is unproved, except the items marked formalized (2.3 and 3.1). Each item carries a confidence label:
 
 - **Hand-checked**: I derived it from the proved statements and checked the arithmetic.
   It is not formalized.
@@ -25,6 +25,7 @@ Every row holds for all sufficiently large n (or q). The thresholds are not expl
 | Denominators with prime factors in a fixed finite set S, all sufficiently large q | `s_units_main` | `feat/s-units-extension` |
 | Denominators gᵃ·hᵇ, independent exponents, all sufficiently large gᵃ·hᵇ | `s_units_main` | `feat/s-units-extension` |
 | Mixed-radix expansions with bases 2 ≤ bᵢ ≤ B: runs of 0 or of the top digit starting after position n are o(n), uniformly in the sequence of bases | `mixed_radix_main` | `feat/mixed-radix-and-partly-smooth` |
+| Partly smooth denominators c·gⁿ with 1 ≤ c ≤ q^δ, 0 ≤ δ ≤ 1: for every ν > 1 + δ, `\|π − p/q\| > q^(−ν)` for all sufficiently large q (item 3.1) | `partly_smooth_main` | `feat/partly-smooth-lean` |
 
 Which real numbers the corollaries cover:
 
@@ -57,17 +58,20 @@ three follow-ups has a Comparator run.
 
 ## 3. Candidates that need new work inside the determinant argument
 
-None of these is proved. The 5 December audit read them. Its corrections are folded in
+Item 3.1 is now formalized (section 1). None of the others is proved. The 5 December audit
+read them. Its corrections are folded in
 below and marked as the audit's where I have not redone them.
 
-### 3.1 Partly smooth denominators: threshold 1 + δ (**hand-checked**)
+### 3.1 Partly smooth denominators: threshold 1 + δ (**formalized**, see section 1)
 
 **Update.** A full paper-and-pencil check is in `docs/partly-smooth-proof-check.md`. Its
 verdict: the argument closes. The share bound U ≥ 1 − δ is exact for every denominator in
 the family, so no compactness step is needed. Status, in four separate parts: a paper proof
 exists (the memo); two model reviews read it and reported no error in the argument; it is
-not formalized in Lean; no mathematician has reviewed it. The bullets below are the
-earlier sketch.
+now formalized in Lean as `partly_smooth_main` (a local build, with no Comparator run and
+no audit of the Lean yet); no mathematician has reviewed it. Unlike the rows above it in
+section 1, it is not deduced from Theorem A's statement: it uses the determinant argument
+again. The bullets below are the earlier sketch.
 
 **Candidate statement.** Fix g ≥ 2 and δ in [0, 1]. For denominators `q = c·gⁿ` with
 `1 ≤ c ≤ q^δ`, and every ν > 1 + δ, `|π − p/q| > q^(−ν)` for all large q.
@@ -95,8 +99,8 @@ earlier sketch.
   not redone that computation.
 - **What was missing, and what still is.** A comparison lemma that keeps `(1 − U)·b̄`, a
   parameter lemma, and the comparison with all error terms are now written out in the
-  memo. What is still missing is the Lean formalization and review by a mathematician.
-  Until then the candidate is not to be cited as proved.
+  memo, and the statement is formalized. What is still missing is a Comparator run, an
+  audit of the Lean files, and review by a mathematician.
 - **Consequence if true.** A block w of length k proportional to n, repeated 2 + η times,
   would be excluded. For two copies `ww`, when the fraction does not cancel, the
   asymptotic exponent 1 + k/(n+k) equals the threshold 1 + δ of their own family, so
@@ -196,8 +200,10 @@ audit confirmed that this theorem applies here.
 
 ## 6. Suggested order
 
-1. Item 2.5, so the three follow-ups have the same standing as `main`.
-2. An independent audit of `docs/partly-smooth-proof-check.md`, then item 3.1 in Lean.
-3. Item 3.2 after 3.1, since both need the same parameter layer opened.
+1. Item 2.5, so the four follow-ups have the same standing as `main`. It matters most for
+   item 3.1, which enters the determinant argument.
+2. An independent audit of the Lean files for item 3.1.
+3. Item 3.2 after that, since both use the same parameter layer.
 
-Done since the first version: item 2.3 (formalized) and the paper check of item 3.1.
+Done since the first version: item 2.3 (formalized), and item 3.1 (paper check, second-model
+audit of the paper check, then formalized).
