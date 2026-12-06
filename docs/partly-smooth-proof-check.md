@@ -45,7 +45,9 @@ c ≤ q^δ, and every integer p:
 ```
 
 - δ = 0 forces c = 1. This is Theorem A.
-- δ = 1 allows every q (take n = 0). This is μ(π) = 2.
+- δ = 1 allows every q (take n = 0). This is the lower bound for every exponent ν > 2,
+  that is, the half μ(π) ≤ 2 of OpenAI's result. The equality μ(π) = 2 also needs
+  μ(π) ≥ 2, which is Dirichlet's theorem and is not part of this claim.
 - The multiplier c is not fixed. It may grow with q, up to q^δ. That is what is new
   compared with Corollary 1.4, where c is fixed.
 

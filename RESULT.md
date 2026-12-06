@@ -3,7 +3,7 @@
 Run on 2 December 2026 by the local Claude Code session. This is the Phase 9 report asked
 for in `HANDOFF.md`, covering Phases 5 to 8 and the state of the whole project.
 
-All Lean work is on the `same-base` branch of [`mickdarling/math`](https://github.com/mickdarling/math/tree/same-base) (4 commits over `openai/math@3344da599`).
+The Lean work for the main theorem is on the `same-base` branch of [`mickdarling/math`](https://github.com/mickdarling/math/tree/same-base) (4 commits over `openai/math@3344da599`). The four follow-ups added later are one commit each on top of it, on local branches named in their sections below, and are supplied here as patches.
 
 ## What is proved
 
@@ -550,7 +550,7 @@ analytic upper bound exactly as Theorem A does.
 
 | Step | Theorem | Content |
 |---|---|---|
-| Share | (inside `pi_partly_smooth_lower_bound`) | c ≤ q^δ gives n·log g ≥ (1 − δ)·log q |
+| Share | no separate theorem; a step inside `pi_partly_smooth_lower_bound` | c ≤ q^δ gives n·log g ≥ (1 − δ)·log q |
 | Shift cost | `shift_log_cost_lower_of_share` | The power of g attached to a shift is at least U times the shifted weight, up to rounding |
 | Expansion | `cleared_selectedMinor_expansion_of_factor` | With q = c·gⁿ, the cofactor ∏ cᵢ^kᵢ goes into the Gaussian-integer coefficient |
 | Clearing bound | `selectedMinor_partlySmooth_clearing_bound` | Lemma C's counting term, multiplied by U |
@@ -561,9 +561,14 @@ analytic upper bound exactly as Theorem A does.
 | Theorem | `pi_partly_smooth_lower_bound` | The contradiction argument |
 | δ = 0 and δ = 1 | `powerBaseLowerBound_of_partlySmooth`, `allDenominators_of_partlySmooth` | The two end cases |
 
-Here U = 1 − δ, b̄ is the mean row weight, and M is the number of rows. The first four
-theorems are in `SameBase/PartlySmoothArithmetic.lean`, the parameter lemma in
-`SameBase/PartlySmoothParameters.lean`, the rest in `SameBase/PartlySmoothMain.lean`.
+Here U = 1 − δ, b̄ is the mean row weight, and M is the number of rows. Where the
+declarations are:
+
+- `SameBase/PartlySmoothArithmetic.lean`: the four rows from "Shift cost" to "Finite
+  form".
+- `SameBase/PartlySmoothParameters.lean`: the row "Parameters".
+- `SameBase/PartlySmoothMain.lean`: the rows from "Eventual form" to the end. The first
+  row, "Share", is a step inside the proof of `pi_partly_smooth_lower_bound` in this file.
 
 ### Files and commit
 
@@ -595,7 +600,11 @@ Check file: `checks/PartlySmoothChecks.lean`. Logs: `evidence/partly-smooth-buil
 - **No Comparator run**, no from-scratch rebuild, no independent replay and no human
   review. This follow-up is the only one that enters the determinant argument, so these
   gaps matter more here than for the first three.
-- **No audit of the Lean yet.** A second model audited the paper proof in the memo, not
-  these Lean files.
+- **One audit, no Comparator.** On 6 December 2026 a second model type-checked the three
+  files and the check file from source against the existing build cache, compared the
+  axiom output with the archived log, replayed the five patches to the commit's tree, and
+  read the paper's proof against the Lean. It found no error in the Lean or the
+  mathematics and asked for corrections to the citation pin, the CI script and the notes,
+  which are applied. It ran no Comparator and no from-scratch build.
 - **Not formalized:** the sharpness of 1 + δ, and any statement about digits. The memo's
   section 10 lists consequences for long repeated blocks; none of them is a Lean result.

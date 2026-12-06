@@ -51,10 +51,10 @@ subject to the scope corrections now made in items 2.1 and 2.3.
 | 2.2 | **Digits of hᵇ·π, uniformly in b.** A run of 0 or g−1 in the base-g digits of hᵇ·π after position a has length at most ε·(a + b·log_g h), once a + b is large | gᵃ·hᵇ bound | Small |
 | 2.3 | **Done: formalized as `mixed_radix_main`.** **Mixed-radix expansions.** Take integer bases b₁, b₂, … with 2 ≤ bᵢ ≤ B for a fixed B. Put qₙ = b₁⋯bₙ and let the n-th digit of x ≥ 0 be ⌊x·qₙ⌋ mod bₙ. For x = π, a run of the digit 0, or of the top digit bᵢ − 1, starting after position n has length o(n) | S-unit bound: every prime factor of qₙ is at most B, and 2ⁿ ≤ qₙ ≤ Bⁿ. A run of length L gains a factor of at least 2^L | Medium |
 | 2.4 | **Agreement with a fixed rational.** For each fixed rational number ρ and each ε > 0, and for all sufficiently large n, the digits of π in positions n+1 … n+⌈εn⌉ do not copy any stretch of the digits of ρ | Block bound, after deleting the fixed preperiod of ρ | Small |
-| 2.5 | **Comparator challenges** for `periodic_blocks_main` and `s_units_main`, a from-scratch rebuild, and an independent replay | Verification work, not mathematics | Medium |
+| 2.5 | **Comparator challenges** for the four follow-ups (`periodic_blocks_main`, `s_units_main`, `mixed_radix_main`, `partly_smooth_main`), a from-scratch rebuild, and an independent replay | Verification work, not mathematics | Medium |
 
 Item 2.3 is now formalized (section 1). Of the rest, item 2.5 matters most: none of the
-three follow-ups has a Comparator run.
+four follow-ups has a Comparator run.
 
 ## 3. Candidates that need new work inside the determinant argument
 
@@ -68,15 +68,22 @@ below and marked as the audit's where I have not redone them.
 verdict: the argument closes. The share bound U ≥ 1 − δ is exact for every denominator in
 the family, so no compactness step is needed. Status, in four separate parts: a paper proof
 exists (the memo); two model reviews read it and reported no error in the argument; it is
-now formalized in Lean as `partly_smooth_main` (a local build, with no Comparator run and
-no audit of the Lean yet); no mathematician has reviewed it. Unlike the rows above it in
+now formalized in Lean as `partly_smooth_main` (a local build with no Comparator run; a
+second model type-checked the three files and read them on 6 December 2026); no
+mathematician has reviewed it. Unlike the rows above it in
 section 1, it is not deduced from Theorem A's statement: it uses the determinant argument
 again. The bullets below are the earlier sketch.
 
-**Candidate statement.** Fix g ≥ 2 and δ in [0, 1]. For denominators `q = c·gⁿ` with
-`1 ≤ c ≤ q^δ`, and every ν > 1 + δ, `|π − p/q| > q^(−ν)` for all large q.
+**Statement (now `partly_smooth_main`).** Fix g ≥ 2 and δ in [0, 1]. For denominators
+`q = c·gⁿ` with `1 ≤ c ≤ q^δ`, and every ν > 1 + δ, `|π − p/q| > q^(−ν)` for all large q.
 
-- At δ = 0 this is Theorem A. At δ = 1 it is OpenAI's μ(π) = 2.
+- At δ = 0 this is Theorem A. At δ = 1 it is the lower bound for every exponent ν > 2
+  and all denominators, that is, the half μ(π) ≤ 2 of OpenAI's result
+  (`allDenominators_of_partlySmooth`). It is not the equality μ(π) = 2, whose other half
+  is Dirichlet's theorem.
+- **Formalized:** the statement and the two end cases. **Not formalized:** the sharpness
+  in the next two bullets, and the consequence for repeated blocks at the end of this
+  item.
 - **Sharpness for 0 ≤ δ < 1, for each n separately.** Put X = gⁿ and Y = X^(δ/(1−δ)). The
   condition `c ≤ (cX)^δ` is the same as `c ≤ Y`. Dirichlet's theorem with M = ⌊Y⌋ gives
   some 1 ≤ c ≤ M with `‖cXπ‖ ≤ 1/(M+1) < 1/Y ≤ (cX)^(−δ)`. That is
@@ -99,18 +106,18 @@ again. The bullets below are the earlier sketch.
   not redone that computation.
 - **What was missing, and what still is.** A comparison lemma that keeps `(1 − U)·b̄`, a
   parameter lemma, and the comparison with all error terms are now written out in the
-  memo, and the statement is formalized. What is still missing is a Comparator run, an
-  audit of the Lean files, and review by a mathematician.
-- **Consequence if true.** A block w of length k proportional to n, repeated 2 + η times,
-  would be excluded. For two copies `ww`, when the fraction does not cancel, the
-  asymptotic exponent 1 + k/(n+k) equals the threshold 1 + δ of their own family, so
-  they would stay open. The match is in the exponent only: for finite k the multiplier
+  memo, and the statement is formalized. What is still missing is a Comparator run, a
+  from-scratch rebuild, and review by a mathematician.
+- **Consequence (hand-checked, not formalized).** A block w of length k proportional to n,
+  repeated 2 + η times, is excluded, given the sharper form of the periodic-stretch lemma.
+  For two copies `ww`, when the fraction does not cancel, the asymptotic exponent
+  1 + k/(n+k) equals the threshold 1 + δ of their own family, so they stay open. The match is in the exponent only: for finite k the multiplier
   is g^k − 1, while the repetition gives the factor g^k. When the fraction cancels, the
   reduced denominator is smaller and μ(π) = 2 may already exclude the block (see
   item 4.5).
 
-This is the item with the most mathematical content. It would join Theorem A and
-μ(π) = 2 into one family.
+This is the item with the most mathematical content. It joins Theorem A and the lower
+bound for exponents ν > 2 into one family.
 
 ### 3.2 A gap principle (**heuristic**)
 
@@ -202,8 +209,9 @@ audit confirmed that this theorem applies here.
 
 1. Item 2.5, so the four follow-ups have the same standing as `main`. It matters most for
    item 3.1, which enters the determinant argument.
-2. An independent audit of the Lean files for item 3.1.
-3. Item 3.2 after that, since both use the same parameter layer.
+2. Item 3.2, which uses the same parameter layer as item 3.1.
+3. The consequence of item 3.1 for repeated blocks, which needs the sharper form of the
+   periodic-stretch lemma.
 
 Done since the first version: item 2.3 (formalized), and item 3.1 (paper check, second-model
-audit of the paper check, then formalized).
+audit of the paper check, formalized, second-model audit of the Lean files).

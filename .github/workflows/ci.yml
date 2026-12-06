@@ -21,46 +21,95 @@ jobs:
           EMPTY_TREE=$(git hash-object -t tree /dev/null)
           git diff --check "$EMPTY_TREE" -- . ':(exclude)*.patch' ':(exclude)*.md'
 
+      - name: Install poppler-utils (pdftotext and pdfinfo for the PDF scan)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
       - name: Run privacy, hygiene, and patch integrity checks
         run: |
           python3 - <<'PY'
           import hashlib
           import os
           import re
+          import shutil
           import subprocess
           import sys
+          import zlib
 
           errors = []
 
-          # 1. Privacy, secret, and merge-conflict scan across all tracked text files
+          # ---------------------------------------------------------------------------
+          # 1. Privacy, secret, and merge-conflict scan across all tracked files
+          # ---------------------------------------------------------------------------
+          # The scan covers every tracked file, this workflow included, and works on
+          # bytes, so files that are not valid UTF-8 are scanned too. Each pattern below
+          # is written in two pieces so that this file does not match itself.
           tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
           tracked = [p for p in tracked if p]
 
+          # The Comparator container runs as the account "checker"; its home directory
+          # appears in comparator/Dockerfile and in the archived container logs.
           forbidden_patterns = [
-              ("local macOS user path", re.compile(r"/Users/")),
-              ("private tmp path", re.compile(r"/private/tmp/")),
-              ("session URL trailer", re.compile(r"Claude-Session:")),
-              ("GitHub token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|github_pat_[A-Za-z0-9_]{20,}")),
-              ("API secret key", re.compile(r"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}")),
-              ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-              ("private key header", re.compile(r"BEGIN [A-Z ]*PRIVATE KEY")),
-              ("merge conflict marker", re.compile(r"^(?:<{7}|={7}|>{7})(?:\s|$)")),
+              ("local macOS user path", re.compile(rb"/" rb"Users/")),
+              ("Linux home path", re.compile(rb"/" rb"home/(?!checker(?![A-Za-z0-9._-]))[A-Za-z0-9._-]+")),
+              ("private tmp path", re.compile(rb"/" rb"private/tmp/")),
+              ("session URL trailer", re.compile(rb"Claude" rb"-Session:")),
+              ("GitHub token", re.compile(rb"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|github_pat_[A-Za-z0-9_]{20,}")),
+              ("API secret key", re.compile(rb"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}")),
+              ("AWS access key", re.compile(rb"\bAKIA[0-9A-Z]{16}\b")),
+              ("private key header", re.compile(rb"BEGIN [A-Z ]*PRIVATE" rb" KEY")),
+          ]
+          # Checked in text files only: compressed data can contain these bytes by chance.
+          text_only_patterns = [
+              ("merge conflict marker", re.compile(rb"^(?:<{7}|={7}|>{7})(?:\s|$)")),
           ]
 
+
+          def scan_bytes(where, data, patterns):
+              for lineno, line in enumerate(data.split(b"\n"), 1):
+                  for label, regex in patterns:
+                      if regex.search(line):
+                          shown = line[:160].decode("utf-8", errors="replace")
+                          errors.append(f"[hygiene:{label}] {where}:{lineno}: {shown}")
+
+
+          def scan_pdf(relpath, raw):
+              # Compressed streams: object streams, metadata, link annotations.
+              for index, match in enumerate(re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S), 1):
+                  try:
+                      inflated = zlib.decompressobj().decompress(match.group(1))
+                  except zlib.error:
+                      continue
+                  scan_bytes(f"{relpath}[stream {index}]", inflated, forbidden_patterns)
+              # Rendered text and document information.
+              for tool, args in (("pdftotext", ["-layout", relpath, "-"]), ("pdfinfo", [relpath])):
+                  if shutil.which(tool) is None:
+                      errors.append(f"[hygiene] {tool} is not installed, so the text of {relpath} was not scanned")
+                      continue
+                  res = subprocess.run([tool] + args, capture_output=True)
+                  if res.returncode != 0:
+                      errors.append(f"[hygiene] {tool} failed on {relpath}")
+                      continue
+                  scan_bytes(f"{relpath}[{tool}]", res.stdout, forbidden_patterns)
+
+
           for relpath in tracked:
-              if relpath == ".github/workflows/ci.yml" or relpath.endswith(".pdf"):
-                  continue
               with open(relpath, "rb") as fh:
                   raw = fh.read()
-              if b"\x00" in raw:
-                  continue
-              text = raw.decode("utf-8", errors="replace")
-              for lineno, line in enumerate(text.splitlines(), 1):
-                  for label, regex in forbidden_patterns:
-                      if regex.search(line):
-                          errors.append(f"[hygiene:{label}] {relpath}:{lineno}: {line[:160]}")
+              is_pdf = relpath.endswith(".pdf")
+              if is_pdf or b"\x00" in raw:
+                  scan_bytes(relpath, raw, forbidden_patterns)
+              else:
+                  scan_bytes(relpath, raw, forbidden_patterns + text_only_patterns)
+              if is_pdf:
+                  scan_pdf(relpath, raw)
 
-          # 2. Patch validity, Lean proof cleanliness, and SHA-256 pin verification
+          # ---------------------------------------------------------------------------
+          # 2. Patch well-formedness, Lean text scan, and SHA-256 pin verification
+          # ---------------------------------------------------------------------------
+          # What this does not do: it does not apply the patches to OpenAI's repository,
+          # and it does not run Lean. The kernel and axiom evidence is in evidence/.
           patches = ["same-base.patch", "periodic-blocks.patch", "s-units.patch", "mixed-radix.patch", "partly-smooth.patch"]
           allowed_challenge_targets = {
               ("same-base.patch", "b/lean/ComparatorChallenges/PiSameBase.lean"),
@@ -71,8 +120,159 @@ jobs:
           tex_raw = open("paper/pi-same-base.tex", encoding="utf-8").read()
           tex_norm = re.sub(r"\\allowbreak\s*", "", tex_raw)
 
-          sorry_re = re.compile(r"\b(?:sorry|admit)\b")
-          axiom_re = re.compile(r"^\s*(?:private\s+|protected\s+)?axiom\b")
+          forbidden_lean = [
+              ("sorry", re.compile(r"\bsorry\b")),
+              ("sorryAx", re.compile(r"\bsorryAx\b")),
+              ("admit", re.compile(r"\badmit\b")),
+              ("native_decide", re.compile(r"\bnative_decide\b")),
+              ("unsafe", re.compile(r"\bunsafe\b")),
+              ("implemented_by", re.compile(r"\bimplemented_by\b")),
+              ("axiom", re.compile(r"\baxiom\b")),
+          ]
+          hunk_re = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+          char_literal_re = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^\\'\n])'")
+
+
+          def lean_code_only(text):
+              """Blank out comments and string literals of a whole Lean file.
+
+              Returns (code, depth, in_string). Newlines are kept, so line numbers agree
+              with the input. Block comments nest. `depth` and `in_string` are the state
+              at the end of the file; both should be zero/False for a complete file.
+              """
+              out = []
+              depth = 0
+              in_string = False
+              i = 0
+              n = len(text)
+              while i < n:
+                  ch = text[i]
+                  two = text[i : i + 2]
+                  if depth > 0:
+                      if two == "/-":
+                          depth += 1
+                          out.append("  ")
+                          i += 2
+                      elif two == "-/":
+                          depth -= 1
+                          out.append("  ")
+                          i += 2
+                      else:
+                          out.append("\n" if ch == "\n" else " ")
+                          i += 1
+                  elif in_string:
+                      if ch == "\\" and i + 1 < n:
+                          out.append("\n" if text[i + 1] == "\n" else " ")
+                          out.append(" ")
+                          i += 2
+                      else:
+                          if ch == '"':
+                              in_string = False
+                          out.append("\n" if ch == "\n" else " ")
+                          i += 1
+                  elif two == "--":
+                      while i < n and text[i] != "\n":
+                          out.append(" ")
+                          i += 1
+                  elif two == "/-":
+                      depth = 1
+                      out.append("  ")
+                      i += 2
+                  elif ch == '"':
+                      in_string = True
+                      out.append(" ")
+                      i += 1
+                  elif ch == "'" and not (i > 0 and (text[i - 1].isalnum() or text[i - 1] in "_'.!?")):
+                      m = char_literal_re.match(text, i)
+                      if m:
+                          out.append(" " * (m.end() - i))
+                          i = m.end()
+                      else:
+                          out.append(ch)
+                          i += 1
+                  else:
+                      out.append(ch)
+                      i += 1
+              return "".join(out), depth, in_string
+
+
+          def scan_lean_patch(patch, patch_text):
+              """Scan the Lean files a patch adds or changes for forbidden tokens.
+
+              * A file the patch creates is seen whole. Its comments and string literals
+                are removed with the state carried across the whole file, and the rest is
+                scanned.
+              * A file the patch modifies is seen only in part, and whether a hunk starts
+                inside a comment is unknown. There the scan is strict: an added line may
+                not contain a forbidden token at all, not even in a comment.
+              """
+              lines = patch_text.split("\n")
+              i = 0
+              total = len(lines)
+              while i < total:
+                  if not lines[i].startswith("diff --git "):
+                      i += 1
+                      continue
+                  # one file section
+                  i += 1
+                  source = target = None
+                  while i < total and not lines[i].startswith("diff --git ") and not lines[i].startswith("@@ "):
+                      if lines[i].startswith("--- "):
+                          source = lines[i][4:].strip()
+                      elif lines[i].startswith("+++ "):
+                          target = lines[i][4:].strip()
+                      i += 1
+                  added = []  # (patch line number, text) for every added line, in order
+                  while i < total and lines[i].startswith("@@ "):
+                      m = hunk_re.match(lines[i])
+                      if not m:
+                          errors.append(f"[patch] {patch}:{i + 1}: malformed hunk header")
+                          i += 1
+                          break
+                      old_left = int(m.group(2)) if m.group(2) is not None else 1
+                      new_left = int(m.group(4)) if m.group(4) is not None else 1
+                      i += 1
+                      while i < total and (old_left > 0 or new_left > 0):
+                          line = lines[i]
+                          if line.startswith("\\"):
+                              i += 1
+                              continue
+                          tag = line[:1]
+                          if tag == "+":
+                              added.append((i + 1, line[1:]))
+                              new_left -= 1
+                          elif tag == "-":
+                              old_left -= 1
+                          elif tag == " " or line == "":
+                              old_left -= 1
+                              new_left -= 1
+                          else:
+                              errors.append(f"[patch] {patch}:{i + 1}: unexpected line inside a hunk")
+                              old_left = new_left = 0
+                          i += 1
+                      while i < total and lines[i].startswith("\\"):
+                          i += 1
+                  if not target or not target.endswith(".lean") or target == "/dev/null":
+                      continue
+                  if (patch, target) in allowed_challenge_targets:
+                      continue
+                  if source == "/dev/null":
+                      code, depth, in_string = lean_code_only("\n".join(text for _, text in added))
+                      if depth != 0 or in_string:
+                          errors.append(f"[lean] {patch} ({target}): unterminated comment or string literal")
+                      to_scan = list(zip([lineno for lineno, _ in added], code.split("\n")))
+                      mode = "outside comments and strings"
+                  else:
+                      to_scan = added
+                      mode = "anywhere on an added line of a modified file"
+                  for lineno, text in to_scan:
+                      for label, regex in forbidden_lean:
+                          if regex.search(text):
+                              errors.append(
+                                  f"[lean] forbidden token '{label}' {mode} in {patch}:{lineno} ({target}): "
+                                  f"{lines[lineno - 1][:160]}"
+                              )
+
 
           for patch in patches:
               if not os.path.isfile(patch) or os.path.getsize(patch) == 0:
@@ -83,7 +283,7 @@ jobs:
                   patch_bytes = fh.read()
               digest = hashlib.sha256(patch_bytes).hexdigest()
 
-              # Verify git apply --stat succeeds
+              # Verify that git can parse the patch
               res = subprocess.run(
                   ["git", "apply", "--stat", patch],
                   capture_output=True,
@@ -105,52 +305,7 @@ jobs:
                   if digest not in doc_text:
                       errors.append(f"[digest] {patch} SHA-256 ({digest}) not found in {doc_name}")
 
-              # Scan added Lean lines for sorry / admit / axiom outside comments
-              current_target = None
-              in_block_comment = 0
-              for lineno, line in enumerate(patch_text.splitlines(), 1):
-                  if line.startswith("diff --git "):
-                      current_target = None
-                      in_block_comment = 0
-                      continue
-                  if line.startswith("+++ "):
-                      current_target = line[4:].strip()
-                      in_block_comment = 0
-                      continue
-                  if line.startswith("@@ "):
-                      in_block_comment = 0
-                      continue
-                  if not current_target or not current_target.endswith(".lean"):
-                      continue
-                  if (patch, current_target) in allowed_challenge_targets:
-                      continue
-                  if not line or line[0] not in ("+", " "):
-                      continue
-
-                  is_added = line[0] == "+"
-                  code = line[1:]
-                  out = []
-                  i = 0
-                  n = len(code)
-                  while i < n:
-                      if in_block_comment == 0 and code[i : i + 2] == "--":
-                          break
-                      if code[i : i + 2] == "/-":
-                          in_block_comment += 1
-                          i += 2
-                          continue
-                      if in_block_comment > 0 and code[i : i + 2] == "-/":
-                          in_block_comment -= 1
-                          i += 2
-                          continue
-                      if in_block_comment == 0:
-                          out.append(code[i])
-                      i += 1
-                  stripped = "".join(out)
-                  if is_added and (sorry_re.search(stripped) or axiom_re.search(stripped)):
-                      errors.append(
-                          f"[lean] forbidden declaration in {patch}:{lineno} ({current_target}): {line[:160]}"
-                      )
+              scan_lean_patch(patch, patch_text)
 
               print(f"OK {patch} ({len(patch_bytes)} bytes, sha256={digest})")
 
