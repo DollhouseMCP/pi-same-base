@@ -74,7 +74,25 @@ jobs:
                           errors.append(f"[hygiene:{label}] {where}:{lineno}: {shown}")
 
 
+          hex_string_re = re.compile(rb"<([0-9A-Fa-f][0-9A-Fa-f\s]{6,})>")
+
+
+          def scan_pdf_strings(where, data):
+              """Scan the hex-encoded strings of a PDF object, decoded as bytes and as UTF-16."""
+              for match in hex_string_re.finditer(data):
+                  digits = re.sub(rb"\s", b"", match.group(1))
+                  if len(digits) % 2:
+                      digits += b"0"
+                  decoded = bytes.fromhex(digits.decode("ascii"))
+                  scan_bytes(f"{where}[hex string]", decoded, forbidden_patterns)
+                  if decoded[:2] == b"\xfe\xff":
+                      as_text = decoded[2:].decode("utf-16-be", errors="replace").encode("utf-8")
+                      scan_bytes(f"{where}[hex string]", as_text, forbidden_patterns)
+
+
           def scan_pdf(relpath, raw):
+              # Hex-encoded strings outside streams (for example link targets and document information).
+              scan_pdf_strings(relpath, raw)
               # Compressed streams: object streams, metadata, link annotations.
               for index, match in enumerate(re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S), 1):
                   try:
@@ -82,16 +100,22 @@ jobs:
                   except zlib.error:
                       continue
                   scan_bytes(f"{relpath}[stream {index}]", inflated, forbidden_patterns)
-              # Rendered text and document information.
-              for tool, args in (("pdftotext", ["-layout", relpath, "-"]), ("pdfinfo", [relpath])):
+                  scan_pdf_strings(f"{relpath}[stream {index}]", inflated)
+              # Rendered text, document information, and the decoded targets of link annotations.
+              for tool, args in (
+                  ("pdftotext", ["-layout", relpath, "-"]),
+                  ("pdfinfo", [relpath]),
+                  ("pdfinfo", ["-url", relpath]),
+              ):
+                  name = " ".join([tool] + args[:-1]) if tool == "pdfinfo" else tool
                   if shutil.which(tool) is None:
                       errors.append(f"[hygiene] {tool} is not installed, so the text of {relpath} was not scanned")
                       continue
                   res = subprocess.run([tool] + args, capture_output=True)
                   if res.returncode != 0:
-                      errors.append(f"[hygiene] {tool} failed on {relpath}")
+                      errors.append(f"[hygiene] {name} failed on {relpath}")
                       continue
-                  scan_bytes(f"{relpath}[{tool}]", res.stdout, forbidden_patterns)
+                  scan_bytes(f"{relpath}[{name}]", res.stdout, forbidden_patterns)
 
 
           for relpath in tracked:
@@ -130,19 +154,45 @@ jobs:
               ("axiom", re.compile(r"\baxiom\b")),
           ]
           hunk_re = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
-          char_literal_re = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^\\'\n])'")
+          git_escape_re = re.compile(rb'\\([0-7]{1,3}|.)')
+          git_simple_escapes = {b"a": b"\a", b"b": b"\b", b"f": b"\f", b"n": b"\n", b"r": b"\r",
+                                b"t": b"\t", b"v": b"\v", b"\\": b"\\", b'"': b'"'}
 
 
-          def lean_code_only(text):
-              """Blank out comments and string literals of a whole Lean file.
+          def git_unquote(path):
+              """Undo Git's quoting of a path in a `---` or `+++` line.
 
-              Returns (code, depth, in_string). Newlines are kept, so line numbers agree
-              with the input. Block comments nest. `depth` and `in_string` are the state
-              at the end of the file; both should be zero/False for a complete file.
+              Git writes a path with unusual characters as a C string in double quotes,
+              with octal escapes for bytes outside ASCII.
+              """
+              path = path.strip()
+              if len(path) < 2 or not (path.startswith('"') and path.endswith('"')):
+                  return path
+
+              def repl(m):
+                  body = m.group(1)
+                  if body[:1].isdigit():
+                      return bytes([int(body, 8) & 0xFF])
+                  return git_simple_escapes.get(body, body)
+
+              raw = git_escape_re.sub(repl, path[1:-1].encode("utf-8"))
+              return raw.decode("utf-8", errors="replace")
+
+
+          def lean_without_comments(text):
+              """Blank out the comments of a whole Lean file, and nothing else.
+
+              Returns (code, depth). Newlines are kept, so line numbers agree with the
+              input. Block comments nest; `depth` is the nesting at the end of the file.
+
+              String literals are deliberately not interpreted. The result is exact as
+              long as no double quote and no `«` occurs outside the comments found here:
+              up to the first such character there is no string literal and no quoted
+              identifier, so every `--` and `/-` really starts a comment. The caller
+              checks for those two characters and falls back to a strict rule.
               """
               out = []
               depth = 0
-              in_string = False
               i = 0
               n = len(text)
               while i < n:
@@ -160,16 +210,6 @@ jobs:
                       else:
                           out.append("\n" if ch == "\n" else " ")
                           i += 1
-                  elif in_string:
-                      if ch == "\\" and i + 1 < n:
-                          out.append("\n" if text[i + 1] == "\n" else " ")
-                          out.append(" ")
-                          i += 2
-                      else:
-                          if ch == '"':
-                              in_string = False
-                          out.append("\n" if ch == "\n" else " ")
-                          i += 1
                   elif two == "--":
                       while i < n and text[i] != "\n":
                           out.append(" ")
@@ -178,33 +218,27 @@ jobs:
                       depth = 1
                       out.append("  ")
                       i += 2
-                  elif ch == '"':
-                      in_string = True
-                      out.append(" ")
-                      i += 1
-                  elif ch == "'" and not (i > 0 and (text[i - 1].isalnum() or text[i - 1] in "_'.!?")):
-                      m = char_literal_re.match(text, i)
-                      if m:
-                          out.append(" " * (m.end() - i))
-                          i = m.end()
-                      else:
-                          out.append(ch)
-                          i += 1
                   else:
                       out.append(ch)
                       i += 1
-              return "".join(out), depth, in_string
+              return "".join(out), depth
 
 
           def scan_lean_patch(patch, patch_text):
               """Scan the Lean files a patch adds or changes for forbidden tokens.
 
-              * A file the patch creates is seen whole. Its comments and string literals
-                are removed with the state carried across the whole file, and the rest is
-                scanned.
+              * A file the patch creates is seen whole. If it has no string literal and
+                no `«…»` identifier, its comments are removed, with the nesting carried
+                across the whole file, and the rest is scanned.
+              * If such a file does contain a double quote or `«` outside comments, the
+                comment boundaries cannot be trusted (a string can contain `--`, and an
+                interpolated string can contain code). Then the scan is strict: no
+                forbidden token anywhere in the file, not even in a comment.
               * A file the patch modifies is seen only in part, and whether a hunk starts
-                inside a comment is unknown. There the scan is strict: an added line may
-                not contain a forbidden token at all, not even in a comment.
+                inside a comment is unknown. There the scan is strict too: an added line
+                may not contain a forbidden token at all.
+              * Binary sections, renames and copies are rejected, because they can bring
+                in Lean text that this scan does not see.
               """
               lines = patch_text.split("\n")
               i = 0
@@ -214,13 +248,19 @@ jobs:
                       i += 1
                       continue
                   # one file section
+                  header_line = i + 1
                   i += 1
                   source = target = None
                   while i < total and not lines[i].startswith("diff --git ") and not lines[i].startswith("@@ "):
-                      if lines[i].startswith("--- "):
-                          source = lines[i][4:].strip()
-                      elif lines[i].startswith("+++ "):
-                          target = lines[i][4:].strip()
+                      line = lines[i]
+                      if line.startswith("--- "):
+                          source = git_unquote(line[4:])
+                      elif line.startswith("+++ "):
+                          target = git_unquote(line[4:])
+                      elif line.startswith(("GIT binary patch", "Binary files ")):
+                          errors.append(f"[patch] {patch}:{i + 1}: binary section; its content cannot be scanned")
+                      elif line.startswith(("rename from ", "rename to ", "copy from ", "copy to ")):
+                          errors.append(f"[patch] {patch}:{i + 1}: rename or copy; the file's content is not in the patch")
                       i += 1
                   added = []  # (patch line number, text) for every added line, in order
                   while i < total and lines[i].startswith("@@ "):
@@ -252,18 +292,23 @@ jobs:
                           i += 1
                       while i < total and lines[i].startswith("\\"):
                           i += 1
-                  if not target or not target.endswith(".lean") or target == "/dev/null":
+                  if target is None or target == "/dev/null":
+                      continue
+                  if not target.lower().endswith(".lean"):
                       continue
                   if (patch, target) in allowed_challenge_targets:
                       continue
+                  to_scan = added
                   if source == "/dev/null":
-                      code, depth, in_string = lean_code_only("\n".join(text for _, text in added))
-                      if depth != 0 or in_string:
-                          errors.append(f"[lean] {patch} ({target}): unterminated comment or string literal")
-                      to_scan = list(zip([lineno for lineno, _ in added], code.split("\n")))
-                      mode = "outside comments and strings"
+                      code, depth = lean_without_comments("\n".join(text for _, text in added))
+                      if depth != 0:
+                          errors.append(f"[lean] {patch}:{header_line} ({target}): unterminated block comment")
+                      if '"' in code or "«" in code:
+                          mode = "anywhere in a new file that has string literals or quoted identifiers"
+                      else:
+                          to_scan = list(zip([lineno for lineno, _ in added], code.split("\n")))
+                          mode = "outside comments"
                   else:
-                      to_scan = added
                       mode = "anywhere on an added line of a modified file"
                   for lineno, text in to_scan:
                       for label, regex in forbidden_lean:

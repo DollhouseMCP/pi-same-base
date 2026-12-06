@@ -597,9 +597,11 @@ Check file: `checks/PartlySmoothChecks.lean`. Logs: `evidence/partly-smooth-buil
 
 ### What has not been done for the fourth follow-up
 
-- **No Comparator run**, no from-scratch rebuild, no independent replay and no human
-  review. This follow-up is the only one that enters the determinant argument, so these
-  gaps matter more here than for the first three.
+- **No Comparator run**, no from-scratch rebuild, no independent rebuild of the Lean from
+  a clean cache, and no human review. This follow-up is the only one that enters the
+  determinant argument, so these gaps matter more here than for the first three. What
+  was replayed independently is the patch chain (next item), which checks the files, not
+  the proofs.
 - **One audit, no Comparator.** On 6 December 2026 a second model type-checked the three
   files and the check file from source against the existing build cache, compared the
   axiom output with the archived log, replayed the five patches to the commit's tree, and
