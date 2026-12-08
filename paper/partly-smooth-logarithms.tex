@@ -1,0 +1,114 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\title[Partly smooth denominators for logarithms]{Partly smooth denominators for logarithms of positive rationals}
+\author{Working draft for Mick Darling, Dollhouse Research}
+\date{8 December 2026}
+\begin{document}
+\begin{abstract}
+We give a proposed extension of the partly smooth denominator theorem for $\pi$ to the logarithm of a positive rational other than $1$, and to its rational affine images. The argument combines the partly smooth arithmetic comparison of Darling with the moving-centre logarithmic matrix and analytic estimate in Krisman's preprint. It yields a sharp threshold $1+\delta$ when at most a $\delta$ share of the logarithmic denominator comes from outside a fixed finite prime set. In particular, the fixed-prime part of the denominator of the $k$th ordinary convergent is $q_k^{o(1)}$. The new argument is a written proof draft, not a Lean-verified result.
+\end{abstract}
+\maketitle
+
+For a finite nonempty prime set $S$, write $s_S(q)=\prod_{\ell\in S}\ell^{v_\ell(q)}$ and $c_S(q)=q/s_S(q)$. The fixed-base statement below imposes $q=c b^n$ with $c\le q^\delta$. In the finite-prime statement, the supported portion can vary across the primes of $S$.
+
+\begin{theorem}\label{thm}
+Let $x=u\log r+v$, where $r\in\Q_{>0}\setminus\{1\}$, $u\in\Q\setminus\{0\}$ and $v\in\Q$. Fix a finite nonempty set $S$ of primes and $0\le\delta\le1$. For every $\nu>1+\delta$, all sufficiently large integers $q$ with $c_S(q)\le q^\delta$ satisfy
+\[
+ \left|x-\frac{p}{q}\right|>q^{-\nu}\qquad(p\in\Z).
+\]
+The threshold $1+\delta$ is sharp (as a supremum of exponents admitting infinitely many pairs). The fixed-base family $q=c b^n$, $1\le c\le q^\delta$, satisfies the same lower bound and sharpness for every integer $b\ge2$.
+\end{theorem}
+
+\begin{proof}
+\textit{Fixed base for $\xi=\log r$.}
+Put $U=1-\delta$. If the claimed lower bound fails, there are arbitrarily large $q_i=c_i b^{n_i}$ with $c_i\le q_i^\delta$ and errors at most $q_i^{-\nu}$. Thus $n_i\log b\ge U\log q_i$. Choose these approximations successively as in Krisman \cite{K}, \S\S2 and~5, now using $w_i=\lceil\log q_i\rceil$. The moving-centre theorem (Theorem~2.1 there) permits these weights and the centres $(r^j,jp_i/q_i)$: the multiplicative centres $r^j$ are distinct and the weight thresholds do not depend on the additive centres. With the same truncations, it gives nonzero full-row minors $\Delta_H$ at all sufficiently large admissible $H$. Write $M$ for the row count, $w_*=\min_i w_i$, and $\bar w_H=(MH)^{-1}\sum_\rho w\cdot\beta_\rho$, so $0\le\bar w_H\le\theta$.
+
+\textit{Arithmetic estimate.}
+We use the common-base share argument of \cite[\S4.4]{D}, retaining the uncancelled mean row weight. Clear the denominators as in \cite{K}, (3.1), but use $\prod_i q_i^{\alpha_i-\beta_i}$ for the quotient of column and row denominator factors. The binomial expansion in Lemma~3.1 gives exactly the same integer vectors $v_\lambda$ and scalar coefficients $c_{\rho,\lambda}$, with the factor $b^{e(a)-e(\beta_\rho)}$ replaced by $\prod_i q_i^{a_i-\beta_{\rho,i}}$ wherever the coefficient is nonzero. Here $\lambda=(j',a,\ell)$ and $a\ge\beta_\rho$. Write this factor as
+\[
+ b^{\sum_i n_i(a_i-\beta_{\rho,i})}
+ \prod_i c_i^{a_i-\beta_{\rho,i}}.
+\]
+The product involving $c_i$ is a column-independent integer; absorb it into the scalar coefficient. In the multilinear expansion of the determinant of the cleared minor, any nonzero term chooses distinct labels, since duplicate labels are identical vectors. If (3.3) of \cite{K} holds, at most $\eta M$ labels have $w\cdot a\le AH$. A surviving term therefore satisfies
+\[
+ \sum_\rho w\cdot a_\rho\ge MAH(1-\eta).
+\]
+Moreover for every participating row,
+\[
+ \log b\sum_i n_i(a_{\rho,i}-\beta_{\rho,i})
+ \ge U\sum_i(w_i-1)(a_{\rho,i}-\beta_{\rho,i})
+ \ge U\left(w\cdot(a_\rho-\beta_\rho)-H/w_*\right).
+\]
+Every nonzero term is divisible by a power of $b$ whose logarithm is at least
+$UMH(A(1-\eta)-\bar w_H-1/w_*)$. If this quantity is negative, the absolute value of the nonzero integer determinant is at least one; otherwise all terms share the power obtained by rounding the bound up in units of $\log b$. Passing back to $\Delta_H$ costs at most $MH(1-\bar w_H+E_0)$: the column denominator cost is at most $MH$, and subtracting the row denominator cost gives back at least $MH(\bar w_H-1/w_*)$. The polynomial and rational-centre clearing costs are unchanged from \cite{K}, Proposition~3.3. In particular one may take its existing error
+\[
+ E_0=\frac{\Lambda Fm}{v_0}+\frac{1}{w_*}+\frac{(K-1)\log r_2}{w_0},\qquad r=r_1/r_2.
+\]
+Thus, with $a_0=A(1-\eta)$,
+\begin{equation}\label{lower}
+ \frac{\log|\Delta_H|}{MH}\ge -1+Ua_0+(1-U)\bar w_H-(E_0+U/w_*).
+\end{equation}
+
+\textit{Analytic estimate and parameters.}
+Proposition~4.1 of \cite{K} is unchanged: its approximation step uses only $w_i=\lceil\log q_i\rceil$ and $|\xi-p_i/q_i|\le q_i^{-\nu}$, and the collision step is independent of denominator factorization. In its notation,
+\begin{equation}\label{upper}
+ \frac{\log|\Delta_H|}{MH}
+ \le E_{\mathrm{an}}+\varrho_H+\max\{-L_H,-\nu(a_0-\bar w_H)\},
+ \qquad L_H=c_0\eta^2 M/(H N_A(H)).
+\end{equation}
+To see that the comparison closes, set $t=\nu-\delta>1$. Choose a rational $\omega$ with $1/2<\omega<t/(t+1)$. For a sufficiently small positive rational $h$, put $\theta=1-h$ and $A=1-\omega h$. Then $A^2<\theta<A<1$ and
+\[
+ \nu(A-\theta)-[1-UA-(1-U)\theta]
+ =[t-(t+1)\omega]h>0.
+\]
+Choose rational $C\in(A/\theta,1/A)$, and rational $B\in(A,\min\{1/C,C\theta\})$. Choose $\eta>0$ rational sufficiently small so that
+\[
+ d=\nu(a_0-\theta)-[1-Ua_0-(1-U)\theta]>0.
+\]
+These are the geometric inequalities of \cite{K}, Lemma~5.1. Its order of choices still works: choose $F$ large, then $m$ large with $K=\lfloor C^m\rfloor$, $w_0=B^{-m}$, $v_0=2K\theta^m w_0$, then choose the successive bad approximations with $w_*$ large, then take admissible $H\to\infty$. The limits $CA<1$, $CB<1$, $B>A$, $C\theta>B$ ensure (3.3), $L_H>2$, and $E_0+U/w_*+E_{\mathrm{an}}+\varrho_H<\min(1,d)/2$ for large $H$: the added error is at most $1/w_*$.
+
+If the collision branch in \eqref{upper} dominates, its gap from \eqref{lower} is at least $L_H-1$ before errors. In the other branch the gap before errors is
+$d+(\nu-1+U)(\theta-\bar w_H)\ge d$. Both contradict the simultaneous estimates. This proves the fixed-base bound for $\xi$.
+
+\textit{Finite prime sets.}
+For $\delta<1$, write $q=cs$ with $s=s_S(q)$ and $c=c_S(q)$; then $s\ge q^{1-\delta}\to\infty$. Choose a small $\kappa>0$ and $\nu_0>1+\delta$ with $(1+\kappa)\nu_0<\nu$. For fixed large $J>0$ set $N=\lfloor\log s/J\rfloor+1$ and $G=\prod_{\ell\in S}\ell^{\lceil v_\ell(s)/N\rceil}$. The bases $G\ge2$ form a finite set since $v_\ell(s)/N<J/\log\ell$. Also $s\mid G^N$, and
+\[
+ G^N/s\le \left(\prod_{\ell\in S}\ell\right)^N\le s^\kappa
+\]
+for large $s$ if $J$ is chosen large enough. Put $q'=cG^N$. Then $q\mid q'$, $q'\le q^{1+\kappa}$ and $c\le(q')^\delta$. Apply the fixed-base bound at $\nu_0$, uniformly by taking the maximum threshold across this finite set of bases, to the same rational with denominator $q'$. Its error exceeds $(q')^{-\nu_0}\ge q^{-(1+\kappa)\nu_0}>q^{-\nu}$. When $\delta=1$, $n=0$ gives the unrestricted lower bound directly.
+
+\textit{Rational affine transfer.}
+Write $u=u_1/u_2$ and $v=v_1/v_2$ with positive $u_2,v_2$. A fraction $p/q$ for $x$ gives $(p/q-v)/u$ for $\xi$, with an integer numerator over $Dq$, $D=|u_1|v_2$. Enlarge $S$ to include the prime factors of $D$; the cofactor of $Dq$ then remains at most $c_S(q)\le(Dq)^\delta$. Transfer the bound using an intermediate exponent strictly between $1+\delta$ and $\nu$ to absorb the fixed multiplier. The fixed-base family follows from the finite-prime statement with $S$ the primes of $b$.
+
+\textit{Sharpness.}
+For $\delta<1$ put $X=b^n$, $Y=X^{\delta/(1-\delta)}$ and $M_0=\lfloor Y\rfloor$. Dirichlet's pigeonhole bound gives $1\le c\le M_0$ with $\|cXx\|\le1/(M_0+1)<1/Y\le(cX)^{-\delta}$. Thus $q=cX$ is admissible and has error $<q^{-(1+\delta)}$ for every $n$. To obtain sharpness for the finite prime set, take $b$ to be any prime in $S$. For $\delta=1$ use ordinary Dirichlet on the unrestricted family. Here $x$ is irrational (indeed transcendental by Hermite--Lindemann), so unbounded denominators do not merely repeat a fixed rational approximation.
+\end{proof}
+
+\begin{corollary}[Fixed-prime content of convergents]
+Let $q_k$ be the denominators of the simple continued-fraction convergents of $x$ from Theorem~\ref{thm}. For every fixed finite prime set $S$, $s_S(q_k)=q_k^{o(1)}$. In particular $v_\ell(q_k)=o(\log q_k)$ for every fixed prime $\ell$.
+\end{corollary}
+\begin{proof}
+If $s_S(q_k)\ge q_k^\varepsilon$ infinitely often for any $0<\varepsilon<1$, then $c_S(q_k)\le q_k^{1-\varepsilon}$ along that subsequence. Take $2-\varepsilon<\nu<2$ in the theorem, contradicting the convergent error bound $<q_k^{-2}$.
+\end{proof}
+
+\begin{corollary}[Mixed-radix logarithmic run length]
+For any sequence of integer radices $b_i\ge2$, write $Q_n=\prod_{i=1}^n b_i$. If $\log c_S(Q_n)=o(\log Q_n)$ for a fixed finite prime set $S$, then a run of zero digits, or of the position-dependent top digits $b_i-1$, after position $n$ has $\log(Q_{n+L}/Q_n)=o(\log Q_n)$. In particular, the radices need not be bounded; when all $b_i$ are $S$-smooth the hypothesis is automatic.
+\end{corollary}
+\begin{proof}
+Use the fractional part of $|x|$ and ordinary floor digits. Either run gives a truncation or its upper endpoint with denominator $Q_n$ and error at most $1/Q_{n+L}$. For every fixed $\varepsilon>0$, take $0\le\delta<\min(\varepsilon,1)$ and apply the theorem at $1+\varepsilon$. Eventually the cofactor hypothesis holds and the error is $>Q_n^{-(1+\varepsilon)}$, so $\log(Q_{n+L}/Q_n)<\varepsilon\log Q_n$. This bounds gain in positional weight, not necessarily $L/n$ for unbounded radices.
+\end{proof}
+
+\paragraph{Scope.} The previously claimed $\delta=0$ logarithmic result and its fixed-prime consequences are due to Krisman's preprint \cite{K}, not this draft. The new contribution here is the partly smooth range and its deductions. The proof uses the cited interpolation and analytic results without re-proving them or replaying Lean. No assertion of priority beyond the checked sources, and no corresponding bound for $e$, $\zeta(3)$, or arbitrary transcendental numbers. In particular the ordinary irrationality exponent $2$ for $e$ does not by itself produce the needed denominator-sensitive estimate.
+
+\begin{thebibliography}{9}
+\bibitem{D} Mick Darling, \emph{Same-Base Diophantine Approximation of $\pi$ Verified in Lean~4}, revised 5 December 2026, especially \S4.4. \url{https://github.com/DollhouseMCP/pi-same-base/blob/main/paper/pi-same-base.tex}
+\bibitem{K} Shawn Krisman, \emph{The base-$b$ irrationality exponent of the logarithm of a rational number is one}, Hexagon preprint 2612.00426v1, 4 December 2026, especially \S\S2--5 and~7. \url{https://hexagonmath.org/2612.00426v1}
+\bibitem{L} Liu, Jiang, and Zhang, \emph{Irrationality exponents of logarithms of positive rational numbers}, arXiv:2610.10192v3. \url{https://arxiv.org/abs/2610.10192v3}
+\end{thebibliography}
+\end{document}
