@@ -6,6 +6,10 @@
 
 ---
 
+## Companion paper: partly smooth denominators for logarithms
+
+[Working draft](paper/partly-smooth-logarithms.tex). This is a separate paper: it combines the partly smooth argument for π in this repository with the moving-centre logarithmic setup from [Shawn Krisman’s preprint](https://hexagonmath.org/2612.00426v1), which treats fully smooth denominators. The draft gives a written argument for the sharp threshold `1 + δ` when the cofactor outside a fixed prime set is at most `q^δ`. The extension has not been independently reviewed or verified in Lean. The verification claims below concern the π results only.
+
 ## Theorem Statement
 
 This repository accompanies the Lean 4 formalization of `OAI.PiExponent.SameBase.main`, establishing a Ridout-type restricted-denominator lower bound for π in every integer base $g \ge 2$ together with an asymptotic bound on runs of `0` or `g - 1` in the base-$g$ expansion of π.
