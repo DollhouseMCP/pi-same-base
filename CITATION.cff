@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/DollhouseMCP/pi-same-base"
 url: "https://github.com/mickdarling/math/tree/same-base"
 license: Apache-2.0
-date-released: "2026-12-02"
+date-released: "2026-12-09"
 keywords:
   - Lean 4
   - Diophantine approximation
