@@ -147,11 +147,20 @@ This extension changes only the **arithmetic lower bound** when all denominators
 - **Formal truth vs. peer review:** In Lean 4.34.1, the complete transitive proof dependencies of `OAI.PiExponent.SameBase.main` are kernel-checked down to `[propext, Classical.choice, Quot.sound]` with zero `sorry`s, zero `admit`s, and zero `native_decide`s. It is *arithmetically unconditional* (no Schanuel conjecture or Hypothesis A assumptions). However, it mathematically invokes OpenAI's unrefereed `PiExponent` interpolation/analytic machinery in the `1 < ν ≤ 2` regime and has **not yet undergone human specialist peer review**.
 - **Ineffective:** Like Roth's theorem, Ridout's theorem, and OpenAI's $\mu(\pi) = 2$ theorem, the proof proceeds by contradiction and supplies no effective threshold $N(g, \nu)$ or $N(g, \varepsilon)$.
 - **Comparator configuration:** Lean's Linux `Comparator` (`leanprover/comparator`, commit `d03acab15`, with `landrun` `573aa723a`) accepted both `PiExponent.json` (positive control) and `PiSameBase.json`, and rejected the weakened negative control (`1 ≤ ν` with statement-mismatch diagnostic). Matching OpenAI's `PiExponent.json`, `PiSameBase.json` uses `"enable_nanoda": false` (Lean's built-in C++ kernel via `lean4export`). The container run enforced Landlock ABI v8 filesystem confinement and `--network none` without `systemd-run`'s `AF_UNIX` restriction, and was run by the same author—independent third-party replay is welcomed.
-- **AI-assisted formalization & verification:** The Lean formalization, independent second-model verification, and AI-assisted reviews were produced and orchestrated using multi-model workflows built with DollhouseMCP elements. All formal statements and proofs are self-contained Lean 4 code verifiable independently of the tooling used to produce them.
+
+---
+
+## Methodology, Tooling, and Verification
+
+Dollhouse multi-agent orchestration coordinated OpenAI Codex, Anthropic Claude, and Google Antigravity for proof engineering and cross-family review. Dollhouse expert ensembles included `diophantine-transcendence-referee` and `diophantine-restricted-base-audit` for the Diophantine arguments, `lean4-formalization-auditor` and `lean4-statement-and-axiom-audit` for Lean verification, and `lean4-paper-alignment-redteam` for adversarial review of the paper's claims against the literal Lean 4 theorem statements.
+
+Mathematical verification of the formal results rests on the Lean 4.34.1 kernel, Mathlib, and the three standard axioms `[propext, Classical.choice, Quot.sound]`. Comparator checked statement equality and replayed the exported proof of the main theorem in the Lean kernel. Lean builds and axiom checks cover the four follow-ups.
 
 ---
 
 ## Verification & Reproduction
+
+GitHub Actions CI in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) checks repository privacy and hygiene, patch SHA-256 digests, patch syntax, and forbidden tokens, and compiles the paper with Tectonic, without applying patches to `openai/math` or running `lake build`.
 
 ### 1. Apply the standalone patch to `openai/math`
 

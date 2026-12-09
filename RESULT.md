@@ -1,7 +1,8 @@
 # Result: the same-base theorem for π is proved in Lean
 
-Run on 2 December 2026 by the local Claude Code session. This is the Phase 9 report asked
-for in `HANDOFF.md`, covering Phases 5 to 8 and the state of the whole project.
+Run on 2 December 2026 by the local Claude Code session. This Phase 9 report covers
+Phases 5 to 8 and the state of the project. The brief that requested it, `HANDOFF.md`, is
+an unarchived local working record outside this repository.
 
 The Lean work for the main theorem is on the `same-base` branch of [`mickdarling/math`](https://github.com/mickdarling/math/tree/same-base) (4 commits over `openai/math@3344da599`). The four follow-ups added later are one commit each on top of it, on local branches named in their sections below, and are supplied here as patches.
 
@@ -47,7 +48,7 @@ For comparison, OpenAI's theorem gives conclusion 1 only for ν > 2
 The theorem is a statement in Lean about `Real.pi`. Its truth as mathematics depends on
 Lean's kernel being sound and on the statement meaning what it appears to mean. It does
 not depend on the unrefereed text of OpenAI's preprint, and it does not depend on the
-hand derivations in `HANDOFF.md`.
+hand derivations in the unarchived local brief `HANDOFF.md`.
 
 ## What has not been done
 
@@ -96,12 +97,12 @@ challenge file are untouched, and `OAI.PiExponent.main` has the same statement a
 
 ## What the brief got wrong or left out
 
-The mathematics in `HANDOFF.md` held up. The differences are in route and in estimates.
+The mathematics in the unarchived local brief `HANDOFF.md` held up. The differences are in route and in estimates.
 
 1. **Cauchy–Binet was not needed.** The Lean proof expands the determinant row by row
    with OpenAI's own `det_dependent_row_sum`. This also removes the bijection argument.
 2. **Build time** was about 32 minutes, not hours.
-3. **Testing base 10** at small sizes is uninformative (see `PHASE1.md`).
+3. **Testing base 10** at small sizes is uninformative (recorded in `PHASE1.md`, an unarchived local working record outside this repository).
 4. **The margins** are organized differently: the Lean proof takes `tau = B − γ/2` and
    requires `1/wstar ≤ γ/8` and the label ratio below `γ/8`, instead of the brief's
    ε₀/4 splits. The smallness of `1/wstar` is obtained by asking the chosen denominators
@@ -168,7 +169,7 @@ independent replay.
 Note for later sessions: in `openai-math/lean`, `lake clean` wipes Mathlib's build too.
 `lake exe cache get` restores it in minutes; without that, the rebuild takes 76 minutes.
 
-Log: `logs/final-clean-rebuild.log`.
+The raw transcript, `logs/final-clean-rebuild.log`, is an unarchived local working record outside this repository.
 
 ## Comparator check
 

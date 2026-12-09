@@ -1,7 +1,6 @@
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
 \usepackage{lmodern}
 \usepackage[margin=1.05in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
@@ -10,11 +9,18 @@
 \usepackage{enumitem}
 \usepackage{microtype}
 \usepackage{tabularx}
+\usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
 \setlist[enumerate]{topsep=4pt,itemsep=3pt}
 \setlist[itemize]{topsep=4pt,itemsep=3pt}
 \setlength{\emergencystretch}{2em}
+\raggedbottom
+
+\hypersetup{
+  pdftitle={Same-Base Diophantine Approximation of π (v\string_g(π) = 0) Verified in Lean 4},
+  pdfauthor={Mick Darling}
+}
 
 \newcommand{\CC}{\mathbb{C}}
 \newcommand{\RR}{\mathbb{R}}
@@ -42,7 +48,7 @@
 
 \author{Mick Darling}
 \address{Dollhouse Research}
-\date{December 2, 2026; revised December 5, 2026}
+\date{December 2, 2026; revised December 9, 2026}
 
 \subjclass[2020]{Primary 11J82; Secondary 11J87, 11K16, 68V20}
 \keywords{Diophantine approximation, irrationality measure, $\pi$, Ridout's theorem, base-$g$ expansion, weighted interpolation determinants, Lean 4}
@@ -56,7 +62,7 @@ We establish and formally verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.main
 \]
 In the restricted-denominator exponent notation $v_g(\xi)$ of Amou and Bugeaud, this is equivalent to $v_g(\pi) = 0$ for every integer $g \ge 2$, and we verify sharpness at $\nu = 1$ for every real number. As a consequence, for every integer $g \ge 2$ and every $\varepsilon > 0$, the base-$g$ expansion of $\pi$ has no runs of the digit $0$ or the digit $g-1$ of length $\ge \lceil \varepsilon n \rceil$ starting at position $n + 1$ for all sufficiently large $n$ (maximum run length $o(n)$).
 
-The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. By the same route we deduce and verify (\texttt{OAI.PiExponent.SameBase.s\us units\us main}) the lower bound $|\pi - p/q| > q^{-\nu}$ for all large denominators $q$ whose prime factors lie in a fixed finite set ($S$-units), such as $q = g^a h^b$ with independent exponents. As an application we deduce and verify (\texttt{OAI.PiExponent.SameBase.mixed\us radix\us main}) that in every mixed-radix expansion of $\pi$ with bounded bases, runs of the digit $0$ and runs of the top digit starting at position $n + 1$ have length $o(n)$. Finally, returning to the determinant argument, we prove and verify (\texttt{OAI.PiExponent.SameBase.partly\us smooth\us main}) a bound that joins the theorem above to $\mu(\pi) = 2$: for $0 \le \delta \le 1$ and $\nu > 1 + \delta$, one has $|\pi - p/q| > q^{-\nu}$ for all large denominators $q = c \cdot g^n$ whose cofactor $c$ is at most $q^{\delta}$, and the exponent $1 + \delta$ cannot be lowered. Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
+The result is arithmetically unconditional (requiring no unproven transcendence or normality conjectures such as Schanuel's conjecture or Hypothesis~A) and is machine-checked in Lean~4.34.1 from Mathlib using only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Mathematically, it builds upon OpenAI's manuscript dated 24~September~2026 (publicly released 6~October~2026) proving $\mu(\pi) = 2$ (\texttt{PiExponent}), whose unrefereed geometric interpolation and analytic upper-bound machinery is used in the regime $1 < \nu \le 2$ after a five-file parameter generalization. The new mathematical ingredient replaces the unrestricted arithmetic lower bound with a row-expansion $g$-adic divisibility bound in $\ZZ[\ii]$ via determinant multilinearity, cancelling the mean row weight $\bar{b}$ and lowering the critical exponent threshold from $2$ to $1$. From the statement of the theorem alone we then deduce, and verify in Lean~4 (\texttt{OAI.PiExponent.SameBase.periodic\us blocks\us main}), the same lower bound for denominators $c \cdot g^n$ with any fixed integer $c \ge 1$. Consequently, for every fixed bound on the period, no stretch of $\lceil \varepsilon n \rceil$ digits starting at position $n + 1$ is periodic for large $n$: repetitions of any fixed digit $d \in \{0,\dots,g-1\}$ or of any fixed block of digits have length $o(n)$. By the same route we deduce and verify (\texttt{OAI.PiExponent.SameBase.s\us units\us main}) the lower bound $|\pi - p/q| > q^{-\nu}$ for all large denominators $q$ whose prime factors lie in a fixed finite set ($S$-units), such as $q = g^a h^b$ with independent exponents. As an application we deduce and verify (\texttt{OAI.PiExponent.SameBase.mixed\us radix\us main}) that in every mixed-radix expansion of $\pi$ with bounded bases, runs of the digit $0$ and runs of the top digit starting at position $n + 1$ have length $o(n)$. Finally, returning to the determinant argument, we prove and verify (\texttt{OAI.PiExponent.SameBase.partly\us smooth\us main}) a bound that joins the theorem above to $\mu(\pi) = 2$: for $0 \le \delta \le 1$ and $\nu > 1 + \delta$, one has $|\pi - p/q| > q^{-\nu}$ for all large denominators $q = c \cdot g^n$ whose cofactor $c$ is at most $q^{\delta}$. An unformalized Dirichlet argument (Proposition~\ref{prop:partly-sharp}) shows that the exponent $1 + \delta$ cannot be lowered. Two-sided $S$-unit approximations below $\nu = 1$, unbounded prime sets, periods growing with $n$, and non-periodic digit patterns lie outside the present argument.
 \end{abstract}
 
 \maketitle
@@ -236,7 +242,7 @@ We state clearly what is proved here and what is inherited from OpenAI's reposit
   \item \emph{Mathematical reliance on an unrefereed preprint.} OpenAI's proof of $\mu(\pi) = 2$~\cite{OAI2026} has not yet undergone human specialist peer review. Moreover, rather than invoking the top-level theorem \texttt{OAI.PiExponent.main} (which is locked at $\nu > 2$), we generalize OpenAI's parameter structure by adding one real field \texttt{tau} and invoke OpenAI's internal geometric interpolation and analytic upper-bound theorems in the wider regime $1 < \nu \le 2$ with $\tau \ne \theta$.
 \end{enumerate}
 
-Let $\Lambda = \log 4 + 4$ (\texttt{Arithmetic.lcmConstant}, coming from Mathlib's Chebyshev $\psi$-bound $\psi(n) \le (\log 4 + 4)n$; OpenAI's companion manuscript uses $4\log 2$) and $c = (\log 2)/4$ (\texttt{DeterminantContradiction.collisionConstant}). Fix $\nu > 0$. OpenAI's structure \texttt{Parameters $\nu$} consists of rational numbers $\theta, A, B, C \in \QQ$ and real numbers $\eta, \tau \in \RR$ satisfying
+Let $\Lambda = \log 4 + 4$ (\nolinkurl{Arithmetic.lcmConstant}, coming from Mathlib's Chebyshev $\psi$-bound $\psi(n) \le (\log 4 + 4)n$; OpenAI's companion manuscript uses $4\log 2$) and $c = (\log 2)/4$ (\nolinkurl{DeterminantContradiction.collisionConstant}). Fix $\nu > 0$. OpenAI's structure \texttt{Parameters $\nu$} consists of rational numbers $\theta, A, B, C \in \QQ$ and real numbers $\eta, \tau \in \RR$ satisfying
 \begin{equation}\label{eq:params}
 \begin{gathered}
   0 < \theta < A < B < 1, \qquad C > 1, \qquad B < \frac{1}{C}, \qquad B < C\theta < 1, \\
@@ -277,7 +283,7 @@ Any full-row minor determined by $\mathrm{sel} : \mathrm{Row}(d, H) \to \mathrm{
 
 Alongside OpenAI's upstream selection, simplex-counting, and denominator-clearing lemmas, our proof relies on two main imported results from OpenAI's formalization~\cite{OAI2026}, generalized from $2 < \nu$ to $1 < \nu$ inside \texttt{Approximation/\allowbreak DeterminantContradiction.lean}:
 \begin{enumerate}
-  \item \textbf{Global interpolation} (the theorem \texttt{globalInterpolation} of the namespace \texttt{OAI.\allowbreak PiExponent.\allowbreak AdmissibleMatrixInterpolation}, proved in the file \texttt{Approximation/\allowbreak AdmissibleMatrix\allowbreak Geometry.lean}): for every $\nu > 1$, every $d \in \texttt{FixedData}\,\nu$, and every $L_0 \in \RR$, there exists $H \ge L_0$ such that the linear map defined by $\mathcal{M}_H$ is surjective (hence $\mathcal{M}_H$ admits a full-row minor $\Delta_H(\mathrm{sel}) \ne 0$).
+  \item \textbf{Global interpolation} (the theorem \texttt{globalInterpolation} of the namespace \nolinkurl{OAI.PiExponent.AdmissibleMatrixInterpolation}, proved in the file \nolinkurl{Approximation/AdmissibleMatrixGeometry.lean}): for every $\nu > 1$, every $d \in \texttt{FixedData}\,\nu$, and every $L_0 \in \RR$, there exists $H \ge L_0$ such that the linear map defined by $\mathcal{M}_H$ is surjective (hence $\mathcal{M}_H$ admits a full-row minor $\Delta_H(\mathrm{sel}) \ne 0$).
   \item \textbf{Analytic aggregate} (\texttt{LiteralAnalytic.analyticAggregate}): for every $\nu > 1$ and every $d \in \texttt{FixedData}\,\nu$, there exists a function $\varepsilon_H$ with $\varepsilon_H \to 0$ as $H \to \infty$ such that for all sufficiently large $H$ and every minor $\Delta_H(\mathrm{sel}) \ne 0$,
   \begin{equation}\label{eq:analytic-aggregate}
     \frac{\log|\Delta_H(\mathrm{sel})|}{M_H H} \le E_{\mathrm{an}} + \varepsilon_H + \max\Bigl(-L_H^{\mathrm{col}},\, -\nu\bigl(A(1-\eta) - \bar{b}_H\bigr)\Bigr),
@@ -287,7 +293,7 @@ Alongside OpenAI's upstream selection, simplex-counting, and denominator-clearin
 
 Inspection of the upstream modules confirms why both statements remain valid for $1 < \nu$ and arbitrary $\tau$:
 \begin{itemize}
-  \item \texttt{OAI.\allowbreak PiExponent.\allowbreak AdmissibleMatrixInterpolation.\allowbreak globalInterpolation} immediately discards the $\nu$ hypothesis (\texttt{intro $\nu$ \us\ d}) and never reads $\tau$, \texttt{approximation\us gap}, \texttt{gap\us pos}, or \texttt{epsilon\us lt\us gap}; its proof in \texttt{AdmissibleJetSurjectivity} uses only the rational volume bounds $K\theta^m < 1$ and $K(w_0/v_0)\theta^m = \frac{1}{2}$, $F_0 > 2/\theta$, $\sigma$-margins, separated weight growth, and distinctness of centers ($p_i \ne 0$, $q_i \ge 2$).
+  \item \nolinkurl{OAI.PiExponent.AdmissibleMatrixInterpolation.globalInterpolation} immediately discards the $\nu$ hypothesis (\texttt{intro $\nu$ \us\ d}) and never reads $\tau$, \texttt{approximation\us gap}, \texttt{gap\us pos}, or \texttt{epsilon\us lt\us gap}; its proof in \texttt{AdmissibleJetSurjectivity} uses only the rational volume bounds $K\theta^m < 1$ and $K(w_0/v_0)\theta^m = \frac{1}{2}$, $F_0 > 2/\theta$, $\sigma$-margins, separated weight growth, and distinctness of centers ($p_i \ne 0$, $q_i \ge 2$).
   \item \texttt{LiteralAnalytic.analyticAggregate} calls \texttt{actual\us minor\us analytic\us bound} and \texttt{norm\us actual\us summand\us le}, which explicitly require only $\nu \ge 0$ (using $|\pi - p_i/q_i| \le q_i^{-\nu}$ and $0 \le \nu$ in \texttt{DeterminantAnalyticBound.\allowbreak two\us alternative\us exponent}) and never inspect $\tau$ or the gap fields.
   \item Non-vacuity of the base structure \texttt{Parameters $\nu$} for $1 < \nu \le 2$ is established constructively by Lemma~\ref{lem:E} (and for all $\nu > 0$ in \texttt{ParametersNonempty.lean}; note that an informal comment in that file refers to \texttt{FixedData}, whereas the formalized theorem proves \texttt{Nonempty (Parameters $\nu$)}); the full package $d \in \texttt{FixedData}\,\nu$ is constructed only under the cofinal-bad-approximation contradiction hypothesis via \texttt{exists\us admissible\us parameters\us of\us base\us of\us pred} in Section~\ref{subsec:proof-thm1}.
 \end{itemize}
@@ -298,7 +304,7 @@ Table~\ref{tab:upstream-diff} lists the exact five-file modification to OpenAI's
   \caption{Exact upstream modifications under \texttt{Approximation/} ($+76 / -29$ lines vs.\ commit \texttt{3344da599}).}
   \label{tab:upstream-diff}
   \footnotesize
-  \begin{tabularx}{\textwidth}{@{}lX@{}}
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
     \toprule
     Modified file & Role of change \\
     \midrule
@@ -311,7 +317,7 @@ Table~\ref{tab:upstream-diff} lists the exact five-file modification to OpenAI's
   \end{tabularx}
 \end{table}
 
-\subsection{Why $\bar{b}$ cancels and why $\nu > 1$ is the rounding threshold}
+\subsection{Why \texorpdfstring{$\bar{b}$}{the mean row weight} cancels and why \texorpdfstring{$\nu > 1$}{ν > 1} is the rounding threshold}
 \label{subsec:intuition}
 
 Before giving the full proofs, it is illuminating to see why OpenAI's unrestricted argument stops at $\nu > 2$ while the same-base divisibility argument reaches every $\nu > 1$---and why it cannot cross $\nu = 1$.
@@ -370,7 +376,7 @@ where $g \in \NN_{\ge 1}$, $e_\rho(t) \in \NN$, $z_\rho(t) \in \ZZ[\ii]$, and $C
 \end{lemma}
 
 \begin{proof}
-Part~(1) follows immediately from row multilinearity of the determinant (\texttt{Matrix\allowbreak Translation.\allowbreak det\us dependent\us row\us sum}) applied to the vectors $t \mapsto g^{e_\rho(t)} z_\rho(t) \bigl(C_\rho(t, \sigma)\bigr)_{\sigma \in \iota}$, after factoring the scalar $\prod_{\rho \in \iota} g^{e_\rho(f(\rho))} z_\rho(f(\rho))$ out of each row determinant.
+Part~(1) follows immediately from row multilinearity of the determinant (\nolinkurl{MatrixTranslation.det_dependent_row_sum}) applied to the vectors $t \mapsto g^{e_\rho(t)} z_\rho(t) \bigl(C_\rho(t, \sigma)\bigr)_{\sigma \in \iota}$, after factoring the scalar $\prod_{\rho \in \iota} g^{e_\rho(f(\rho))} z_\rho(f(\rho))$ out of each row determinant.
 
 For Part~(2), since $\det N \ne 0$,~\eqref{eq:det-row-exp} implies that the set
 \[
@@ -523,7 +529,7 @@ Applying~\eqref{eq:cleared-det-power} (from Lemma~\ref{lem:det-div}) with $\math
   \log|\Delta_H(\mathrm{sel})| \ge A' H \bigl(M_H - C_{A'}(H)\bigr) - \sum_{\rho} w\cdot\beta_\rho - M_H\frac{H}{w_*} \\
   - M_H \log D_H - \sum_{\sigma} \sum_{i=1}^m \alpha_{\sigma,i} \log q_i + \sum_{\rho} \sum_{i=1}^m \beta_{\rho,i} \log q_i.
 \end{multline}
-Three standard estimates from OpenAI's arithmetic module~\cite{OAI2026} (\texttt{log\_denominator\_le}, \texttt{selected\_column\_log\_cost\_le}, and \texttt{row\_log\_cost\_lower}, using $\log L_i \le \Lambda T_i$ and $w\cdot\beta_\rho \le \theta H$) state:
+Three standard estimates from OpenAI's arithmetic module~\cite{OAI2026} (\nolinkurl{log_denominator_le}, \nolinkurl{selected_column_log_cost_le}, and \nolinkurl{row_log_cost_lower}, using $\log L_i \le \Lambda T_i$ and $w\cdot\beta_\rho \le \theta H$) state:
 \begin{align*}
   M_H \log D_H &\le M_H H \Bigl(\frac{\Lambda F_0 m}{v_0} + \Lambda \sum_{i=1}^m \frac{1}{w_i}\Bigr), \\
   \sum_{\sigma} \sum_{i=1}^m \alpha_{\sigma,i}\log q_i &\le M_H H, \\
@@ -544,13 +550,15 @@ Recall OpenAI's simplex asymptotics from \texttt{Approximation/\allowbreak Matri
   \lim_{H\to\infty} \frac{\#\{b \in \NN^m : w\cdot b \le A' H\}}{H^m} &= \frac{(A')^m}{m! \prod_{i=1}^m w_i}.
 \end{align*}
 
-\begin{lemma}[Asymptotic label ratio; \texttt{SameBase.tendsto\_lowLabel\_ratio}]
+\begin{lemma}[Asymptotic label ratio]
 \label{lem:counting-limit}
 Let $d \in \texttt{FixedData}\,\nu$ and $A' \in \QQ_{>0}$. As $H \to \infty$,
 \[
   \lim_{H \to \infty} \frac{C_{A'}(H)}{M_H} = \frac{(m+1) v_0 (A')^m}{w_0 \theta^m} = 2(m+1) K (A')^m.
 \]
 \end{lemma}
+
+The formal declaration is \nolinkurl{SameBase.tendsto_lowLabel_ratio}.
 
 \begin{proof}
 Since $\lim_{H\to\infty} (\lfloor H/w_0 \rfloor + 1)/H = 1/w_0$, multiplying by the quotient of the two simplex asymptotics above cancels $m!\prod_{i=1}^m w_i$ and yields $(m+1)v_0 (A')^m / (w_0 \theta^m)$. Substituting the volume identity $v_0 = 2K\theta^m w_0$ from \texttt{AdmissibleParameters.volume\_eq} gives $2(m+1)K (A')^m$.
@@ -570,7 +578,7 @@ Then for all sufficiently large $H$ and every nonzero full-row minor $\Delta_H(\
 \end{equation}
 \end{corollary}
 
-\subsection{Base parameter construction for $\nu > 1$ (Lemma~E)}
+\subsection{Base parameter construction for \texorpdfstring{$\nu > 1$}{ν > 1} (Lemma~E)}
 \label{subsec:lemmaE}
 
 We now construct valid base parameters $P \in \texttt{Parameters}\,\nu$ for every $\nu > 1$, replacing OpenAI's $2 < \nu$ lemma (\texttt{exists\_parameters}).
@@ -773,7 +781,7 @@ Both branches are contradictory, which proves the theorem.
 
 The threshold $1 + \delta$ is what the parameter constraints allow, and no more. The comparison needs $\nu > \bigl(1 - UB - (1 - U)\theta\bigr)/(A - \theta)$, and the numerator equals $(1 - B) + \delta(B - \theta)$. Since $B^2 < \theta < A < B$ under~\eqref{eq:params}, we have $A - \theta < B(1 - B)$ and $A - \theta < B - \theta$, so the quotient exceeds $1/B + \delta > 1 + \delta$; it tends to $1 + \delta$ along the parameters of Lemma~\ref{lem:partly-params} as $t \to 0$. So the limit of the method and the barrier of Proposition~\ref{prop:partly-sharp} coincide.
 
-\section{Base-$g$ Digit Runs: Proof of Corollary~\ref{cor:digits} and Sharpness}
+\section{Base-\texorpdfstring{$g$}{g} Digit Runs: Proof of Corollary~\ref{cor:digits} and Sharpness}
 \label{sec:digits}
 
 \begin{proof}[Proof of Proposition~\ref{prop:sharpness}]
@@ -820,7 +828,7 @@ Suppose next that $\lfloor \pi g^k \rfloor \bmod g = g - 1$ for all $k$ with $n 
 again contradicting~\eqref{eq:digit-lower}.
 \end{proof}
 
-\subsection{Denominators $c \cdot g^n$ and periodic digit blocks: proof of Corollary~\ref{cor:blocks}}
+\subsection{Denominators \texorpdfstring{$c \cdot g^n$}{c · gⁿ} and periodic digit blocks: proof of Corollary~\ref{cor:blocks}}
 \label{subsec:blocks}
 
 The proof of Corollary~\ref{cor:digits} uses the denominators $g^n$ only: a run of $0$s corresponds to $p/g^n = \lfloor \pi g^n \rfloor / g^n$, and a run of $(g-1)$s corresponds to $(\lfloor \pi g^n \rfloor + 1)/g^n$. A run of an arbitrary digit $d \in \{0,\dots,g-1\}$ of length $L$ after position $n$ corresponds instead to rational approximation within $g^{-(n+L)}$ by the fraction
@@ -892,7 +900,7 @@ For part~(3), let $n \ge N$, $1 \le k \le K$, and let $w$ be a block of length $
 The lower bound in a single base $g$ does not imply Corollary~\ref{cor:blocks} in that base. For example, let $\eta := \sum_{j \ge 1} e_j 10^{-2^j}$ with $(e_j)_{j \ge 1} = (1, 1, 2, 1, 2, 1, 2, \dots)$, so that no partial sum $e_1 + \dots + e_J$ is divisible by $3$, and let $\xi := \eta/3$. For every $n \ge 2$, the integer $\lfloor 10^n \eta \rfloor$ is congruent to such a partial sum modulo $3$, and the fractional part of $10^n \eta$ is less than $0.21$; hence $\norm{10^n \xi} > 1/4$ for all $n \ge 2$, so $v_{10}(\xi) = 0$. Nevertheless the decimal digits of $\xi$ in positions $2^J + 1, \dots, 2^{J+1} - 1$ are all equal to $3$ or all equal to $6$, a run of length $2^J - 1$ starting at position $2^J + 1$. This remark is not formalized.
 \end{remark}
 
-\subsection{Finite $S$-unit denominators: proof of Corollary~\ref{cor:sunits}}
+\subsection{Finite \texorpdfstring{$S$}{S}-unit denominators: proof of Corollary~\ref{cor:sunits}}
 \label{subsec:sunit-proof}
 
 Lemma~\ref{lem:inflation} absorbs a fixed multiplier $c$ into the base. For a denominator $q = \prod_r r^{e_r}$ supported on a fixed finite set of primes, the exponent vector $(e_r)$ is arbitrary. If only one prime $r$ occurs, then $q$ is a power of $r$ and Theorem~\ref{thm:main} applies directly. With two or more primes the exponents vary independently, and in general no single base will do. The construction below treats every finite support in the same way: we round the exponents of $q$ up to multiples of a common integer $N$, which leaves only finitely many candidate bases.
@@ -989,7 +997,7 @@ The Lean statement takes $B$ to be any natural number and asks for $2 \le b_i \l
 
 To clarify the scope of the row-expansion divisibility mechanism, we record how Lemma~C itself accommodates two wider families of denominators and note the settings that lie outside its current hypotheses. \emph{Nothing in this section has been formalized in Lean~4; all claims below are mathematical remarks deduced by the methods of Sections~\ref{sec:lemmaC}--\ref{sec:digits}.} The formalized statements about wider denominators are Corollaries~\ref{cor:blocks} and~\ref{cor:sunits}, proved in Sections~\ref{subsec:blocks} and~\ref{subsec:sunit-proof}, and Theorem~\ref{thm:partly}, proved in Section~\ref{subsec:partly-proof}. Theorem~\ref{thm:partly} is the one-base case of the share estimate of Section~\ref{subsec:sunits}, with the term $(1 - U)\,\bar{b}_H$ kept instead of discarded.
 
-\subsection{Constant multiples $q = c \cdot g^n$ inside the determinant argument}
+\subsection{Constant multiples \texorpdfstring{$q = c \cdot g^n$}{q = c · gⁿ} inside the determinant argument}
 \label{subsec:cgn}
 
 The lower bound for denominators $c \cdot g^n$ and its consequences for digits are Corollary~\ref{cor:blocks}, which follows from the statement of Theorem~\ref{thm:main} by base inflation (Lemma~\ref{lem:inflation}). We record that the determinant argument also yields that bound directly, without changing the base.
@@ -1000,7 +1008,7 @@ Fix an integer $c \ge 1$ and a base $g \ge 2$. Suppose one replaces the predicat
 \]
 which replaces the rounding error $1/w_*$ in Proposition~\ref{prop:lemmaC-finite} by $\kappa := (1 + \log c)/w_*$. Because $c$ is fixed, choosing $Q_0 > \exp(8(1 + \log c)/\gamma)$ enforces $\kappa \le \gamma/8$. Setting $\tau_1 := \tau + \kappa$ in both the approximation and collision branches of the proof of Theorem~\ref{thm:main} (replacing $1/w_*$ by $\kappa$ throughout~\eqref{eq:main-lower}--\eqref{eq:collision-check}) transfers the contradiction verbatim to yield $|\pi - p/(c g^n)| > (c g^n)^{-\nu}$ for every $g \ge 2$, $c \ge 1$, and $\nu > 1$, all sufficiently large $n$, and all $p \in \ZZ$. This is the denominator-normalized consequence of Corollary~\ref{cor:blocks}(1), that is, the comparison of its two outer terms.
 
-\subsection{Fixed finite $S$-unit denominators inside the determinant argument}
+\subsection{Fixed finite \texorpdfstring{$S$}{S}-unit denominators inside the determinant argument}
 \label{subsec:sunits}
 
 The lower bound for $S$-unit denominators is Corollary~\ref{cor:sunits}, which follows from the statement of Theorem~\ref{thm:main} by base inflation with rounded exponents (Lemma~\ref{lem:sunit-inflation}). We record that the determinant argument also yields that bound directly: Lemma~C extends to denominators drawn from any fixed finite set of primes $S = \{p_1,\dots,p_s\}$ (one-sided $S$-units $q = \prod_{r=1}^s p_r^{e_r}$), yielding $|\pi - p/q| > q^{-\nu}$ for every $\nu > 1$ and all sufficiently large $S$-units $q$.
@@ -1052,16 +1060,12 @@ Four natural generalizations lie outside the reach of the present argument:
 \section{Formal Verification, Artifact Audit, and Reproducibility}
 \label{sec:verification}
 
-% NOTE: \cite{Darling2026} points at the companion repository and at a fixed snapshot of it,
-% commit cde995b, which contains the four follow-up patches (periodic-blocks.patch,
-% s-units.patch, mixed-radix.patch, partly-smooth.patch), their check files and their evidence
-% logs. The original Lean pin is 62252c6d5. Commit cde995b is on the branch
-% feat/partly-smooth-lean; the snapshot link resolves once that branch is published with this
-% commit in its history (a fast-forward, not a squash or a rebase). If a later follow-up adds
-% a patch, move the snapshot here and in references.bib.
-The Lean~4 formalization is hosted publicly on the \texttt{same-base} branch of \texttt{mickdarling/math} (commit \texttt{62252c6d\allowbreak 51594ee2\allowbreak 3edd5665\allowbreak c7f1c5ba\allowbreak 0762b440}, with tree \texttt{95822deb\allowbreak 95d16495\allowbreak 32c53a0d\allowbreak 729d7fed\allowbreak 889b01d7}, 4 commits ahead of \texttt{openai/math} at commit \texttt{3344da59\allowbreak 991ed94f\allowbreak 9ba71121\allowbreak 7b29c1d7\allowbreak 60badfa6}), with verification scripts, replay logs, and AI-assisted review records archived in the companion repository~\cite{Darling2026}. The entire patch (\texttt{same-base.patch}, 115,209~bytes, SHA-256 \texttt{b6ce2bdee1c66933\allowbreak d082f8da73e0b921\allowbreak 6a5b754eac0c3caf\allowbreak 45871ef1696608bc}) touches 19 files ($+1{,}831 / -29$ lines): 12 new files under \texttt{SameBase/} totaling 1,711 lines (\texttt{SameBase.Main} and its 9 transitive \texttt{SameBase} imports totaling 1,628 lines, plus two standalone verification modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean} totaling 83 lines), the challenge declaration \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} (30 lines; 13 new \texttt{.lean} files totaling 1,741 lines) and \texttt{PiSameBase.json} (14 lines), and the 5 modified files under \texttt{Approximation/} listed in Table~\ref{tab:upstream-diff}. Table~\ref{tab:lean-map} summarizes the 12 \texttt{SameBase/} files.
+% \cite{Darling2026} pins the companion repository to release commit 1ddbd2b on main,
+% which contains all five patches, the check files, and the verification logs.
+% The original Lean pin is 62252c6d5.
+The Lean~4 formalization is hosted publicly on the \texttt{same-base} branch of \texttt{mickdarling/math} (commit \texttt{62252c6d\allowbreak 51594ee2\allowbreak 3edd5665\allowbreak c7f1c5ba\allowbreak 0762b440}, with tree \texttt{95822deb\allowbreak 95d16495\allowbreak 32c53a0d\allowbreak 729d7fed\allowbreak 889b01d7}, 4 commits ahead of \texttt{openai/math} at commit \texttt{3344da59\allowbreak 991ed94f\allowbreak 9ba71121\allowbreak 7b29c1d7\allowbreak 60badfa6}), with verification scripts, replay logs, and AI-assisted review records archived in the companion repository~\cite{Darling2026}. The entire patch (\nolinkurl{same-base.patch}, 115,209~bytes, SHA-256 \nolinkurl{b6ce2bdee1c66933d082f8da73e0b9216a5b754eac0c3caf45871ef1696608bc}) touches 19 files ($+1{,}831 / -29$ lines): 12 new files under \texttt{SameBase/} totaling 1,711 lines (\texttt{SameBase.Main} and its 9 transitive \texttt{SameBase} imports totaling 1,628 lines, plus two standalone verification modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean} totaling 83 lines), the challenge declaration \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} (30 lines; 13 new \texttt{.lean} files totaling 1,741 lines) and \texttt{PiSameBase.json} (14 lines), and the 5 modified files under \texttt{Approximation/} listed in Table~\ref{tab:upstream-diff}. Table~\ref{tab:lean-map} summarizes the 12 \texttt{SameBase/} files.
 
-Corollary~\ref{cor:blocks} is formalized in two further modules under \texttt{SameBase/}, listed at the end of Table~\ref{tab:lean-map} (364 lines together). They are added by a single follow-up commit (\texttt{07459f2f\allowbreak 0a5ba29c\allowbreak 0d1f3b12\allowbreak 7c53001f\allowbreak 856f5540}) on top of the pinned commit and supplied in~\cite{Darling2026} as \texttt{periodic-blocks.patch} (21,801~bytes, SHA-256 \texttt{1d7229f1\allowbreak 095f3601\allowbreak 875abae0\allowbreak e4c2cee8\allowbreak 61bb4f66\allowbreak 26bc2b35\allowbreak f0bb29c6\allowbreak d7d0c40e}), to be applied after \texttt{same-base.patch}. The follow-up commit adds these two files and modifies no existing file, so \texttt{OAI.PiExponent.SameBase.main}, its challenge declaration, and every module in the pinned patch are unchanged.
+Corollary~\ref{cor:blocks} is formalized in two further modules under \texttt{SameBase/}, listed at the end of Table~\ref{tab:lean-map} (364 lines together). They are added by a single follow-up commit (\texttt{07459f2f\allowbreak 0a5ba29c\allowbreak 0d1f3b12\allowbreak 7c53001f\allowbreak 856f5540}) on top of the pinned commit and supplied in~\cite{Darling2026} as \texttt{periodic-blocks.patch} (21,801~bytes, SHA-256 \nolinkurl{1d7229f1095f3601875abae0e4c2cee861bb4f6626bc2b35f0bb29c6d7d0c40e}), to be applied after \texttt{same-base.patch}. The follow-up commit adds these two files and modifies no existing file, so \texttt{OAI.PiExponent.SameBase.main}, its challenge declaration, and every module in the pinned patch are unchanged.
 
 Corollary~\ref{cor:sunits} is formalized in two more modules under \texttt{SameBase/}, also listed in Table~\ref{tab:lean-map} (344 lines together). They are added by a second follow-up commit (\texttt{b3455fba\allowbreak 6a967ae9\allowbreak f4960a68\allowbreak 78b07bc7\allowbreak efc3af19}) on top of the first and supplied in~\cite{Darling2026} as \texttt{s-units.patch} (18,929~bytes, SHA-256 \texttt{a28411c6\allowbreak c240b793\allowbreak c0938716\allowbreak a28bc716\allowbreak 87779728\allowbreak 8c5fca19\allowbreak a8ffba95\allowbreak edd34f2c}), to be applied after \texttt{periodic-blocks.patch}. This commit too adds files only and modifies no existing file.
 
@@ -1117,7 +1121,7 @@ ${} \land \bigl(\forall g \in \NN,\, 2 \le g \to \forall \varepsilon \in \RR,\, 
 
 Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}, source inspection, and the verification logs archived under \texttt{evidence/} in~\cite{Darling2026} establish the following checks:
 \begin{enumerate}[itemsep=3pt plus 3pt]
-  \item \emph{Axiom check.} \texttt{\#print axioms} in \texttt{FinalChecks.lean} (\texttt{evidence/final-checks.log}) reports strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]} for the transitive proof dependencies of \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, \texttt{pi\us power\us base\us lower\us bound}, \texttt{pi\us digit\us run\us bound}, and OpenAI's \texttt{OAI.\allowbreak PiExponent.\allowbreak main}; \texttt{Phase3Checks.lean} (\texttt{evidence/phase3-checks.log}) confirms the same three axioms for \texttt{not\us eventually\us inv\us pow\us lt}. Tree-wide inspection of \texttt{PiExponent/} finds zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms (the sole \texttt{sorry} in the patch sits in the challenge target \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean}).
+  \item \emph{Axiom check.} \texttt{\#print axioms} in \texttt{FinalChecks.lean} (\nolinkurl{evidence/final-checks.log}) reports strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]} for the transitive proof dependencies of \nolinkurl{OAI.PiExponent.SameBase.main}, \nolinkurl{pi_power_base_lower_bound}, \nolinkurl{pi_digit_run_bound}, and OpenAI's \nolinkurl{OAI.PiExponent.main}; \texttt{Phase3Checks.lean} (\nolinkurl{evidence/phase3-checks.log}) confirms the same three axioms for \nolinkurl{not_eventually_inv_pow_lt}. Tree-wide inspection of \texttt{PiExponent/} finds zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms (the sole \texttt{sorry} in the patch sits in the challenge target \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean}).
   \item \emph{Semantic and boundary audit.} As confirmed by inspecting \texttt{Statement.lean}, \texttt{Main.lean}, \texttt{Digits.lean}, and the full-elaboration check recorded in~\cite{Darling2026}, every constant and typeclass instance in \texttt{OAI.PiExponent.SameBase.main} resolves to standard Mathlib declarations. In Part~1, $(g : \RR)^n \ge 1 > 0$ for all $g \ge 2$ and $n \in \NN$, avoiding $0^x$ or negative-base \texttt{Real.rpow} pitfalls and avoiding Lean's $x/0 = 0$ convention; $p$ ranges over all $\ZZ$; and at $n = 0$, $p = 3$ forces $N \ge 1$. In Part~2, $\pi \cdot g^k > 0$ prevents negative-input clamping of \texttt{Nat.floor} ($\lfloor \cdot \rfloor_+$); irrationality of $\pi$ avoids terminating-expansion ambiguity; at $n = 0$, $\lceil \varepsilon \cdot 0 \rceil_+ = 0$ makes $0 < k \le 0$ impossible and forces $N \ge 1$; and $g \ge 2$ avoids \texttt{Nat} subtraction underflow in $g - 1$.
   \item \emph{Clean zero-cache rebuild (author-reported build statistics).} After \texttt{lake clean}, a full from-scratch source rebuild covering \texttt{OAI.\allowbreak NumberTheory.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak Main}, the two standalone auxiliary modules \texttt{Baseline.lean} and \texttt{ParametersNonempty.lean}, and all dependencies (8,530 Mathlib modules, 881 \texttt{PiExponent}/\texttt{SameBase} modules---879 in \texttt{SameBase.Main}'s closure plus the 2 standalone modules---192 Batteries modules, 132 Aesop modules, and supporting packages; 9,811 jobs in 4,563.60~s) completed with exit code~$0$, followed by \texttt{FinalChecks.lean} exiting~$0$ (summarized as author-reported build statistics in \texttt{RESULT.md} of~\cite{Darling2026}; the raw rebuild transcript is not archived in \texttt{evidence/}).
   \item \emph{Linux Comparator replay (with positive and negative controls).} On a fresh clone of \texttt{openai/math} at commit \texttt{3344da59\allowbreak 991ed94f\allowbreak 9ba71121\allowbreak 7b29c1d7\allowbreak 60badfa6} patched with \texttt{same-base.patch} inside an unprivileged Linux container (\texttt{aarch64}, Ubuntu~24.04, Lean~4.34.1, Lean's Comparator \texttt{v4.34.0} at commit \texttt{d03acab15}, exporter \texttt{lean4export} \texttt{076e8e577}, \texttt{landrun} \texttt{573aa723a}, \texttt{-{}-network none}; historical replay transcripts archived in \texttt{evidence/\allowbreak comparator-*.log} of~\cite{Darling2026}, with subsequent exit-propagation and mismatch-diagnostic hardening in \texttt{comparator/\allowbreak run.sh} and \texttt{comparator/\allowbreak negative-control.sh} statically inspected), Lean's Comparator tool was run on three challenges:
@@ -1126,7 +1130,7 @@ Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}
     \item \texttt{PiSameBase.json} (target): \emph{accepted} (exit $0$), confirming exported theorem-type and declaration equality between \texttt{ComparatorChallenges/\allowbreak PiSameBase.lean} and \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}, permitted axioms, and from-scratch kernel replay of the exported solution.
     \item \texttt{PiSameBaseNegativeControl.json} (weakening $1 < \nu$ to $1 \le \nu$): \emph{rejected} (exit $1$ with diagnostic \emph{``Challenge and solution theorem statement do not match''}), confirming statement discrimination.
   \end{itemize}
-  \item \emph{Periodic-block corollary (follow-up commit; incremental local build only).} On the macOS checkout, with the follow-up commit applied, \texttt{lake build OAI.\allowbreak NumberTheory.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak PeriodicBlocksMain} completed with exit code~$0$, compiling the two new modules against the existing build of \texttt{SameBase.Main} (\texttt{evidence/\allowbreak periodic-blocks-build.log}). \texttt{checks/\allowbreak PeriodicBlocksChecks.lean} (\texttt{evidence/\allowbreak periodic-blocks-checks.log}) reports only the three standard axioms listed in item~(1) for \texttt{periodic\us blocks\us main}, for its three components, and for the two general deductions \texttt{scaledPowerBaseLowerBound\us of\us powerBaseLowerBound} and \texttt{periodicRunBound\us of\us scaled}; re-confirms the same three axioms for \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}; and type-checks the statement below together with two base-$10$ special cases (the digit $7$ and the block $12$). The two modules contain no \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms. The statement proved by \texttt{periodic\us blocks\us main}, in Mathlib terms only, is:
+  \item \emph{Periodic-block corollary (follow-up commit; incremental local build only).} On the macOS checkout, with the follow-up commit applied, \texttt{lake build} \nolinkurl{OAI.NumberTheory.PiExponent.SameBase.PeriodicBlocksMain} completed with exit code~$0$, compiling the two new modules against the existing build of \texttt{SameBase.Main} (\nolinkurl{evidence/periodic-blocks-build.log}). \nolinkurl{checks/PeriodicBlocksChecks.lean} (\nolinkurl{evidence/periodic-blocks-checks.log}) reports only the three standard axioms listed in item~(1) for \texttt{periodic\us blocks\us main}, for its three components, and for the two general deductions \nolinkurl{scaledPowerBaseLowerBound_of_powerBaseLowerBound} and \nolinkurl{periodicRunBound_of_scaled}; re-confirms the same three axioms for \texttt{OAI.\allowbreak PiExponent.\allowbreak SameBase.\allowbreak main}; and type-checks the statement below together with two base-$10$ special cases (the digit $7$ and the block $12$). The two modules contain no \texttt{sorry}, \texttt{admit}, \texttt{native\us decide}, or custom axioms. The statement proved by \texttt{periodic\us blocks\us main}, in Mathlib terms only, is:
   \begin{quote}\small
   $\bigl(\forall g \in \NN,\, 2 \le g \to \forall c \in \NN,\, 1 \le c \to \forall \nu \in \RR,\, 1 < \nu \to \exists N \in \NN,\, \forall n \in \NN,\, N \le n \to \forall p \in \ZZ,\, ((g : \RR)^n)^{-\nu} < |\mathrm{Real.pi} - (p : \RR) / ((c : \RR) \cdot (g : \RR)^n)|\bigr)$\\
   ${} \land \bigl(\forall g \in \NN,\, 2 \le g \to \forall K \in \NN,\, \forall \varepsilon \in \RR,\, 0 < \varepsilon \to \exists N \in \NN,\, \forall n \in \NN,\, N \le n \to \forall k \in \NN,\, 1 \le k \to k \le K \to \exists j \in \NN,\, n < j \land j + k \le n + \lceil \varepsilon n \rceil_+ \land \lfloor \mathrm{Real.pi} \cdot (g : \RR)^{j+k} \rfloor_+ \bmod g \ne \lfloor \mathrm{Real.pi} \cdot (g : \RR)^{j} \rfloor_+ \bmod g\bigr)$\\
@@ -1157,11 +1161,30 @@ Execution of \texttt{checks/FinalChecks.lean}, \texttt{checks/Phase3Checks.lean}
 \subsection{Verification caveats}
 \label{subsec:caveats}
 
-Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}, meaning Lean's Comparator checked the \texttt{lean4export} output using Lean~4.34.1's built-in C++ kernel rather than the independent Rust \texttt{nanoda} checker. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the four follow-up results (Corollaries~\ref{cor:blocks}, \ref{cor:sunits}, and~\ref{cor:mixed}, and Theorem~\ref{thm:partly}) rest on a lighter verification than Theorem~\ref{thm:main}: incremental macOS builds of nine added modules and axiom checks, by the same author, with no Comparator run and no from-scratch rebuild. This matters most for Theorem~\ref{thm:partly}, the only one of the four whose proof enters the determinant argument.
+Four operational nuances of the verification should be noted candidly. First, matching OpenAI's own \texttt{PiExponent.json}, the configuration \texttt{PiSameBase.json} sets \texttt{"enable\_nanoda": false}. Lean's Comparator therefore used Lean~4.34.1's built-in C++ kernel to check the \texttt{lean4export} output. This configuration leaves the independent Rust \texttt{nanoda} checker disabled. Second, inside the Docker container (Linux kernel 7.0.14 without \texttt{systemd}), \texttt{landrun} logged Landlock ABI~v8 (\texttt{evidence/comparator-run.log}), our standalone access probe verified that writes outside the allowed directory were refused while writes inside succeeded (\texttt{evidence/comparator-sandbox-test.log}), and the container ran with \texttt{-{}-network none}, without the \texttt{systemd-run} \texttt{AF\_UNIX} restriction recommended for untrusted third-party submissions. Third, while published external replay evidence exists for OpenAI's upstream $\mu(\pi)=2$ theorem (e.g., MathVet), the clean rebuild, Comparator runs, and checks for this same-base extension so far were executed by the same author; independent third-party replay and human specialist peer review are welcomed. Fourth, the four follow-up results (Corollaries~\ref{cor:blocks}, \ref{cor:sunits}, and~\ref{cor:mixed}, and Theorem~\ref{thm:partly}) rest on a lighter verification than Theorem~\ref{thm:main}: incremental macOS builds of nine added modules and axiom checks, by the same author, with no Comparator run and no from-scratch rebuild. This matters most for Theorem~\ref{thm:partly}, the only one of the four whose proof enters the determinant argument.
 
-\section*{Acknowledgments}
+\subsection{Methodology, Tooling, and Verification}
 
-The Lean~4 formalization, independent second-model verification, and AI-assisted reviews recorded in~\cite{Darling2026} were assisted and orchestrated using multi-model AI workflows built with DollhouseMCP elements. Formal correctness rests solely on the Lean~4.34.1 kernel, Mathlib, and the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}, and any remaining errors of exposition are the author's own.
+Dollhouse multi-agent orchestration coordinated OpenAI Codex, Anthropic
+Claude, and Google Antigravity for proof engineering and cross-family review.
+Dollhouse expert ensembles included \nolinkurl{diophantine-transcendence-referee}
+and \nolinkurl{diophantine-restricted-base-audit} for the Diophantine arguments,
+\nolinkurl{lean4-formalization-auditor} and
+\nolinkurl{lean4-statement-and-axiom-audit} for Lean verification,
+and \nolinkurl{lean4-paper-alignment-redteam} for adversarial review of the
+paper's claims against the literal Lean~4 theorem statements.
+
+Mathematical verification of the formal results rests on the Lean~4.34.1
+kernel, Mathlib, and the three standard axioms
+\texttt{[propext, Classical.choice, Quot.sound]}. Comparator checked statement
+equality and replayed the exported proof of Theorem~\ref{thm:main} in the Lean
+kernel. The four follow-ups were kernel-checked in Lean builds and axiom
+checks. Any remaining errors of exposition are the author's own.
+
+GitHub Actions CI (\nolinkurl{.github/workflows/ci.yml}) checks repository
+privacy and hygiene, patch SHA-256 digests, patch syntax, and forbidden
+tokens, and compiles the paper with Tectonic, without applying patches to
+\nolinkurl{openai/math} or running \texttt{lake build}.
 
 \bibliographystyle{amsplain}
 \bibliography{references}
